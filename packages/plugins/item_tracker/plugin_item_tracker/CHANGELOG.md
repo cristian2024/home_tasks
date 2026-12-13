@@ -6,6 +6,7 @@
 
 - Los formularios de objeto (nombre, descripción y datos adicionales), de nota y el código escrito a mano ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o Buscar) o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. La validación vive en el cubit (o en `ScanBloc`) y usa las mismas reglas que al guardar.
 - Un código escrito con caracteres de control se señala en el campo en lugar de con un aviso.
+- Escuchar la salida de un campo para validarlo no añade un destino de foco vacío: el lector de pantalla y el teclado solo se paran en el campo.
 
 ### Interno
 
