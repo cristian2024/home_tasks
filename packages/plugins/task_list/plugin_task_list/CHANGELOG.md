@@ -5,6 +5,7 @@
 ### Corregido
 
 - El formulario de tarea (título y días de la recurrencia) ya no deja a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. El de «mínimo mayor que el máximo» sale cuando se tocaron los dos días. La validación vive en el cubit y usa las mismas reglas que al guardar; un error general se quita al editar. Al guardar con el título mal, el foco sigue yendo al título, pero ya no salta allí mientras se escribe en otro campo.
+- Escuchar la salida de un campo para validarlo no añade un destino de foco vacío: el lector de pantalla y el teclado solo se paran en el campo.
 
 ### Interno
 

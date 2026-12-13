@@ -10,7 +10,10 @@ class FieldExitListener extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Solo escucha: sin `canRequestFocus` no es un destino propio, así que ni
+    // el teclado ni el lector de pantalla se paran en un nodo vacío.
     return Focus(
+      canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (bool focused) {
         if (!focused) {
