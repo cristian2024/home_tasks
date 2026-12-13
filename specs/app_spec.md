@@ -115,7 +115,7 @@ La sincronización entre dispositivos (P2P en la WiFi de casa, con resolución d
 | **Flutter SDK (>=3.27.0)** | Framework UI | Estándar de la aplicación, alto rendimiento multiplataforma. | `apps/app`, `packages/*` | [flutter.dev](https://flutter.dev) |
 | **Melos (>=8.0.0)** | Monorepo Tooling | Gestión de múltiples paquetes Dart, enlace de dependencias locales y ejecución de scripts. | Raíz del Proyecto | [melos.invertase.dev](https://melos.invertase.dev) |
 | **flutter_bloc (>=8.1.3)** | Gestión de Estado | Predicibilidad de estados, separación entre eventos/UI, facilidad de pruebas unitarias. | `packages/plugins/*`, `apps/app` | [bloclibrary.dev](https://bloclibrary.dev) |
-| **isar_community (3.3.2)** | Persistencia Local | Fork mantenido de Isar: NoSQL nativa de alto rendimiento con reactividad por `Streams`. Versión fijada: `isar_community_generator` 3.3.2 exige `analyzer` <11, lo que limita `build_runner` a 2.15.x. | Solo adaptadores: `packages/adapters/storage_isar` (reexporta la API) e `item_tracker_isar` | [pub.dev/packages/isar_community](https://pub.dev/packages/isar_community) |
+| **isar_community (3.4.1)** | Persistencia Local | Fork mantenido de Isar: NoSQL nativa de alto rendimiento con reactividad por `Streams`. Versión fijada: la de `storage_isar`, que reexporta su API; `isar_community_generator` va en la misma versión. | Solo adaptadores: `storage_isar` (de `flutter_shared`; reexporta la API) y los `<funcionalidad>_isar` | [pub.dev/packages/isar_community](https://pub.dev/packages/isar_community) |
 | **go_router (>=14.0.0)** | Navegación Declarativa | Integración declarativa basada en URLs, soporte nativo para sub-rutas de plugins y `ShellRoute`. | `apps/app`, `packages/core/core_contracts` | [pub.dev/packages/go_router](https://pub.dev/packages/go_router) |
 | **mobile_scanner (>=7.4.0)** | Lectura QR / Barras | Basado en ML Kit (Android) y AVFoundation (iOS). Escaneo nativo rápido. | `packages/adapters/hardware_mobile_scanner` | [pub.dev/packages/mobile_scanner](https://pub.dev/packages/mobile_scanner) |
 | **nfc_manager (>=4.2.0)** + **nfc_manager_ndef (>=1.1.0)** | Lectura / Escritura NFC | Abstracción de CoreNFC (iOS) y NfcAdapter (Android). En 4.x la lectura/escritura NDEF vive en `nfc_manager_ndef`. | `packages/adapters/hardware_nfc_manager` | [pub.dev/packages/nfc_manager](https://pub.dev/packages/nfc_manager) |
@@ -153,10 +153,7 @@ home_utility_monorepo/
 │       │       └── presentation/
 │       └── test/
 ├── packages/
-│   ├── core/                         # Infraestructura y Contratos Centrales
-│   │   ├── core_contracts/           # Abstracciones de Plugins y Módulos
-│   │   ├── core_di/                  # Service Locator (GetIt) y DependencyModule
-│   │   ├── core_events/              # Contrato EventBus, StreamEventBus y EventSubscriptions
+│   ├── core/                         # Infraestructura y Contratos Centrales (core_contracts, core_di y core_events vienen de flutter_shared)
 │   │   ├── core_hardware/            # Contratos de Cámara, QR, NFC y permisos
 │   │   ├── core_app_shortcuts/       # Contrato AppShortcutService (accesos rápidos del icono)
 │   │   ├── core_secrets/             # Contrato SecretStore (§10.4)
@@ -171,8 +168,8 @@ home_utility_monorepo/
 │   │   ├── hardware_permission_handler/ # HardwarePermissions con permission_handler
 │   │   ├── secret_store_secure_storage/ # SecretStore con flutter_secure_storage
 │   │   ├── share_native/             # ShareService con share_plus, url_launcher y file_picker
+│   │   ├── spaces_isar/              # Bases de los espacios de datos sobre Isar (IsarSpaceStorage)
 │   │   ├── spaces_shared_preferences/ # Lista de espacios de datos con shared_preferences
-│   │   ├── storage_isar/             # Base de datos Isar: IsarStorage, IsarFeature, IsarSpaceStorage
 │   │   ├── sync_crypto_cryptography/ # SyncCipher con cryptography
 │   │   ├── sync_isar/                # Estado de la sincronización en Isar (IsarFeature)
 │   │   └── sync_lan/                 # SyncTransport en la red local (mDNS + WebSocket)
@@ -183,9 +180,7 @@ home_utility_monorepo/
 │   │   │   ├── tokens/               # Colores, Tipografía, Espaciados
 │   │   │   ├── theme/                # ThemeData Claro / Oscuro
 │   │   │   └── components/           # Botones, Cards, Inputs, Modales
-│   ├── shared/                       # Código Compartido Neutral
-│   │   ├── core_ui/                  # Slang L10n helpers y componentes base
-│   │   ├── core_utils/               # Formatters, Extensions, UUID
+│   ├── shared/                       # Código Compartido Neutral (core_ui y core_utils vienen de flutter_shared)
 │   │   ├── hlc/                      # Reloj lógico híbrido (§10.4)
 │   │   ├── list_export/              # Formateadores de listas para WhatsApp y Markdown
 │   │   ├── qr_display/               # Widget de código QR (§10.4)
