@@ -296,6 +296,52 @@ void main() {
       expect(results.single?.date, DateTime(2026, 11, 20));
     });
 
+    testWidgets('sin guardar ni salir del campo, no muestra el error al escribir', (WidgetTester tester) async {
+      await tester.pumpWidget(opener<AppDateChoice?>(open, <AppDateChoice?>[]));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '1');
+      await tester.pump();
+
+      expect(find.text("That date doesn't exist."), findsNothing);
+    });
+
+    testWidgets('tras guardar, el error se va al corregir la fecha sin pulsar nada', (WidgetTester tester) async {
+      final List<AppDateChoice?> results = <AppDateChoice?>[];
+      await tester.pumpWidget(opener<AppDateChoice?>(open, results));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '13/45/2026');
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text("That date doesn't exist."), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '11/20/2026');
+      await tester.pump();
+      expect(find.text("That date doesn't exist."), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '11/20/2026x');
+      await tester.pump();
+      expect(find.text("That date doesn't exist."), findsOneWidget);
+      expect(results, isEmpty);
+    });
+
+    testWidgets('al salir del campo valida lo escrito', (WidgetTester tester) async {
+      await tester.pumpWidget(opener<AppDateChoice?>(open, <AppDateChoice?>[]));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '13/45/2026');
+      await tester.pump();
+      expect(find.text("That date doesn't exist."), findsNothing);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(find.text("That date doesn't exist."), findsOneWidget);
+    });
+
     testWidgets('quitar devuelve una elección sin fecha', (WidgetTester tester) async {
       final List<AppDateChoice?> results = <AppDateChoice?>[];
       await tester.pumpWidget(opener<AppDateChoice?>(open, results));
