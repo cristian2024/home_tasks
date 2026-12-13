@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/gallery.dart';
@@ -340,6 +341,34 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
       expect(find.text("That date doesn't exist."), findsOneWidget);
+    });
+
+    testWidgets('escuchar la salida del campo no añade un destino de foco vacío', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await tester.pumpWidget(opener<AppDateChoice?>(open, <AppDateChoice?>[]));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      // Un destino del lector sin nada que leer: lo crea un `Focus` que puede
+      // recibir el foco alrededor del campo.
+      final SemanticsFinder unlabeledFocusable = find.semantics.byPredicate((SemanticsNode node) {
+        final SemanticsData data = node.getSemanticsData();
+        return data.hasAction(SemanticsAction.focus) &&
+            data.label.isEmpty &&
+            data.tooltip.isEmpty &&
+            data.value.isEmpty;
+      });
+      expect(unlabeledFocusable, findsNothing);
+
+      final FocusNode field = tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+      final List<bool> stops = <bool>[];
+      for (int index = 0; index < 4; index++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        stops.add(field.hasPrimaryFocus);
+      }
+      expect(stops, contains(true));
+      semantics.dispose();
     });
 
     testWidgets('quitar devuelve una elección sin fecha', (WidgetTester tester) async {

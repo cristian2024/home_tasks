@@ -239,7 +239,11 @@ class _DateSheetState extends State<_DateSheet> {
           spacing: AppSpacing.sm,
           children: <Widget>[
             Expanded(
+              // Solo escucha cuándo sale el foco del campo. Sin `canRequestFocus`
+              // no es un destino propio: ni el teclado ni el lector de pantalla
+              // se paran en él, y el campo sigue siendo el único destino.
               child: Focus(
+                canRequestFocus: false,
                 skipTraversal: true,
                 onFocusChange: _onFocusChange,
                 child: AppTextField(
