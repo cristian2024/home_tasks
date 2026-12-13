@@ -191,6 +191,18 @@ import 'package:storage_isar/storage_isar.dart';
     expect(rules(), <String>['Regla 6', 'Regla 6', 'Regla 6']);
   });
 
+  test('Regla 6 detecta un adaptador externo (flutter_shared) importado fuera de un adaptador o una app', () {
+    package('packages/plugins/task_list/task_list_domain', 'task_list_domain');
+    package('packages/plugins/task_list/plugin_task_list', 'plugin_task_list');
+    package('packages/plugins/task_list/task_list_isar', 'task_list_isar');
+    package('apps/app', 'app');
+    source('packages/plugins/task_list/plugin_task_list/lib/a.dart', "import 'package:storage_isar/storage_isar.dart';\n");
+    source('packages/plugins/task_list/task_list_isar/lib/a.dart', "import 'package:storage_isar/adapter.dart';\n");
+    source('apps/app/lib/a.dart', "import 'package:storage_isar/storage_isar.dart';\n");
+
+    expect(rules(), <String>['Regla 6']);
+  });
+
   test('Regla 7: un adaptador o un dominio no importa el plugin', () {
     featureFolder();
     package('packages/plugins/plugin_legacy', 'plugin_legacy');

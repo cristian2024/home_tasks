@@ -10,7 +10,12 @@ environment:
 resolution: workspace
 
 dependencies:
-  core_di: ^0.1.2
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
   flutter:
     sdk: flutter
   shared_preferences: ^2.5.6

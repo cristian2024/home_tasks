@@ -12,7 +12,12 @@ dependencies:
   # Solo para los tests de contrato (StreamQueue).
   async: ^2.13.1
   core_sync: ^0.1.1
-  core_utils: ^0.1.1
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
   equatable: ^3.0.0
   # Solo para los tests de contrato de `package:item_tracker_domain/testing.dart`.
   test: ^1.28.0

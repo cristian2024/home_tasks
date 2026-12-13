@@ -62,6 +62,26 @@
 
 ---
 
+## Paquetes compartidos (flutter_shared)
+- `core_di`, `core_events`, `core_contracts`, `core_utils`, `core_ui` y `storage_isar` no están en este repo: vienen de https://github.com/cristian2024/flutter_shared (copia local en `/Users/daniel/Documents/projects/flutter_shared`), que también usa Alba. Cada paquete que los usa los declara por git, con la etiqueta de la versión y un rango:
+
+  ```yaml
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
+  ```
+
+- URL https (el repo es público): la CI la resuelve sin clave SSH. Nunca solo con versión: pub los buscaría en pub.dev.
+- **Los cambios a un paquete compartido se hacen en `flutter_shared`**, con su rama, su PR y, tras el merge, su etiqueta `<paquete>-v<versión>`; aquí solo se sube el rango cuando se quiere la versión nueva. Si algo que home_tasks necesita no está allí, no se copia el paquete de vuelta.
+- **Trabajar a la vez en un paquete compartido y en home_tasks:** un `pubspec_overrides.yaml` en la **raíz** (en un workspace, los overrides solo valen ahí; está en `.gitignore`) con `dependency_overrides:` que apuntan a `/Users/daniel/Documents/projects/flutter_shared/packages/...`. Al publicar la etiqueta se borra y se sube el rango.
+- Su código generado (slang de `core_ui`, esquemas de `storage_isar`) viene versionado en `flutter_shared`: pub no genera código en las dependencias, y `melos run gen` solo regenera el de este repo.
+- `tool/src/architecture_rules.dart` conoce por nombre los adaptadores externos (`externalAdapterPackages`): si llega otro adaptador compartido, se añade ahí.
+
+---
+
 ## Monorepo (Fase 1)
 - **Melos 8 + Dart pub workspaces:** no existe `melos.yaml`; la configuración de Melos vive en la sección `melos:` del `pubspec.yaml` raíz. Cada paquete nuevo declara `resolution: workspace` y debe quedar cubierto por la lista `workspace:` de la raíz.
 - Si `melos` falla con "Invalid kernel binary format": `dart pub global activate melos`.
@@ -76,9 +96,9 @@
   - `<funcionalidad>_domain`: Dart puro. Entidades, contrato del repositorio, errores y reglas; en `testing.dart`, la batería de tests de contrato y el repositorio en memoria.
   - `plugin_<funcionalidad>`: el `HomePlugin`. Casos de uso, UI, rutas e i18n, y su app de `example/`. Nunca importa su adaptador.
   - `<funcionalidad>_<motor>` (p. ej. `item_tracker_isar`): el adaptador. Modelos del motor, mappers y repositorio, que pasa la batería de contrato.
-- **Adaptadores y composición:** los adaptadores transversales van en `packages/adapters/` (`storage_isar`). Quien compone (la app o un ejemplo) solo elige adaptadores, una lista de `DependencyModule` (`core_di`): `IsarStorage(features: <IsarFeature>[ItemTrackerIsar()])`. Cada adaptador abre sus recursos y registra en el `ServiceLocator` sus implementaciones con el tipo del contrato (`PluginPreferenceRepository`, `HouseholdItemRepository`). Plugins y app las piden al locator. Lo que abre lo registra con `dispose`, y `locator.reset()` lo libera.
+- **Adaptadores y composición:** los adaptadores transversales van en `packages/adapters/` (y `storage_isar`, que viene de `flutter_shared`). Quien compone (la app o un ejemplo) solo elige adaptadores, una lista de `DependencyModule` (`core_di`): `IsarStorage(features: <IsarFeature>[ItemTrackerIsar()])`. Cada adaptador abre sus recursos y registra en el `ServiceLocator` sus implementaciones con el tipo del contrato (`PluginPreferenceRepository`, `HouseholdItemRepository`). Plugins y app las piden al locator. Lo que abre lo registra con `dispose`, y `locator.reset()` lo libera.
 - **Cambiar de motor** (p. ej. a SQLite): un `storage_<motor>` y un `<funcionalidad>_<motor>` por funcionalidad que pase su batería de contrato. Fuera de ellos solo cambia la lista de adaptadores de quien compone.
-- **Isar:** usar `isar_community` fijado en 3.3.2 (nunca `isar`). Los adaptadores de funcionalidad importan su API desde `package:storage_isar/adapter.dart`, que la reexporta, e implementan `IsarFeature` (`schemas` y `register`). `IsarStorage` lleva los `IsarFeature` de **todos** los plugins registrados, también los desactivados. Los adaptadores conservan los nombres de colección y de base de datos para que los datos ya guardados se sigan leyendo.
+- **Isar:** usar `isar_community` fijado en 3.4.1, la versión de `storage_isar` (nunca `isar`). Los adaptadores de funcionalidad importan su API desde `package:storage_isar/adapter.dart`, que la reexporta, e implementan `IsarFeature` (`schemas` y `register`). `IsarStorage` lleva los `IsarFeature` de **todos** los plugins registrados, también los desactivados. Los adaptadores conservan los nombres de colección y de base de datos para que los datos ya guardados se sigan leyendo.
 - **Tests con Isar:** `setUpAll(initializeIsarForTests)`, de `package:storage_isar/testing.dart`. Descarga `libisar` en el paquete (está en `.gitignore`) con un bloqueo de archivo. No llamar a `Isar.initializeIsarCore(download: true)` directamente: cada archivo de test es un proceso, y si dos la descargan a la vez, uno la carga a medio escribir (en la CI, «file too short» o SIGBUS, exit -7).
 - **Hardware:** la presentación usa solo `CameraIdentifierScanner`, `NfcIdentifierScanner` y `HardwarePermissions`. La cámara se muestra con `buildPreview()`. Las implementaciones están en los adaptadores `hardware_mobile_scanner`, `hardware_nfc_manager` y `hardware_permission_handler`. Quien compone los elige y registran los contratos en el `ServiceLocator`; los escáneres, como factorías (un escáner nuevo en cada `get`). Los plugins los piden al locator, y sus constructores aceptan sustitutos. En tests usar los fakes de `package:core_hardware/testing.dart`.
 - **Regla 4 del verificador:** solo los adaptadores (`packages/adapters/hardware_*`) importan `mobile_scanner`, `nfc_manager*` o `permission_handler`.
@@ -178,7 +198,7 @@
 
 ## Varios hogares (espacios de datos)
 - **Diseño:** §10.4.10 de la spec. Un espacio es una base Isar propia, local o de un hogar (como mucho uno por hogar). Solo se sincroniza el activo.
-- **Paquetes:** `core_spaces` (contratos `DataSpaceDirectory` y `DataSpaceStorage`, `deleteOrphanDatabases`; en `testing.dart`, sus tests de contrato y dobles en memoria), `spaces_shared_preferences` (la lista) e `IsarSpaceStorage` en `storage_isar` (las bases).
+- **Paquetes:** `core_spaces` (contratos `DataSpaceDirectory` y `DataSpaceStorage`, `deleteOrphanDatabases`; en `testing.dart`, sus tests de contrato y dobles en memoria), `spaces_shared_preferences` (la lista) y `spaces_isar` (`IsarSpaceStorage`, las bases). `storage_isar` 0.3 ya no trae `IsarSpaceStorage`: `core_spaces` no es un paquete compartido.
 - **Por espacio / por dispositivo:** los datos, la sincronización y los plugins activos son de cada espacio. La lista de espacios y los accesos rápidos son del dispositivo: van en `deviceAdapters`, en un `ServiceLocator` propio (`DeviceEnvironment`) que no se vacía al cambiar de espacio.
 - **App (`apps/app/lib/spaces/`):** `bootstrapSpaces` elige el activo (en el primer arranque, uno sobre la base `default`, sin copiar datos) y borra las bases huérfanas. `SpaceSwitcher` cambia de espacio (libera el entorno, abre el otro, `setActive` solo si abrió; si no, vuelve al anterior). `SpaceRoot` reconstruye `HomeUtilityApp` con `ObjectKey(environment)`. `SpaceHouseholdTracker` anota en la lista el hogar de cada espacio.
 - **Clave del hogar:** `HouseholdService.secretKeyFor(householdId)`. La antigua (`legacySecretKey`) no se borra mientras sea la del hogar actual.

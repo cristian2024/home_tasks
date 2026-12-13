@@ -9,7 +9,12 @@ environment:
 resolution: workspace
 
 dependencies:
-  core_utils: ^0.1.1
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
   equatable: ^3.0.0
 
 dev_dependencies:

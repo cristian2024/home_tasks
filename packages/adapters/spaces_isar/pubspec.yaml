@@ -1,0 +1,39 @@
+name: spaces_isar
+description: Adaptador de core_spaces sobre Isar - lista y borra las bases de los espacios de datos que abre storage_isar.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.27.0"
+
+resolution: workspace
+
+dependencies:
+  core_spaces: ^0.1.0
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.6
+  storage_isar:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/adapters/storage_isar
+      tag_pattern: storage_isar-v{{version}}
+    version: ^0.3.2
+
+dev_dependencies:
+  core_contracts:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_contracts
+      tag_pattern: core_contracts-v{{version}}
+    version: ^0.1.4
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

@@ -11,12 +11,37 @@ resolution: workspace
 
 dependencies:
   bloc: ^9.2.0
-  core_contracts: ^0.1.2
-  core_di: ^0.1.1
-  core_events: ^0.2.0
+  core_contracts:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_contracts
+      tag_pattern: core_contracts-v{{version}}
+    version: ^0.1.4
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
+  core_events:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_events
+      tag_pattern: core_events-v{{version}}
+    version: ^0.2.0
   core_share: ^0.1.0
-  core_ui: ^0.1.1
-  core_utils: ^0.1.0
+  core_ui:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_ui
+      tag_pattern: core_ui-v{{version}}
+    version: ^0.1.3
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
   design_system: ^0.3.2
   equatable: ^3.0.0
   flutter:
