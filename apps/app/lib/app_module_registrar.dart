@@ -14,6 +14,7 @@ import 'package:secret_store_secure_storage/secret_store_secure_storage.dart';
 import 'package:share_native/share_native.dart';
 import 'package:shopping_list_isar/shopping_list_isar.dart';
 import 'package:shopping_list_shared_preferences/shopping_list_shared_preferences.dart';
+import 'package:spaces_isar/spaces_isar.dart';
 import 'package:spaces_shared_preferences/spaces_shared_preferences.dart';
 import 'package:storage_isar/storage_isar.dart';
 import 'package:sync_crypto_cryptography/sync_crypto_cryptography.dart';

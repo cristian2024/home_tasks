@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:core_spaces/core_spaces.dart';
-import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:storage_isar/adapter.dart';
 
 /// [DataSpaceStorage] sobre los archivos de Isar: cada espacio es una base
 /// `<databaseName>.isar` en [directory], la misma carpeta que usa

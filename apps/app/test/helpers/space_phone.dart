@@ -19,6 +19,7 @@ import 'package:home_utility_app/spaces/space_bootstrap.dart';
 import 'package:home_utility_app/spaces/space_switcher.dart';
 import 'package:item_tracker_isar/item_tracker_isar.dart';
 import 'package:shopping_list_isar/shopping_list_isar.dart';
+import 'package:spaces_isar/spaces_isar.dart';
 import 'package:storage_isar/storage_isar.dart';
 import 'package:sync_engine/sync_engine.dart';
 import 'package:sync_isar/sync_isar.dart';
