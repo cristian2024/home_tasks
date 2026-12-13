@@ -11,6 +11,7 @@ Plugin de lista de tareas (ID `task_list`, rutas bajo `/task-list`). Implementa 
 - **Hechas:** lista aparte, desde la que una tarea vuelve a pendiente. «Borrar hechas», en el menú ⋮, pide confirmación.
 - **Categorías:** cinco por defecto (Limpieza, Cocina, Jardín, Pagos y Reparaciones), que se pueden crear, renombrar, reordenar y borrar.
 - **Tarjeta de inicio** con lo que hay por hacer y lo atrasado (o lo urgente, si nada está atrasado).
+- **Validación al escribir:** un campo muestra su error desde que se pulsa Guardar o se sale de él, y desde ahí se revalida con cada cambio. La validación vive en el cubit y usa las mismas reglas que los casos de uso.
 
 ## Integración
 

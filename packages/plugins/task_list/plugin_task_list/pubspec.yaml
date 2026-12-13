@@ -1,6 +1,6 @@
 name: plugin_task_list
 description: Plugin de lista de tareas - tareas con fecha límite o recurrencia aproximada, urgencia y categorías.
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 
 environment:
