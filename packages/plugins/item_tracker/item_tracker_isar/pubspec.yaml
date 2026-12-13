@@ -10,13 +10,28 @@ environment:
 resolution: workspace
 
 dependencies:
-  core_di: ^0.1.2
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
   core_sync: ^0.1.1
-  core_utils: ^0.1.1
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
   flutter:
     sdk: flutter
   item_tracker_domain: ^0.2.1
-  storage_isar: ^0.2.3
+  storage_isar:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/adapters/storage_isar
+      tag_pattern: storage_isar-v{{version}}
+    version: ^0.3.2
   sync_isar: ^0.1.0
 
 dev_dependencies:
@@ -24,4 +39,4 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  isar_community_generator: 3.3.2
+  isar_community_generator: 3.4.1

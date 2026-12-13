@@ -10,7 +10,12 @@ environment:
 resolution: workspace
 
 dependencies:
-  core_ui: ^0.1.0
+  core_ui:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_ui
+      tag_pattern: core_ui-v{{version}}
+    version: ^0.1.3
   flutter:
     sdk: flutter
 

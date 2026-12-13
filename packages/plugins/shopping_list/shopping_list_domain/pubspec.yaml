@@ -13,7 +13,12 @@ dependencies:
   async: ^2.13.1
   categories: ^0.1.0
   core_sync: ^0.1.1
-  core_utils: ^0.1.1
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
   equatable: ^3.0.0
   recurrence: ^0.1.0
   # Solo para los tests de contrato de `package:shopping_list_domain/testing.dart`.
