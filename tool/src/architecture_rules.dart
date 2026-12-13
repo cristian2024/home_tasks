@@ -45,6 +45,10 @@ final RegExp _syncLibraryPackage = RegExp(r'^(bonsoir\w*|cryptography\w*|flutter
 final RegExp _storageEnginePackage =
     RegExp(r'^(isar\w*|sqflite\w*|sqlite3\w*|drift\w*|hive\w*|objectbox\w*|realm\w*|sembast\w*)$');
 
+/// Adaptadores que vienen de fuera del workspace (repo `flutter_shared`, por
+/// dependencia git): no tienen carpeta aquí, así que su rol va por nombre.
+const Set<String> externalAdapterPackages = <String>{'storage_isar'};
+
 /// Sufijo de un adaptador de funcionalidad (`<funcionalidad>_<motor>`, p. ej.
 /// `item_tracker_isar`).
 final RegExp _featureAdapterName = RegExp(r'_(isar|sqflite|sqlite|drift|hive|objectbox|realm|sembast)$');
@@ -117,6 +121,8 @@ List<ArchitectureViolation> findViolations(Directory root) {
         final String? importedName = uri.startsWith('package:') ? uri.substring(8).split('/').first : null;
         final _Package? imported = importedName == null || importedName == package.name ? null : byName[importedName];
         final bool importsEngine = importedName != null && _storageEnginePackage.hasMatch(importedName);
+        final bool importsAdapter = imported?.role == _Role.adapter ||
+            (imported == null && importedName != package.name && externalAdapterPackages.contains(importedName));
 
         void report(String rule) =>
             violations.add(ArchitectureViolation(rule: rule, file: relativePath, import: uri));
@@ -142,7 +148,7 @@ List<ArchitectureViolation> findViolations(Directory root) {
         if (importsEngine && package.role != _Role.adapter) {
           report(_rule5);
         }
-        if (imported?.role == _Role.adapter && package.role != _Role.host && package.role != _Role.adapter) {
+        if (importsAdapter && package.role != _Role.host && package.role != _Role.adapter) {
           report(_rule6);
         }
         if (imported?.role == _Role.plugin && (package.role == _Role.adapter || package.role == _Role.domain)) {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.2+19 - 2026-12-12
+
+### Cambiado
+
+- Isar pasa a `isar_community` 3.4.1 (`storage_isar` 0.3.2): corrige una fuga de memoria nativa y usa Swift Package Manager en iOS. Los datos guardados se leen igual.
+
+### Interno
+
+- `core_contracts`, `core_di`, `core_events`, `core_utils`, `core_ui` y `storage_isar` vienen del repositorio compartido `flutter_shared` por git, con etiqueta y rango, en lugar de las copias de `packages/`.
+- Los espacios de datos usan `IsarSpaceStorage` de `spaces_isar`, que ya no está en `storage_isar`.
+
 ## 1.10.1+18 - 2026-11-18
 
 ### Interno
