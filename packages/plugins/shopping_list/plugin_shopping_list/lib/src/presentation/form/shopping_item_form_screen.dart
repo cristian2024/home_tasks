@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shopping_list_domain/shopping_list_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../common/field_exit_listener.dart';
 import '../common/shopping_list_l10n.dart';
 import 'shopping_item_form_cubit.dart';
 
@@ -82,16 +83,12 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
       },
       builder: (BuildContext context, ShoppingItemFormState state) {
         _syncInitialValues(state);
-        final ShoppingItemFormError? error = state.error;
-        String? fieldError(ShoppingValidationField field) =>
-            error is ShoppingItemFormValidationError && error.error.field == field
-                ? validationMessage(error.error)
-                : null;
-        String? daysError(RecurrenceField field) => switch (error) {
-              ShoppingItemFormInvalidDays(field: final RecurrenceField invalid) when invalid == field =>
-                strings.errors.invalidDays,
-              ShoppingItemFormInvalidRange() when field == RecurrenceField.min => strings.errors.invalidRange,
-              _ => null,
+        final ShoppingItemFormGeneralError? error = state.error;
+        String? fieldError(ShoppingItemFormField field) => switch (state.fieldErrors[field]) {
+              ShoppingItemFormValidationError(:final ShoppingValidationException error) => validationMessage(error),
+              ShoppingItemFormInvalidDays() => strings.errors.invalidDays,
+              ShoppingItemFormInvalidRange() => strings.errors.invalidRange,
+              ShoppingItemFormGeneralError() || null => null,
             };
 
         final ThemeData theme = Theme.of(context);
@@ -119,7 +116,7 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                       child: ListView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
                   children: <Widget>[
-                    if (error is ShoppingItemFormGeneralError)
+                    if (error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: Text(
@@ -127,29 +124,41 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                           style: TextStyle(color: theme.colorScheme.error),
                         ),
                       ),
-                    AppTextField(
-                      label: strings.form.name,
-                      controller: _name,
-                      maxLength: ShoppingValidator.maxNameLength,
-                      textInputAction: TextInputAction.next,
-                      errorText: fieldError(ShoppingValidationField.name),
+                    FieldExitListener(
+                      onExit: () => cubit.fieldLeft(ShoppingItemFormField.name),
+                      child: AppTextField(
+                        label: strings.form.name,
+                        controller: _name,
+                        maxLength: ShoppingValidator.maxNameLength,
+                        textInputAction: TextInputAction.next,
+                        errorText: fieldError(ShoppingItemFormField.name),
+                        onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.name, value),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      label: strings.form.quantity,
-                      hint: strings.form.quantityHint,
-                      controller: _quantity,
-                      maxLength: ShoppingValidator.maxQuantityLength,
-                      textInputAction: TextInputAction.next,
-                      errorText: fieldError(ShoppingValidationField.quantity),
+                    FieldExitListener(
+                      onExit: () => cubit.fieldLeft(ShoppingItemFormField.quantity),
+                      child: AppTextField(
+                        label: strings.form.quantity,
+                        hint: strings.form.quantityHint,
+                        controller: _quantity,
+                        maxLength: ShoppingValidator.maxQuantityLength,
+                        textInputAction: TextInputAction.next,
+                        errorText: fieldError(ShoppingItemFormField.quantity),
+                        onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.quantity, value),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      label: strings.form.notes,
-                      controller: _notes,
-                      maxLines: 4,
-                      maxLength: ShoppingValidator.maxNotesLength,
-                      errorText: fieldError(ShoppingValidationField.notes),
+                    FieldExitListener(
+                      onExit: () => cubit.fieldLeft(ShoppingItemFormField.notes),
+                      child: AppTextField(
+                        label: strings.form.notes,
+                        controller: _notes,
+                        maxLines: 4,
+                        maxLength: ShoppingValidator.maxNotesLength,
+                        errorText: fieldError(ShoppingItemFormField.notes),
+                        onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.notes, value),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppChoiceSelector<Urgency>(
@@ -189,12 +198,16 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                     ),
                     if (recurrenceMode != RecurrenceMode.none) const SizedBox(height: AppSpacing.md),
                     if (recurrenceMode == RecurrenceMode.fixed)
-                      AppTextField(
-                        label: strings.form.everyDays,
-                        controller: _every,
-                        keyboardType: TextInputType.number,
-                        helperText: strings.form.recurrenceHelp,
-                        errorText: daysError(RecurrenceField.every),
+                      FieldExitListener(
+                        onExit: () => cubit.fieldLeft(ShoppingItemFormField.everyDays),
+                        child: AppTextField(
+                          label: strings.form.everyDays,
+                          controller: _every,
+                          keyboardType: TextInputType.number,
+                          helperText: strings.form.recurrenceHelp,
+                          errorText: fieldError(ShoppingItemFormField.everyDays),
+                          onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.everyDays, value),
+                        ),
                       ),
                     if (recurrenceMode == RecurrenceMode.range)
                       Row(
@@ -202,20 +215,28 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                         spacing: AppSpacing.s300,
                         children: <Widget>[
                           Expanded(
-                            child: AppTextField(
-                              label: strings.form.minDays,
-                              controller: _min,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              errorText: daysError(RecurrenceField.min),
+                            child: FieldExitListener(
+                              onExit: () => cubit.fieldLeft(ShoppingItemFormField.minDays),
+                              child: AppTextField(
+                                label: strings.form.minDays,
+                                controller: _min,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                errorText: fieldError(ShoppingItemFormField.minDays),
+                                onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.minDays, value),
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: AppTextField(
-                              label: strings.form.maxDays,
-                              controller: _max,
-                              keyboardType: TextInputType.number,
-                              errorText: daysError(RecurrenceField.max),
+                            child: FieldExitListener(
+                              onExit: () => cubit.fieldLeft(ShoppingItemFormField.maxDays),
+                              child: AppTextField(
+                                label: strings.form.maxDays,
+                                controller: _max,
+                                keyboardType: TextInputType.number,
+                                errorText: fieldError(ShoppingItemFormField.maxDays),
+                                onChanged: (String value) => cubit.fieldChanged(ShoppingItemFormField.maxDays, value),
+                              ),
                             ),
                           ),
                         ],
@@ -236,14 +257,7 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                           label: commonStrings.common.save,
                           expand: true,
                           isLoading: state.status == ShoppingItemFormStatus.submitting,
-                          onPressed: () => cubit.submit(
-                            name: _name.text,
-                            quantity: _quantity.text,
-                            notes: _notes.text,
-                            everyDays: _every.text,
-                            minDays: _min.text,
-                            maxDays: _max.text,
-                          ),
+                          onPressed: cubit.submit,
                         ),
                       ],
                     ),

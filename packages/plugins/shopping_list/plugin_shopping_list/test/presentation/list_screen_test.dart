@@ -406,6 +406,25 @@ void main() {
       expect(find.text('Escribe un nombre para añadir el ítem.'), findsOneWidget);
       expect(await harness.repository.getItems(), isEmpty);
     });
+
+    testWidgets('tras el error, escribir el nombre lo quita sin pulsar nada', (WidgetTester tester) async {
+      await harness.pump(tester);
+      await tester.tap(find.text('Añadir ítem'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field(), 'P');
+      await tester.enterText(field(), '');
+      await tester.pump();
+      expect(find.text('Escribe un nombre para añadir el ítem.'), findsNothing);
+
+      await tester.tap(find.byTooltip('Añadir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Escribe un nombre para añadir el ítem.'), findsOneWidget);
+
+      await tester.enterText(field(), 'Pan');
+      await tester.pump();
+      expect(find.text('Escribe un nombre para añadir el ítem.'), findsNothing);
+      expect(await harness.repository.getItems(), isEmpty);
+    });
   });
 
   testWidgets('la lista cumple las guías de accesibilidad', (WidgetTester tester) async {

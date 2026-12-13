@@ -12,6 +12,7 @@ Plugin de lista de compras (ID `shopping_list`, rutas bajo `/shopping-list`). Im
 - **Recurrentes:** al comprarlos vuelven a la lista cuando se abre su ventana.
 - **Exportar** la lista completa o la filtrada por WhatsApp, como texto o como archivo `.md`.
 - **Tarjeta de inicio** con lo que hay por comprar y lo urgente.
+- **Validación al escribir:** un campo muestra su error desde que se pulsa Guardar (o se intenta crear) o se sale de él, y desde ahí se revalida con cada cambio. La validación vive en el cubit y usa las mismas reglas que los casos de uso.
 
 ## Integración
 

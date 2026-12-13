@@ -11,8 +11,8 @@ enum ShoppingItemFormStatus { loading, editing, submitting, saved, deleted }
 
 enum RecurrenceMode { none, fixed, range }
 
-/// Campo de días de la recurrencia.
-enum RecurrenceField { every, min, max }
+/// Campos de texto del formulario.
+enum ShoppingItemFormField { name, quantity, notes, everyDays, minDays, maxDays }
 
 sealed class ShoppingItemFormError extends Equatable {
   const ShoppingItemFormError();
@@ -29,15 +29,13 @@ final class ShoppingItemFormValidationError extends ShoppingItemFormError {
 
 /// Un número de días que no se puede leer o fuera de 1..365.
 final class ShoppingItemFormInvalidDays extends ShoppingItemFormError {
-  const ShoppingItemFormInvalidDays(this.field);
-
-  final RecurrenceField field;
+  const ShoppingItemFormInvalidDays();
 
   @override
-  List<Object?> get props => <Object?>[field];
+  List<Object?> get props => <Object?>[];
 }
 
-/// El mínimo es mayor que el máximo.
+/// El mínimo es mayor que el máximo. Se muestra en el mínimo.
 final class ShoppingItemFormInvalidRange extends ShoppingItemFormError {
   const ShoppingItemFormInvalidRange();
 
@@ -55,6 +53,10 @@ final class ShoppingItemFormGeneralError extends ShoppingItemFormError {
   List<Object?> get props => <Object?>[error];
 }
 
+/// Resultado de [ShoppingItemFormCubit.validate]: los errores de los campos
+/// a la vista del modo de recurrencia y, si no hay, la recurrencia a guardar.
+typedef ShoppingItemFormCheck = ({Map<ShoppingItemFormField, ShoppingItemFormError> errors, Recurrence? recurrence});
+
 class ShoppingItemFormState extends Equatable {
   const ShoppingItemFormState({
     this.status = ShoppingItemFormStatus.loading,
@@ -68,6 +70,8 @@ class ShoppingItemFormState extends Equatable {
     this.minDays = '',
     this.maxDays = '',
     this.categories = const <ShoppingCategory>[],
+    this.touched = const <ShoppingItemFormField>{},
+    this.fieldErrors = const <ShoppingItemFormField, ShoppingItemFormError>{},
     this.error,
     this.savedItemId,
     this.deletedItem,
@@ -75,7 +79,7 @@ class ShoppingItemFormState extends Equatable {
 
   final ShoppingItemFormStatus status;
 
-  /// Valores iniciales de los campos de texto.
+  /// Valores de los campos de texto (al editar, empiezan con los del item).
   final String name;
   final String quantity;
   final String notes;
@@ -87,11 +91,42 @@ class ShoppingItemFormState extends Equatable {
   final Set<String> categoryIds;
   final RecurrenceMode recurrenceMode;
   final List<ShoppingCategory> categories;
-  final ShoppingItemFormError? error;
+
+  /// Campos que ya muestran sus errores: los que se dejaron o los que había
+  /// a la vista al pulsar Guardar. Uno sin tocar no muestra ninguno.
+  final Set<ShoppingItemFormField> touched;
+
+  /// Errores a la vista de los campos tocados.
+  final Map<ShoppingItemFormField, ShoppingItemFormError> fieldErrors;
+
+  /// Error no ligado a un campo. Se quita al editar.
+  final ShoppingItemFormGeneralError? error;
   final String? savedItemId;
 
   /// El item como estaba antes de borrarlo, para ofrecer deshacerlo.
   final ShoppingItem? deletedItem;
+
+  /// Valor del campo [field].
+  String valueOf(ShoppingItemFormField field) => switch (field) {
+        ShoppingItemFormField.name => name,
+        ShoppingItemFormField.quantity => quantity,
+        ShoppingItemFormField.notes => notes,
+        ShoppingItemFormField.everyDays => everyDays,
+        ShoppingItemFormField.minDays => minDays,
+        ShoppingItemFormField.maxDays => maxDays,
+      };
+
+  /// Campos a la vista con el modo de recurrencia actual.
+  Set<ShoppingItemFormField> get activeFields => <ShoppingItemFormField>{
+        ShoppingItemFormField.name,
+        ShoppingItemFormField.quantity,
+        ShoppingItemFormField.notes,
+        ...switch (recurrenceMode) {
+          RecurrenceMode.none => <ShoppingItemFormField>[],
+          RecurrenceMode.fixed => <ShoppingItemFormField>[ShoppingItemFormField.everyDays],
+          RecurrenceMode.range => <ShoppingItemFormField>[ShoppingItemFormField.minDays, ShoppingItemFormField.maxDays],
+        },
+      };
 
   ShoppingItemFormState copyWith({
     ShoppingItemFormStatus? status,
@@ -105,7 +140,9 @@ class ShoppingItemFormState extends Equatable {
     String? minDays,
     String? maxDays,
     List<ShoppingCategory>? categories,
-    ShoppingItemFormError? Function()? error,
+    Set<ShoppingItemFormField>? touched,
+    Map<ShoppingItemFormField, ShoppingItemFormError>? fieldErrors,
+    ShoppingItemFormGeneralError? Function()? error,
     String? savedItemId,
     ShoppingItem? deletedItem,
   }) =>
@@ -121,6 +158,8 @@ class ShoppingItemFormState extends Equatable {
         minDays: minDays ?? this.minDays,
         maxDays: maxDays ?? this.maxDays,
         categories: categories ?? this.categories,
+        touched: touched ?? this.touched,
+        fieldErrors: fieldErrors ?? this.fieldErrors,
         error: error == null ? this.error : error(),
         savedItemId: savedItemId ?? this.savedItemId,
         deletedItem: deletedItem ?? this.deletedItem,
@@ -139,6 +178,8 @@ class ShoppingItemFormState extends Equatable {
         minDays,
         maxDays,
         categories,
+        touched,
+        fieldErrors,
         error,
         savedItemId,
         deletedItem,
@@ -146,6 +187,10 @@ class ShoppingItemFormState extends Equatable {
 }
 
 /// Crear o editar un item.
+///
+/// Valida mientras se escribe: un campo muestra su error desde que se deja o
+/// se pulsa Guardar, y desde ahí se revalida con cada cambio. Guardar usa la
+/// misma validación ([validate]), así que nunca discrepan.
 class ShoppingItemFormCubit extends Cubit<ShoppingItemFormState> {
   ShoppingItemFormCubit({
     required this.itemId,
@@ -203,28 +248,38 @@ class ShoppingItemFormCubit extends Cubit<ShoppingItemFormState> {
     }
   }
 
-  void setUrgency(Urgency urgency) => emit(state.copyWith(urgency: urgency));
+  void fieldChanged(ShoppingItemFormField field, String value) => _edit(switch (field) {
+        ShoppingItemFormField.name => state.copyWith(name: value),
+        ShoppingItemFormField.quantity => state.copyWith(quantity: value),
+        ShoppingItemFormField.notes => state.copyWith(notes: value),
+        ShoppingItemFormField.everyDays => state.copyWith(everyDays: value),
+        ShoppingItemFormField.minDays => state.copyWith(minDays: value),
+        ShoppingItemFormField.maxDays => state.copyWith(maxDays: value),
+      });
 
-  void setCategories(Set<String> categoryIds) => emit(state.copyWith(categoryIds: categoryIds));
+  /// El usuario dejó [field]: desde ahora muestra su error.
+  void fieldLeft(ShoppingItemFormField field) {
+    if (!isClosed && state.status == ShoppingItemFormStatus.editing) {
+      _edit(state.copyWith(touched: <ShoppingItemFormField>{...state.touched, field}), keepGeneralError: true);
+    }
+  }
 
-  void setRecurrenceMode(RecurrenceMode mode) => emit(state.copyWith(recurrenceMode: mode, error: () => null));
+  void setUrgency(Urgency urgency) => _edit(state.copyWith(urgency: urgency));
 
-  Future<void> submit({
-    required String name,
-    required String quantity,
-    required String notes,
-    String everyDays = '',
-    String minDays = '',
-    String maxDays = '',
-  }) async {
-    final Recurrence? recurrence;
-    try {
-      recurrence = _recurrence(everyDays, minDays, maxDays);
-    } on ShoppingItemFormError catch (error) {
-      emit(state.copyWith(error: () => error));
+  void setCategories(Set<String> categoryIds) => _edit(state.copyWith(categoryIds: categoryIds));
+
+  void setRecurrenceMode(RecurrenceMode mode) => _edit(state.copyWith(recurrenceMode: mode));
+
+  Future<void> submit() async {
+    final ShoppingItemFormCheck check = validate(state);
+    final ShoppingItemFormState touched =
+        state.copyWith(touched: <ShoppingItemFormField>{...state.touched, ...state.activeFields});
+    if (check.errors.isNotEmpty) {
+      emit(touched.copyWith(fieldErrors: check.errors));
       return;
     }
-    emit(state.copyWith(status: ShoppingItemFormStatus.submitting, error: () => null));
+    final Recurrence? recurrence = check.recurrence;
+    emit(touched.copyWith(status: ShoppingItemFormStatus.submitting, error: () => null));
     try {
       final String? itemId = this.itemId;
       final List<String> categoryIds = <String>[
@@ -233,27 +288,30 @@ class ShoppingItemFormCubit extends Cubit<ShoppingItemFormState> {
       ];
       final ShoppingItem item = itemId == null
           ? await _createItem(
-              name: name,
-              quantity: quantity,
-              notes: notes,
+              name: state.name,
+              quantity: state.quantity,
+              notes: state.notes,
               urgency: state.urgency,
               categoryIds: categoryIds,
               recurrence: recurrence,
             )
           : await _updateItem(
               itemId,
-              name: name,
-              quantity: quantity,
-              notes: notes,
+              name: state.name,
+              quantity: state.quantity,
+              notes: state.notes,
               urgency: state.urgency,
               categoryIds: categoryIds,
               recurrence: () => recurrence,
             );
       emit(state.copyWith(status: ShoppingItemFormStatus.saved, savedItemId: item.id));
     } on ShoppingValidationException catch (error) {
+      // No debería llegar: [validate] aplica las mismas reglas.
       emit(state.copyWith(
         status: ShoppingItemFormStatus.editing,
-        error: () => ShoppingItemFormValidationError(error),
+        fieldErrors: <ShoppingItemFormField, ShoppingItemFormError>{
+          ?_fieldOf(error.field): ShoppingItemFormValidationError(error),
+        },
       ));
     } on Object catch (error) {
       emit(state.copyWith(status: ShoppingItemFormStatus.editing, error: () => ShoppingItemFormGeneralError(error)));
@@ -274,28 +332,81 @@ class ShoppingItemFormCubit extends Cubit<ShoppingItemFormState> {
     }
   }
 
-  Recurrence? _recurrence(String every, String min, String max) {
-    int days(String text, RecurrenceField field) {
-      final int? value = int.tryParse(text.trim());
+  /// Aplica [next] y deja a la vista los errores de sus campos tocados.
+  /// Editar quita el error general; dejar un campo, no.
+  void _edit(ShoppingItemFormState next, {bool keepGeneralError = false}) {
+    final Map<ShoppingItemFormField, ShoppingItemFormError> errors = validate(next).errors;
+    final Set<ShoppingItemFormField> touched = next.touched;
+    final Map<ShoppingItemFormField, ShoppingItemFormError> visible = <ShoppingItemFormField, ShoppingItemFormError>{};
+    for (final MapEntry<ShoppingItemFormField, ShoppingItemFormError>(
+          key: ShoppingItemFormField field,
+          value: ShoppingItemFormError error,
+        ) in errors.entries) {
+      // El rango es de los dos campos: se muestra cuando se tocaron ambos.
+      final bool shown = error is ShoppingItemFormInvalidRange
+          ? touched.containsAll(<ShoppingItemFormField>[ShoppingItemFormField.minDays, ShoppingItemFormField.maxDays])
+          : touched.contains(field);
+      if (shown) {
+        visible[field] = error;
+      }
+    }
+    emit(next.copyWith(fieldErrors: visible, error: keepGeneralError ? null : () => null));
+  }
+
+  static ShoppingItemFormField? _fieldOf(ShoppingValidationField field) => switch (field) {
+        ShoppingValidationField.name => ShoppingItemFormField.name,
+        ShoppingValidationField.quantity => ShoppingItemFormField.quantity,
+        ShoppingValidationField.notes => ShoppingItemFormField.notes,
+        _ => null,
+      };
+
+  /// Valida los campos de [state] a la vista con las reglas de los casos de
+  /// uso ([ShoppingValidator], [Recurrence]). Guardar y la validación al
+  /// escribir usan esta función.
+  static ShoppingItemFormCheck validate(ShoppingItemFormState state) {
+    final Map<ShoppingItemFormField, ShoppingItemFormError> errors = <ShoppingItemFormField, ShoppingItemFormError>{};
+    for (final void Function() rule in <void Function()>[
+      () => ShoppingValidator.name(state.name),
+      () => ShoppingValidator.quantity(state.quantity),
+      () => ShoppingValidator.notes(state.notes),
+    ]) {
+      try {
+        rule();
+      } on ShoppingValidationException catch (error) {
+        if (_fieldOf(error.field) case final ShoppingItemFormField field?) {
+          errors[field] = ShoppingItemFormValidationError(error);
+        }
+      }
+    }
+
+    int? days(ShoppingItemFormField field) {
+      final int? value = int.tryParse(state.valueOf(field).trim());
       if (value == null || value < 1 || value > Recurrence.maxAllowedDays) {
-        throw ShoppingItemFormInvalidDays(field);
+        errors[field] = const ShoppingItemFormInvalidDays();
+        return null;
       }
       return value;
     }
 
+    Recurrence? recurrence;
     switch (state.recurrenceMode) {
       case RecurrenceMode.none:
-        return null;
+        break;
       case RecurrenceMode.fixed:
-        return Recurrence.fixed(days(every, RecurrenceField.every));
+        final int? every = days(ShoppingItemFormField.everyDays);
+        recurrence = every == null ? null : Recurrence.fixed(every);
       case RecurrenceMode.range:
-        final int minDays = days(min, RecurrenceField.min);
-        final int maxDays = days(max, RecurrenceField.max);
-        if (minDays > maxDays) {
-          throw const ShoppingItemFormInvalidRange();
+        final int? minDays = days(ShoppingItemFormField.minDays);
+        final int? maxDays = days(ShoppingItemFormField.maxDays);
+        if (minDays != null && maxDays != null) {
+          if (minDays > maxDays) {
+            errors[ShoppingItemFormField.minDays] = const ShoppingItemFormInvalidRange();
+          } else {
+            recurrence = Recurrence.between(minDays, maxDays);
+          }
         }
-        return Recurrence.between(minDays, maxDays);
     }
+    return (errors: errors, recurrence: recurrence);
   }
 
   @override

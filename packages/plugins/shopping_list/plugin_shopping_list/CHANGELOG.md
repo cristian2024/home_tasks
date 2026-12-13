@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 - 2026-12-12
+
+### Corregido
+
+- El formulario de ítem (nombre, cantidad, notas y días de la recurrencia) y el campo de crear desde la lista ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o se intenta crear) o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. El de «mínimo mayor que el máximo» sale cuando se tocaron los dos días. La validación vive en el cubit y usa las mismas reglas que al guardar; un error general se quita al editar.
+
+### Interno
+
+- `FieldExitListener`: avisa cuando el foco sale de un campo.
+- Tests de cubit de la validación del formulario y del campo de crear.
+
 ## 0.3.0 - 2026-11-17
 
 ### Añadido

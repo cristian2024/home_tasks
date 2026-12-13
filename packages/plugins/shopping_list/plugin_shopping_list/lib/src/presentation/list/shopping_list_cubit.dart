@@ -58,14 +58,34 @@ final class QuickAddTooLong extends QuickAddError {
 
 /// El campo de crear desde la lista.
 class QuickAddState extends Equatable {
-  const QuickAddState({this.categoryId, this.error});
+  const QuickAddState({this.categoryId, this.name = '', this.touched = false, this.error});
 
   /// La categoría que tendrá el item nuevo; `null` es «Sin categoría».
   final String? categoryId;
+
+  /// Texto escrito en el campo.
+  final String name;
+
+  /// Si el campo ya muestra su error: desde que se intenta crear o se sale
+  /// del campo con algo escrito. Sin tocar no muestra ninguno.
+  final bool touched;
+
+  /// Error a la vista.
   final QuickAddError? error;
 
+  QuickAddState copyWith({String? Function()? categoryId, String? name, bool? touched}) {
+    final String newName = name ?? this.name;
+    final bool newTouched = touched ?? this.touched;
+    return QuickAddState(
+      categoryId: categoryId == null ? this.categoryId : categoryId(),
+      name: newName,
+      touched: newTouched,
+      error: newTouched ? ShoppingListCubit.validateQuickAdd(newName) : null,
+    );
+  }
+
   @override
-  List<Object?> get props => <Object?>[categoryId, error];
+  List<Object?> get props => <Object?>[categoryId, name, touched, error];
 }
 
 class ShoppingListState extends Equatable {
@@ -286,9 +306,41 @@ class ShoppingListCubit extends Cubit<ShoppingListState> {
         if (state.quickAdd == null) {
           return;
         }
-        emit(state.copyWith(quickAdd: () => QuickAddState(categoryId: categoryId)));
+        emit(state.copyWith(quickAdd: () => state.quickAdd?.copyWith(categoryId: () => categoryId)));
         await _preferences.setLastQuickAddCategoryId(categoryId);
       });
+
+  /// El texto del campo de crear cambió. Si ya está tocado, se revalida.
+  void quickAddChanged(String name) {
+    final QuickAddState? quickAdd = state.quickAdd;
+    if (quickAdd != null && !isClosed) {
+      emit(state.copyWith(quickAdd: () => quickAdd.copyWith(name: name)));
+    }
+  }
+
+  /// El usuario salió del campo de crear. Vacío sigue sin error: entre un
+  /// item y el siguiente el campo queda así.
+  void quickAddLeft() {
+    final QuickAddState? quickAdd = state.quickAdd;
+    if (quickAdd != null && quickAdd.name.trim().isNotEmpty && !isClosed) {
+      emit(state.copyWith(quickAdd: () => quickAdd.copyWith(touched: true)));
+    }
+  }
+
+  /// Error de [name] como nombre del item nuevo, con la regla del caso de
+  /// uso ([ShoppingValidator.name]). Crear y la validación al escribir usan
+  /// esta función.
+  static QuickAddError? validateQuickAdd(String name) {
+    try {
+      ShoppingValidator.name(name);
+      return null;
+    } on ShoppingValidationException catch (error) {
+      return switch (error.reason) {
+        ShoppingValidationReason.empty => const QuickAddEmpty(),
+        ShoppingValidationReason.tooLong => QuickAddTooLong(name.trim().length),
+      };
+    }
+  }
 
   /// Crea un item con [name] en la categoría del campo, con urgencia normal,
   /// sin cantidad y sin repetición. Devuelve si lo creó; si no, el campo
@@ -299,18 +351,16 @@ class ShoppingListCubit extends Cubit<ShoppingListState> {
       return false;
     }
     final String? categoryId = quickAdd.categoryId;
+    final QuickAddState checked = quickAdd.copyWith(name: name, touched: true);
+    if (checked.error != null) {
+      emit(state.copyWith(quickAdd: () => checked));
+      return false;
+    }
     try {
       final ShoppingItem item = await _createItem(name: name, categoryIds: <String>[?categoryId]);
       await _preferences.setLastQuickAddCategoryId(categoryId);
       emit(state.copyWith(lastAdded: () => item, quickAdd: () => QuickAddState(categoryId: categoryId)));
       return true;
-    } on ShoppingValidationException catch (error) {
-      final QuickAddError quickAddError = switch (error.reason) {
-        ShoppingValidationReason.empty => const QuickAddEmpty(),
-        ShoppingValidationReason.tooLong => QuickAddTooLong(name.trim().length),
-      };
-      emit(state.copyWith(quickAdd: () => QuickAddState(categoryId: categoryId, error: quickAddError)));
-      return false;
     } on Object catch (error) {
       emit(state.copyWith(error: () => error));
       return false;
