@@ -282,9 +282,12 @@ void main() {
       act: (ScanBloc bloc) =>
           bloc.add(const ScanManualSubmitted(rawValue: ' 049000000443 ', type: IdentifierType.barcode)),
       expect: () => <ScanState>[
-        const ScanState(mode: ScanMode.manual, lookingUp: true),
+        const ScanState(mode: ScanMode.manual, manualValue: ' 049000000443 ', manualTouched: true),
+        const ScanState(mode: ScanMode.manual, lookingUp: true, manualValue: ' 049000000443 ', manualTouched: true),
         const ScanState(
           mode: ScanMode.manual,
+          manualValue: ' 049000000443 ',
+          manualTouched: true,
           outcome: ScanItemFound(
             itemId: 'id-1',
             rawValue: '049000000443',
@@ -296,10 +299,56 @@ void main() {
     );
 
     blocTest<ScanBloc, ScanState>(
-      'un código con caracteres de control produce un aviso',
+      'un código con caracteres de control es un error del campo y no se busca',
       build: () => build(mode: ScanMode.manual),
       act: (ScanBloc bloc) => bloc.add(const ScanManualSubmitted(rawValue: 'A\u0007B', type: IdentifierType.qr)),
-      verify: (ScanBloc bloc) => expect(bloc.state.notice, ScanNotice.invalidValue),
+      verify: (ScanBloc bloc) {
+        expect(bloc.state.manualError?.reason, ValidationReason.invalidFormat);
+        expect(bloc.state.lookingUp, isFalse);
+        expect(bloc.state.outcome, isNull);
+      },
+    );
+
+    blocTest<ScanBloc, ScanState>(
+      'un campo sin tocar no muestra error al escribir',
+      build: () => build(mode: ScanMode.manual),
+      act: (ScanBloc bloc) => bloc
+        ..add(const ScanManualChanged('A'))
+        ..add(const ScanManualChanged('')),
+      expect: () => <ScanState>[
+        const ScanState(mode: ScanMode.manual, manualValue: 'A'),
+        const ScanState(mode: ScanMode.manual),
+      ],
+    );
+
+    blocTest<ScanBloc, ScanState>(
+      'tras buscar vacío, escribir el código quita el error sin pulsar nada',
+      build: () => build(mode: ScanMode.manual),
+      act: (ScanBloc bloc) async {
+        bloc.add(const ScanManualSubmitted(rawValue: '  ', type: IdentifierType.qr));
+        await Future<void>.delayed(Duration.zero);
+        expect(bloc.state.manualError?.reason, ValidationReason.empty);
+        bloc.add(const ScanManualChanged('QR-1'));
+      },
+      verify: (ScanBloc bloc) {
+        expect(bloc.state.manualError, isNull);
+        expect(bloc.state.lookingUp, isFalse);
+      },
+    );
+
+    blocTest<ScanBloc, ScanState>(
+      'al dejar el campo vacío muestra el error; al cambiar de modo se olvida',
+      build: () => build(mode: ScanMode.manual),
+      act: (ScanBloc bloc) async {
+        bloc.add(const ScanManualLeft());
+        await Future<void>.delayed(Duration.zero);
+        expect(bloc.state.manualError?.reason, ValidationReason.empty);
+        bloc.add(const ScanModeChanged(ScanMode.nfc));
+      },
+      verify: (ScanBloc bloc) {
+        expect(bloc.state.manualError, isNull);
+        expect(bloc.state.manualTouched, isFalse);
+      },
     );
   });
 
@@ -381,8 +430,9 @@ void main() {
       build: () => build(mode: ScanMode.manual, bindToItemId: 'missing'),
       act: (ScanBloc bloc) => bloc.add(const ScanManualSubmitted(rawValue: 'QR-NEW', type: IdentifierType.qr)),
       expect: () => <ScanState>[
-        const ScanState(mode: ScanMode.manual, lookingUp: true),
-        const ScanState(mode: ScanMode.manual, notice: ScanNotice.itemNotFound),
+        const ScanState(mode: ScanMode.manual, manualValue: 'QR-NEW', manualTouched: true),
+        const ScanState(mode: ScanMode.manual, lookingUp: true, manualValue: 'QR-NEW', manualTouched: true),
+        const ScanState(mode: ScanMode.manual, notice: ScanNotice.itemNotFound, manualValue: 'QR-NEW', manualTouched: true),
       ],
     );
   });

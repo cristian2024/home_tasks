@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../common/field_exit_listener.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 import 'item_form_cubit.dart';
@@ -50,9 +51,13 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       },
       builder: (BuildContext context, ItemFormState state) {
         _syncInitialValues(state);
-        final ItemFormError? error = state.error;
-        String? fieldError(ValidationField field) =>
-            error is ItemFormValidationError && error.error.field == field ? validationMessage(error.error) : null;
+        final ItemFormGeneralError? generalError = state.generalError;
+        final ItemValidationException? metadataError = state.fieldError(ValidationField.metadata);
+        final Color errorColor = Theme.of(context).colorScheme.error;
+        String? fieldError(ValidationField field) {
+          final ItemValidationException? error = state.fieldError(field);
+          return error == null ? null : validationMessage(error);
+        }
 
         return Scaffold(
           appBar: AppTopBar(title: Text(cubit.isEditing ? formStrings.editTitle : formStrings.createTitle)),
@@ -81,28 +86,33 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: AppNote(icon: AppIcons.box, text: formStrings.parent(path: formatItemPath(state.parentPath))),
                       ),
-                    if (error is ItemFormGeneralError)
+                    if (generalError != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: Text(
-                          errorMessage(error.error),
-                          style: TextStyle(color: Theme.of(context).colorScheme.error),
-                        ),
+                        child: Text(errorMessage(generalError.error), style: TextStyle(color: errorColor)),
                       ),
-                    AppTextField(
-                      label: formStrings.name,
-                      controller: _name,
-                      maxLength: ItemValidator.maxNameLength,
-                      textInputAction: TextInputAction.next,
-                      errorText: fieldError(ValidationField.name),
+                    FieldExitListener(
+                      onExit: () => cubit.fieldLeft(ValidationField.name),
+                      child: AppTextField(
+                        label: formStrings.name,
+                        controller: _name,
+                        maxLength: ItemValidator.maxNameLength,
+                        textInputAction: TextInputAction.next,
+                        errorText: fieldError(ValidationField.name),
+                        onChanged: cubit.nameChanged,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    AppTextField(
-                      label: formStrings.description,
-                      controller: _description,
-                      maxLines: 4,
-                      maxLength: ItemValidator.maxDescriptionLength,
-                      errorText: fieldError(ValidationField.description),
+                    FieldExitListener(
+                      onExit: () => cubit.fieldLeft(ValidationField.description),
+                      child: AppTextField(
+                        label: formStrings.description,
+                        controller: _description,
+                        maxLines: 4,
+                        maxLength: ItemValidator.maxDescriptionLength,
+                        errorText: fieldError(ValidationField.description),
+                        onChanged: cubit.descriptionChanged,
+                      ),
                     ),
                     if (cubit.itemId case final String itemId?) ...<Widget>[
                       AppSectionHeader(
@@ -125,15 +135,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                         onPressed: cubit.addEntry,
                       ),
                     ),
-                    if (error is ItemFormValidationError &&
-                        error.error.field == ValidationField.metadata &&
-                        error.entryId == null)
-                      Text(
-                        validationMessage(error.error),
-                        style: TextStyle(color: Theme.of(context).colorScheme.error),
-                      ),
+                    if (metadataError != null)
+                      Text(validationMessage(metadataError), style: TextStyle(color: errorColor)),
                     for (final MetadataEntry entry in state.entries)
-                      _MetadataRow(key: ValueKey<int>(entry.id), entry: entry, error: _entryError(error, entry)),
+                      _MetadataRow(key: ValueKey<int>(entry.id), entry: entry, error: _entryError(state.errors, entry)),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       formStrings.metadataHelp,
@@ -148,7 +153,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           label: formStrings.save,
                           expand: true,
                           isLoading: state.status == ItemFormStatus.submitting,
-                          onPressed: () => cubit.submit(name: _name.text, description: _description.text),
+                          onPressed: cubit.submit,
                         ),
                       ],
                     ),
@@ -159,16 +164,23 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     );
   }
 
-  String? _entryError(ItemFormError? error, MetadataEntry entry) {
-    final ItemTrackerTranslations$itemTracker$errors$es errors = itemTrackerStrings.itemTracker.errors;
-    return switch (error) {
-      ItemFormDuplicatedKey(:final String key, :final int entryId) when entryId == entry.id =>
-        errors.metadataKeyDuplicated(key: key),
-      ItemFormInvalidNumber(:final int entryId) when entryId == entry.id => errors.numberInvalid,
-      ItemFormValidationError(:final ItemValidationException error, :final int? entryId) when entryId == entry.id =>
-        validationMessage(error),
-      _ => null,
-    };
+  /// Primer error a la vista de la fila [entry].
+  String? _entryError(List<ItemFormError> errors, MetadataEntry entry) {
+    final ItemTrackerTranslations$itemTracker$errors$es errorStrings = itemTrackerStrings.itemTracker.errors;
+    for (final ItemFormError error in errors) {
+      final String? message = switch (error) {
+        ItemFormDuplicatedKey(:final String key, :final int entryId) when entryId == entry.id =>
+          errorStrings.metadataKeyDuplicated(key: key),
+        ItemFormInvalidNumber(:final int entryId) when entryId == entry.id => errorStrings.numberInvalid,
+        ItemFormValidationError(:final ItemValidationException error, :final int? entryId) when entryId == entry.id =>
+          validationMessage(error),
+        _ => null,
+      };
+      if (message != null) {
+        return message;
+      }
+    }
+    return null;
   }
 }
 
@@ -215,39 +227,42 @@ class _MetadataRowState extends State<_MetadataRow> {
           );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s300),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s300,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: AppSpacing.xs,
-              children: <Widget>[
-                Expanded(
-                  child: AppTextField(
-                    label: formStrings.key,
-                    controller: _key,
-                    errorText: widget.error,
-                    onChanged: (String key) => cubit.updateEntry(entry.copyWith(key: key)),
+      child: FieldExitListener(
+        onExit: () => cubit.entryLeft(entry.id),
+        child: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s300,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: AppSpacing.xs,
+                children: <Widget>[
+                  Expanded(
+                    child: AppTextField(
+                      label: formStrings.key,
+                      controller: _key,
+                      errorText: widget.error,
+                      onChanged: (String key) => cubit.updateEntry(entry.copyWith(key: key)),
+                    ),
                   ),
-                ),
-                AppIconButton(
-                  icon: AppIcons.trash2,
-                  tooltip: formStrings.removeField(key: entry.key.isEmpty ? '' : entry.key),
-                  onPressed: () => cubit.removeEntry(entry.id),
-                ),
-              ],
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.sm,
-              children: <Widget>[
-                Expanded(child: _TypeField(entry: entry)),
-                Expanded(child: valueField),
-              ],
-            ),
-          ],
+                  AppIconButton(
+                    icon: AppIcons.trash2,
+                    tooltip: formStrings.removeField(key: entry.key.isEmpty ? '' : entry.key),
+                    onPressed: () => cubit.removeEntry(entry.id),
+                  ),
+                ],
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.sm,
+                children: <Widget>[
+                  Expanded(child: _TypeField(entry: entry)),
+                  Expanded(child: valueField),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

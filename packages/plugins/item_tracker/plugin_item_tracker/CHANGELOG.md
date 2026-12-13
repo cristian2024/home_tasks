@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.4 - 2026-12-12
+
+### Corregido
+
+- Los formularios de objeto (nombre, descripción y datos adicionales), de nota y el código escrito a mano ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o Buscar) o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. La validación vive en el cubit (o en `ScanBloc`) y usa las mismas reglas que al guardar.
+- Un código escrito con caracteres de control se señala en el campo en lugar de con un aviso.
+
+### Interno
+
+- `FieldExitListener`: avisa cuando el foco sale de un campo.
+
 ## 3.0.3 - 2026-11-18
 
 ### Corregido

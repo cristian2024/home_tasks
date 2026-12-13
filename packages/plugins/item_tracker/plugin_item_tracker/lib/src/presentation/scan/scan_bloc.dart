@@ -82,6 +82,9 @@ class ScanState extends Equatable {
     this.lookingUp = false,
     this.outcome,
     this.notice,
+    this.manualValue = '',
+    this.manualTouched = false,
+    this.manualError,
   });
 
   final ScanMode mode;
@@ -96,6 +99,16 @@ class ScanState extends Equatable {
   final ScanOutcome? outcome;
   final ScanNotice? notice;
 
+  /// Valor escrito en el modo manual.
+  final String manualValue;
+
+  /// Si el campo manual ya muestra su error: desde que se deja o se pulsa
+  /// Buscar. Sin tocar no muestra ninguno.
+  final bool manualTouched;
+
+  /// Error a la vista del campo manual.
+  final ItemValidationException? manualError;
+
   ScanState copyWith({
     ScanMode? mode,
     HardwarePermissionStatus? cameraPermission,
@@ -104,6 +117,9 @@ class ScanState extends Equatable {
     bool? lookingUp,
     ScanOutcome? Function()? outcome,
     ScanNotice? Function()? notice,
+    String? manualValue,
+    bool? manualTouched,
+    ItemValidationException? Function()? manualError,
   }) {
     return ScanState(
       mode: mode ?? this.mode,
@@ -113,11 +129,29 @@ class ScanState extends Equatable {
       lookingUp: lookingUp ?? this.lookingUp,
       outcome: outcome == null ? this.outcome : outcome(),
       notice: notice == null ? this.notice : notice(),
+      manualValue: manualValue ?? this.manualValue,
+      manualTouched: manualTouched ?? this.manualTouched,
+      manualError: manualError == null ? this.manualError : manualError(),
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[mode, cameraPermission, nfcStatus, nfcReading, lookingUp, outcome, notice];
+  List<Object?> get props {
+    final ItemValidationException? manualError = this.manualError;
+    return <Object?>[
+        mode,
+        cameraPermission,
+        nfcStatus,
+        nfcReading,
+        lookingUp,
+        outcome,
+        notice,
+        manualValue,
+        manualTouched,
+        // ItemValidationException no se compara por valor.
+        (manualError?.field, manualError?.reason, manualError?.detail),
+      ];
+  }
 }
 
 sealed class ScanEvent {
@@ -151,6 +185,17 @@ final class ScanNfcReadRequested extends ScanEvent {
 
 final class ScanNfcReadCancelled extends ScanEvent {
   const ScanNfcReadCancelled();
+}
+
+/// El texto del campo manual cambió.
+final class ScanManualChanged extends ScanEvent {
+  const ScanManualChanged(this.value);
+  final String value;
+}
+
+/// El usuario dejó el campo manual: desde ahora muestra su error.
+final class ScanManualLeft extends ScanEvent {
+  const ScanManualLeft();
 }
 
 final class ScanManualSubmitted extends ScanEvent {
@@ -210,6 +255,10 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     on<ScanNfcStatusRefreshed>(_onNfcStatusRefreshed);
     on<ScanNfcReadRequested>(_onNfcReadRequested);
     on<ScanNfcReadCancelled>(_onNfcReadCancelled);
+    on<ScanManualChanged>(
+      (ScanManualChanged event, Emitter<ScanState> emit) => emit(_withManualValue(event.value, touched: state.manualTouched)),
+    );
+    on<ScanManualLeft>((_, Emitter<ScanState> emit) => emit(_withManualValue(state.manualValue, touched: true)));
     on<ScanManualSubmitted>(_onManualSubmitted);
     on<ScanOutcomeHandled>(_onOutcomeHandled);
     on<ScanNoticeShown>((_, Emitter<ScanState> emit) => emit(state.copyWith(notice: () => null)));
@@ -251,7 +300,14 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     }
     _releaseCamera();
     _releaseNfc();
-    emit(state.copyWith(mode: event.mode, nfcReading: false));
+    // El campo manual se crea de nuevo, vacío y sin tocar.
+    emit(state.copyWith(
+      mode: event.mode,
+      nfcReading: false,
+      manualValue: '',
+      manualTouched: false,
+      manualError: () => null,
+    ));
     await _enterMode(event.mode, emit);
   }
 
@@ -291,8 +347,30 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     emit(state.copyWith(nfcReading: false));
   }
 
-  Future<void> _onManualSubmitted(ScanManualSubmitted event, Emitter<ScanState> emit) =>
-      _resolve(event.rawValue.trim(), event.type, emit, fromScanner: false);
+  Future<void> _onManualSubmitted(ScanManualSubmitted event, Emitter<ScanState> emit) async {
+    final ScanState checked = _withManualValue(event.rawValue, touched: true);
+    emit(checked);
+    if (checked.manualError == null) {
+      await _resolve(event.rawValue.trim(), event.type, emit, fromScanner: false);
+    }
+  }
+
+  ScanState _withManualValue(String value, {required bool touched}) {
+    final ItemValidationException? error = validateManual(value);
+    return state.copyWith(manualValue: value, manualTouched: touched, manualError: () => touched ? error : null);
+  }
+
+  /// Error del valor manual [value], con la misma regla que aplica la
+  /// búsqueda ([ItemValidator.identifierValue] tras recortar espacios).
+  /// Buscar y la validación al escribir usan esta función.
+  static ItemValidationException? validateManual(String value) {
+    try {
+      ItemValidator.identifierValue(value.trim());
+      return null;
+    } on ItemValidationException catch (error) {
+      return error;
+    }
+  }
 
   Future<void> _onResult(_ScanResultReceived event, Emitter<ScanState> emit) async {
     final PhysicalScanResult result = event.result;
