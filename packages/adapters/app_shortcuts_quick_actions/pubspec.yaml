@@ -11,7 +11,12 @@ resolution: workspace
 
 dependencies:
   core_app_shortcuts: ^0.1.0
-  core_di: ^0.1.1
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
   flutter:
     sdk: flutter
   quick_actions: ^1.1.1

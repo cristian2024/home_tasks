@@ -11,7 +11,12 @@ resolution: workspace
 
 dependencies:
   bonsoir: ^7.1.6
-  core_di: ^0.1.2
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
   core_sync: ^0.1.0
   flutter:
     sdk: flutter
