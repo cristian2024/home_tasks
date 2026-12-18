@@ -405,6 +405,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Escribe un nombre para añadir el ítem.'), findsOneWidget);
       expect(await harness.repository.getItems(), isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'Pan');
+      await tester.pump();
+      expect(find.text('Escribe un nombre para añadir el ítem.'), findsNothing, reason: 'se va al corregir');
     });
   });
 

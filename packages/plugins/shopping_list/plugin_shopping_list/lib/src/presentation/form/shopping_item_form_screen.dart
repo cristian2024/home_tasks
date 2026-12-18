@@ -25,6 +25,8 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
   final TextEditingController _every = TextEditingController();
   final TextEditingController _min = TextEditingController();
   final TextEditingController _max = TextEditingController();
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  final GlobalKey<AppTextFieldState> _maxField = GlobalKey<AppTextFieldState>();
   bool _initialized = false;
 
   @override
@@ -51,6 +53,46 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
       _every.text = state.everyDays;
       _min.text = state.minDays;
       _max.text = state.maxDays;
+    }
+  }
+
+  /// Valida con [rule], una regla de `ShoppingValidator`.
+  String? _validateText(String? value, String Function(String value) rule) {
+    try {
+      rule(value ?? '');
+      return null;
+    } on ShoppingValidationException catch (error) {
+      return validationMessage(error);
+    }
+  }
+
+  String? _validateDays(String? value, RecurrenceField field) {
+    try {
+      ShoppingItemFormCubit.parseDays(value ?? '', field);
+      return null;
+    } on ShoppingItemFormInvalidDays {
+      return shoppingListStrings.shoppingList.errors.invalidDays;
+    }
+  }
+
+  /// El error de un mínimo mayor que el máximo va en el máximo: así sale al
+  /// tocar los dos campos y no mientras se escribe el segundo.
+  String? _validateMax(String? value) =>
+      _validateDays(value, RecurrenceField.max) ??
+      (ShoppingItemFormCubit.isInvertedRange(_min.text, value ?? '')
+          ? shoppingListStrings.shoppingList.errors.invalidRange
+          : null);
+
+  void _save(ShoppingItemFormCubit cubit) {
+    if (_form.currentState?.validate() ?? false) {
+      cubit.submit(
+        name: _name.text,
+        quantity: _quantity.text,
+        notes: _notes.text,
+        everyDays: _every.text,
+        minDays: _min.text,
+        maxDays: _max.text,
+      );
     }
   }
 
@@ -87,12 +129,6 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
             error is ShoppingItemFormValidationError && error.error.field == field
                 ? validationMessage(error.error)
                 : null;
-        String? daysError(RecurrenceField field) => switch (error) {
-              ShoppingItemFormInvalidDays(field: final RecurrenceField invalid) when invalid == field =>
-                strings.errors.invalidDays,
-              ShoppingItemFormInvalidRange() when field == RecurrenceField.min => strings.errors.invalidRange,
-              _ => null,
-            };
 
         final ThemeData theme = Theme.of(context);
         final RecurrenceMode recurrenceMode = state.recurrenceMode;
@@ -116,8 +152,14 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: ListView(
+                      child: Form(
+                        key: _form,
+                        // Una columna y no un ListView: el Form valida solo los
+                        // campos construidos, y así lo están todos.
+                        child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (error is ShoppingItemFormGeneralError)
                       Padding(
@@ -133,6 +175,8 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                       maxLength: ShoppingValidator.maxNameLength,
                       textInputAction: TextInputAction.next,
                       errorText: fieldError(ShoppingValidationField.name),
+                      validator: (String? value) => _validateText(value, ShoppingValidator.name),
+                      onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
@@ -142,6 +186,8 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                       maxLength: ShoppingValidator.maxQuantityLength,
                       textInputAction: TextInputAction.next,
                       errorText: fieldError(ShoppingValidationField.quantity),
+                      validator: (String? value) => _validateText(value, ShoppingValidator.quantity),
+                      onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
@@ -150,6 +196,8 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                       maxLines: 4,
                       maxLength: ShoppingValidator.maxNotesLength,
                       errorText: fieldError(ShoppingValidationField.notes),
+                      validator: (String? value) => _validateText(value, ShoppingValidator.notes),
+                      onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppChoiceSelector<Urgency>(
@@ -194,7 +242,7 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                         controller: _every,
                         keyboardType: TextInputType.number,
                         helperText: strings.form.recurrenceHelp,
-                        errorText: daysError(RecurrenceField.every),
+                        validator: (String? value) => _validateDays(value, RecurrenceField.every),
                       ),
                     if (recurrenceMode == RecurrenceMode.range)
                       Row(
@@ -207,15 +255,17 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                               controller: _min,
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.next,
-                              errorText: daysError(RecurrenceField.min),
+                              validator: (String? value) => _validateDays(value, RecurrenceField.min),
+                              onChanged: (String _) => _maxField.currentState?.revalidate(),
                             ),
                           ),
                           Expanded(
                             child: AppTextField(
+                              key: _maxField,
                               label: strings.form.maxDays,
                               controller: _max,
                               keyboardType: TextInputType.number,
-                              errorText: daysError(RecurrenceField.max),
+                              validator: _validateMax,
                             ),
                           ),
                         ],
@@ -228,6 +278,8 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                       ),
                     ],
                   ],
+                  ),
+                        ),
                       ),
                     ),
                     AppFooterActions(
@@ -236,14 +288,7 @@ class _ShoppingItemFormScreenState extends State<ShoppingItemFormScreen> {
                           label: commonStrings.common.save,
                           expand: true,
                           isLoading: state.status == ShoppingItemFormStatus.submitting,
-                          onPressed: () => cubit.submit(
-                            name: _name.text,
-                            quantity: _quantity.text,
-                            notes: _notes.text,
-                            everyDays: _every.text,
-                            minDays: _min.text,
-                            maxDays: _max.text,
-                          ),
+                          onPressed: () => _save(cubit),
                         ),
                       ],
                     ),

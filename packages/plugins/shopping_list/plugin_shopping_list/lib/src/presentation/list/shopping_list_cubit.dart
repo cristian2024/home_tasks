@@ -38,6 +38,13 @@ class ShoppingReopening extends Equatable {
 /// Por qué no se pudo crear un item desde el campo de la lista.
 sealed class QuickAddError extends Equatable {
   const QuickAddError();
+
+  /// El error de [error], que salió de validar [name] con `ShoppingValidator`.
+  /// El envío y la validación del campo lo traducen igual.
+  factory QuickAddError.from(ShoppingValidationException error, String name) => switch (error.reason) {
+        ShoppingValidationReason.empty => const QuickAddEmpty(),
+        ShoppingValidationReason.tooLong => QuickAddTooLong(name.trim().length),
+      };
 }
 
 final class QuickAddEmpty extends QuickAddError {
@@ -305,10 +312,7 @@ class ShoppingListCubit extends Cubit<ShoppingListState> {
       emit(state.copyWith(lastAdded: () => item, quickAdd: () => QuickAddState(categoryId: categoryId)));
       return true;
     } on ShoppingValidationException catch (error) {
-      final QuickAddError quickAddError = switch (error.reason) {
-        ShoppingValidationReason.empty => const QuickAddEmpty(),
-        ShoppingValidationReason.tooLong => QuickAddTooLong(name.trim().length),
-      };
+      final QuickAddError quickAddError = QuickAddError.from(error, name);
       emit(state.copyWith(quickAdd: () => QuickAddState(categoryId: categoryId, error: quickAddError)));
       return false;
     } on Object catch (error) {
