@@ -50,7 +50,7 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppBadge` | Etiqueta corta con tono `critical`, `warning`, `neutral`, `brand` o `success`. |
 | `AppCheckTile` | Fila que se marca como hecha con su casilla, con una línea de datos y etiquetas. Hecha, el título se tacha en color secundario. Con `action` (`AppTileAction`) termina en un botón de icono discreto (p. ej. el lápiz); con `semanticLabel` se lee como un solo botón, y `semanticActions` añade acciones al menú del lector (p. ej. «Borrar»). `highlighted` la resalta. |
 | `AppSwipeToDelete` | Fila que se borra deslizándola a la izquierda, sin confirmación: quien la usa ofrece «Deshacer» y deja la acción de borrar también en la fila. |
-| `AppComposeBar<T>` | Barra para crear elementos seguidos sobre el teclado: Intro o Enviar crean y el foco se queda en el campo. El chip de destino despliega sus opciones sin cerrar el teclado. |
+| `AppComposeBar<T>` | Barra para crear elementos seguidos sobre el teclado: Intro o Enviar crean y el foco se queda en el campo. El chip de destino despliega sus opciones sin cerrar el teclado. Con `validator`, no envía con error y lo revalida con cada cambio hasta corregirlo. |
 | `AppSyncStatusCard` | Estado de una sincronización (`AppSyncTone`: `off`, `idle`, `syncing`, `error`), con detalles, mensaje de error y acción. El título se anuncia al cambiar. |
 | `AppConflictCard<T>` | Conflicto entre dispositivos con sus opciones (`AppConflictOption<T>`): marca la que ya rige (`applied`) con una fila de marca y su etiqueta, avisa de la elegida (`onSelected`) y confirma la actual (`keepLabel`, `onKeep`). |
 
