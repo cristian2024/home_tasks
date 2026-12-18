@@ -1,16 +1,17 @@
 # Changelog
 
-## 0.1.1 - 2026-12-12
+## 0.1.1 - 2026-12-17
 
 ### Corregido
 
-- El formulario de tarea (título y días de la recurrencia) ya no deja a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. El de «mínimo mayor que el máximo» sale cuando se tocaron los dos días. La validación vive en el cubit y usa las mismas reglas que al guardar; un error general se quita al editar. Al guardar con el título mal, el foco sigue yendo al título, pero ya no salta allí mientras se escribe en otro campo.
-- Escuchar la salida de un campo para validarlo no añade un destino de foco vacío: el lector de pantalla y el teclado solo se paran en el campo.
+- El formulario de tarea (título y días de la recurrencia) ya no deja a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar o se sale del campo, se revalida con cada cambio. Lo hace `AppTextField` de design_system dentro de un `Form`: la pantalla solo le pasa las reglas, las mismas que usa Guardar.
+- El error de «mínimo mayor que el máximo» sale en el campo del máximo, cuando ya se tocó, y se va al corregir cualquiera de los dos.
+- Un error del último guardado se quita al editar el título.
 
 ### Interno
 
-- `FieldExitListener`: avisa cuando el foco sale de un campo.
-- Tests de cubit de la validación del formulario.
+- `TaskFormCubit.parseDays` e `isInvertedRange`: las reglas de los días, compartidas por Guardar y los campos.
+- Necesita design_system ^0.3.4.
 
 ## 0.1.0 - 2026-11-07
 

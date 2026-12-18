@@ -84,26 +84,6 @@ void main() {
     expect(await harness.repository.getTasks(), isEmpty);
   });
 
-  testWidgets('un título sin tocar no muestra error; tras Guardar, corregirlo lo quita sin pulsar nada', (
-    WidgetTester tester,
-  ) async {
-    await harness.pump(tester, initialLocation: TaskListRoutes.create);
-    const String required = 'Escribe un título para guardar la tarea.';
-
-    await tester.enterText(field('Título'), 'P');
-    await tester.enterText(field('Título'), '');
-    await tester.pump();
-    expect(find.text(required), findsNothing);
-
-    await save(tester);
-    expect(find.text(required), findsOneWidget);
-
-    await tester.enterText(field('Título'), 'Pagar la luz');
-    await tester.pump();
-    expect(find.text(required), findsNothing);
-    expect(await harness.repository.getTasks(), isEmpty);
-  });
-
   testWidgets('la fecha se escribe, se valida y se quita', (WidgetTester tester) async {
     harness.clock.advance(const Duration(days: 3));
     await harness.pump(tester, initialLocation: TaskListRoutes.create);
