@@ -42,7 +42,7 @@ dependencies:
       path: packages/shared/core_utils
       tag_pattern: core_utils-v{{version}}
     version: ^0.1.2
-  design_system: ^0.3.0
+  design_system: ^0.3.4
   equatable: ^3.0.0
   flutter:
     sdk: flutter

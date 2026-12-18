@@ -192,8 +192,7 @@ void main() {
         ..updateEntry(fragile.copyWith(key: 'fragil', type: MetadataValueType.boolean, flag: true))
         ..updateEntry(empty); // Fila vacía: se ignora.
 
-      cubit.nameChanged('Caja A');
-      await cubit.submit();
+      await cubit.submit(name: 'Caja A', description: '');
 
       expect(cubit.state.status, ItemFormStatus.saved);
       final HouseholdItem saved = (await useCases.repository.getById(cubit.state.savedItemId!))!;
@@ -212,36 +211,29 @@ void main() {
         ..updateEntry(first.copyWith(key: 'a', text: '1'))
         ..updateEntry(second.copyWith(key: 'a', text: '2'));
 
-      cubit.nameChanged('X');
-      await cubit.submit();
-      expect(cubit.state.errors, <ItemFormError>[ItemFormDuplicatedKey('a', second.id)]);
+      await cubit.submit(name: 'X', description: '');
+      expect(cubit.state.error, ItemFormDuplicatedKey('a', second.id));
 
       cubit.updateEntry(second.copyWith(key: 'b', type: MetadataValueType.number, text: 'doce'));
-      expect(cubit.state.errors, <ItemFormError>[ItemFormInvalidNumber(second.id)]);
-      await cubit.submit();
-      expect(cubit.state.errors, <ItemFormError>[ItemFormInvalidNumber(second.id)]);
+      await cubit.submit(name: 'X', description: '');
+      expect(cubit.state.error, ItemFormInvalidNumber(second.id));
       expect(cubit.state.status, ItemFormStatus.editing);
     });
 
     test('mapea los errores de validación al campo o a la fila', () async {
       final ItemFormCubit cubit = create();
       addTearDown(cubit.close);
-      cubit.nameChanged(' ');
-      await cubit.submit();
+      await cubit.submit(name: ' ', description: '');
       expect(
-        cubit.state.errors,
-        const <ItemFormError>[
-          ItemFormValidationError(ItemValidationException(ValidationField.name, ValidationReason.empty)),
-        ],
+        cubit.state.error,
+        const ItemFormValidationError(ItemValidationException(ValidationField.name, ValidationReason.empty)),
       );
 
-      cubit
-        ..addEntry()
-        ..nameChanged('Caja');
+      cubit.addEntry();
       final MetadataEntry entry = cubit.state.entries.single;
       cubit.updateEntry(entry.copyWith(key: 'Mal', text: 'x'));
-      await cubit.submit();
-      final ItemFormValidationError error = cubit.state.errors.single as ItemFormValidationError;
+      await cubit.submit(name: 'Caja', description: '');
+      final ItemFormValidationError error = cubit.state.error! as ItemFormValidationError;
       expect(error.entryId, entry.id);
       expect(error.error.reason, ValidationReason.invalidFormat);
 
@@ -254,13 +246,9 @@ void main() {
       final ItemFormCubit cubit = create(identifier: (rawValue: 'QR', type: IdentifierType.qr));
       addTearDown(cubit.close);
 
-      cubit.nameChanged('Caja');
-      await cubit.submit();
+      await cubit.submit(name: 'Caja', description: '');
 
-      expect(cubit.state.generalError?.error, isA<IdentifierAlreadyBoundException>());
-
-      cubit.descriptionChanged('Otra');
-      expect(cubit.state.errors, isEmpty);
+      expect((cubit.state.error! as ItemFormGeneralError).error, isA<IdentifierAlreadyBoundException>());
     });
 
     test('edición: carga el objeto con sus metadatos y guarda los cambios', () async {
@@ -289,10 +277,7 @@ void main() {
         ],
       );
 
-      cubit
-        ..nameChanged('Caja grande')
-        ..descriptionChanged('Garaje');
-      await cubit.submit();
+      await cubit.submit(name: 'Caja grande', description: 'Garaje');
 
       expect(cubit.state.status, ItemFormStatus.saved);
       expect((await useCases.repository.getById(item.id))!.name, 'Caja grande');
@@ -307,7 +292,7 @@ void main() {
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.state.generalError?.error, isA<ItemNotFoundException>());
+      expect((cubit.state.error! as ItemFormGeneralError).error, isA<ItemNotFoundException>());
     });
 
     test('crea el objeto dentro del contenedor indicado y muestra su ruta', () async {
@@ -323,8 +308,7 @@ void main() {
 
       expect(cubit.state.parentPath, <HouseholdItem>[furniture, organizer]);
 
-      cubit.nameChanged('Cajón');
-      await cubit.submit();
+      await cubit.submit(name: 'Cajón', description: '');
 
       expect(cubit.state.status, ItemFormStatus.saved);
       expect((await useCases.repository.getById(cubit.state.savedItemId!))!.parentId, organizer.id);
@@ -341,66 +325,9 @@ void main() {
 
       expect(cubit.state.parentPath, isEmpty);
 
-      cubit.nameChanged('Cajón');
-      await cubit.submit();
+      await cubit.submit(name: 'Cajón', description: '');
 
-      expect(cubit.state.generalError?.error, isA<ItemNotFoundException>());
-    });
-
-    test('un campo sin tocar no muestra error al escribir', () {
-      final ItemFormCubit cubit = create();
-      addTearDown(cubit.close);
-      cubit
-        ..nameChanged('C')
-        ..nameChanged('')
-        ..addEntry();
-      cubit.updateEntry(cubit.state.entries.single.copyWith(key: 'Mal', text: 'x'));
-
-      expect(cubit.state.errors, isEmpty);
-    });
-
-    test('tras Guardar, corregir el campo quita el error sin pulsar nada', () async {
-      final ItemFormCubit cubit = create();
-      addTearDown(cubit.close);
-      await cubit.submit();
-      expect(cubit.state.fieldError(ValidationField.name)?.reason, ValidationReason.empty);
-
-      cubit.nameChanged('Caja');
-      expect(cubit.state.errors, isEmpty);
-
-      cubit.nameChanged('  ');
-      expect(cubit.state.fieldError(ValidationField.name)?.reason, ValidationReason.empty);
-      expect(cubit.state.status, ItemFormStatus.editing);
-    });
-
-    test('al dejar un campo o una fila, se valida desde ese momento', () {
-      final ItemFormCubit cubit = create();
-      addTearDown(cubit.close);
-      cubit.fieldLeft(ValidationField.name);
-      expect(cubit.state.fieldError(ValidationField.name)?.reason, ValidationReason.empty);
-      cubit.nameChanged('Caja');
-      expect(cubit.state.errors, isEmpty);
-
-      cubit.addEntry();
-      final MetadataEntry entry = cubit.state.entries.single;
-      cubit.updateEntry(entry.copyWith(key: 'peso', type: MetadataValueType.number, text: 'x'));
-      expect(cubit.state.errors, isEmpty);
-      cubit.entryLeft(entry.id);
-      expect(cubit.state.errors, <ItemFormError>[ItemFormInvalidNumber(entry.id)]);
-      cubit.updateEntry(entry.copyWith(key: 'peso', type: MetadataValueType.number, text: '3'));
-      expect(cubit.state.errors, isEmpty);
-    });
-
-    test('una fila nueva tras Guardar empieza sin error', () async {
-      final ItemFormCubit cubit = create();
-      addTearDown(cubit.close);
-      await cubit.submit();
-      cubit
-        ..nameChanged('Caja')
-        ..addEntry();
-      cubit.updateEntry(cubit.state.entries.single.copyWith(key: 'Mal', text: 'x'));
-
-      expect(cubit.state.errors, isEmpty);
+      expect((cubit.state.error! as ItemFormGeneralError).error, isA<ItemNotFoundException>());
     });
   });
 
@@ -541,80 +468,24 @@ void main() {
   });
 
   group('AddEventCubit', () {
-    AddEventCubit build() =>
-        AddEventCubit('id-1', addItemEvent: AddItemEvent(useCases.repository, useCases.ids, useCases.clock));
-    const Set<ValidationField> allFields = <ValidationField>{
-      ValidationField.eventTitle,
-      ValidationField.eventDescription,
-    };
-    const ItemValidationException titleEmpty = ItemValidationException(ValidationField.eventTitle, ValidationReason.empty);
-
     blocTest<AddEventCubit, AddEventState>(
       'guarda la nota',
       setUp: () async => useCases.createItem(name: 'Caja'),
-      build: build,
-      act: (AddEventCubit cubit) async {
-        cubit
-          ..titleChanged('Mudanza')
-          ..descriptionChanged('Al altillo');
-        await cubit.submit();
-      },
-      skip: 2,
+      build: () => AddEventCubit('id-1', addItemEvent: AddItemEvent(useCases.repository, useCases.ids, useCases.clock)),
+      act: (AddEventCubit cubit) => cubit.submit(title: 'Mudanza', description: 'Al altillo'),
       expect: () => <AddEventState>[
-        const AddEventState(
-          status: AddEventStatus.submitting,
-          title: 'Mudanza',
-          description: 'Al altillo',
-          touched: allFields,
-        ),
-        const AddEventState(status: AddEventStatus.saved, title: 'Mudanza', description: 'Al altillo', touched: allFields),
+        const AddEventState(status: AddEventStatus.submitting),
+        const AddEventState(status: AddEventStatus.saved),
       ],
     );
 
     blocTest<AddEventCubit, AddEventState>(
-      'sin título se queda en edición con el error del campo',
-      build: build,
-      act: (AddEventCubit cubit) => cubit.submit(),
-      expect: () => <AddEventState>[
-        const AddEventState(
-          touched: allFields,
-          fieldErrors: <ValidationField, ItemValidationException>{ValidationField.eventTitle: titleEmpty},
-        ),
-      ],
-    );
-
-    blocTest<AddEventCubit, AddEventState>(
-      'un campo sin tocar no muestra error al escribir',
-      build: build,
-      act: (AddEventCubit cubit) => cubit
-        ..titleChanged('M')
-        ..titleChanged(''),
-      expect: () => <AddEventState>[
-        const AddEventState(title: 'M'),
-        const AddEventState(),
-      ],
-    );
-
-    blocTest<AddEventCubit, AddEventState>(
-      'tras Guardar, corregir el título quita el error sin pulsar nada',
-      build: build,
-      act: (AddEventCubit cubit) async {
-        await cubit.submit();
-        cubit.titleChanged('Mudanza');
-      },
-      skip: 1,
-      expect: () => <AddEventState>[const AddEventState(title: 'Mudanza', touched: allFields)],
-    );
-
-    blocTest<AddEventCubit, AddEventState>(
-      'al dejar el título vacío muestra el error',
-      build: build,
-      act: (AddEventCubit cubit) => cubit.fieldLeft(ValidationField.eventTitle),
-      expect: () => <AddEventState>[
-        const AddEventState(
-          touched: <ValidationField>{ValidationField.eventTitle},
-          fieldErrors: <ValidationField, ItemValidationException>{ValidationField.eventTitle: titleEmpty},
-        ),
+      'sin título vuelve a edición con el error',
+      build: () => AddEventCubit('id-1', addItemEvent: AddItemEvent(useCases.repository, useCases.ids, useCases.clock)),
+      act: (AddEventCubit cubit) => cubit.submit(title: '', description: ''),
+      expect: () => <Object>[
+        const AddEventState(status: AddEventStatus.submitting),
+        isA<AddEventState>().having((AddEventState s) => s.error, 'error', isA<ItemValidationException>()),
       ],
     );
   });

@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
-import '../common/field_exit_listener.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 import 'scan_bloc.dart';
@@ -346,6 +345,7 @@ class _ManualView extends StatefulWidget {
 
 class _ManualViewState extends State<_ManualView> {
   final TextEditingController _controller = TextEditingController();
+  final GlobalKey<AppTextFieldState> _field = GlobalKey<AppTextFieldState>();
   IdentifierType _type = IdentifierType.qr;
 
   @override
@@ -354,38 +354,36 @@ class _ManualViewState extends State<_ManualView> {
     super.dispose();
   }
 
-  void _submit() => context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: _controller.text, type: _type));
+  /// Se recorta como al enviar, y se valida con la regla de los
+  /// identificadores (vacío, largo, caracteres de control).
+  String? _validate(String? value) => validateWith((value ?? '').trim(), ItemValidator.identifierValue);
+
+  void _submit() {
+    if (_field.currentState?.validate() ?? false) {
+      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: _controller.text.trim(), type: _type));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$scan$es scanStrings = itemTrackerStrings.itemTracker.scan;
-    final ScanBloc bloc = context.read<ScanBloc>();
     final bool lookingUp = context.select<ScanBloc, bool>((ScanBloc bloc) => bloc.state.lookingUp);
-    final ItemValidationException? error =
-        context.select<ScanBloc, ItemValidationException?>((ScanBloc bloc) => bloc.state.manualError);
-    final bool binding = bloc.bindToItemId != null;
+    final bool binding = context.read<ScanBloc>().bindToItemId != null;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s0, AppSpacing.md, AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          FieldExitListener(
-            onExit: () {
-              if (!bloc.isClosed) {
-                bloc.add(const ScanManualLeft());
-              }
-            },
-            child: AppTextField(
-              label: scanStrings.manualLabel,
-              hint: scanStrings.manualHint,
-              controller: _controller,
-              autofocus: true,
-              maxLength: ItemValidator.maxIdentifierLength,
-              textInputAction: TextInputAction.search,
-              errorText: error == null ? null : validationMessage(error),
-              onChanged: (String value) => bloc.add(ScanManualChanged(value)),
-              onSubmitted: (_) => _submit(),
-            ),
+          AppTextField(
+            key: _field,
+            label: scanStrings.manualLabel,
+            hint: scanStrings.manualHint,
+            controller: _controller,
+            autofocus: true,
+            maxLength: ItemValidator.maxIdentifierLength,
+            textInputAction: TextInputAction.search,
+            validator: _validate,
+            onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: AppSpacing.s300),
           AppSectionHeader(scanStrings.typeLabel),

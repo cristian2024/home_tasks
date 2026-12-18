@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:core_hardware/core_hardware.dart';
 import 'package:core_hardware/testing.dart';
 import 'package:design_system/design_system.dart';
@@ -240,58 +238,6 @@ void main() {
     await tester.scrollUntilVisible(find.text('Cambio de Ubicación'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Cambio de Ubicación'), findsOneWidget);
     expect(find.text('4 eventos registrados'), findsOneWidget);
-  });
-
-  group('validación al escribir', () {
-    const String required = 'Este campo es obligatorio.';
-
-    testWidgets('un campo sin tocar no muestra error; tras Guardar, corregirlo lo quita sin pulsar nada', (
-      WidgetTester tester,
-    ) async {
-      await harness.pump(tester, initialLocation: ItemTrackerRoutes.items);
-      unawaited(harness.router.push<String>(ItemTrackerRoutes.create));
-      await tester.pumpAndSettle();
-      final Finder name = find.widgetWithText(AppTextField, 'Nombre');
-
-      await tester.enterText(name, 'C');
-      await tester.enterText(name, '');
-      await tester.pump();
-      expect(find.text(required), findsNothing);
-
-      await tester.tap(find.text('Guardar'));
-      await tester.pump();
-      expect(find.text(required), findsOneWidget);
-
-      await tester.enterText(name, 'Caja');
-      await tester.pump();
-      expect(find.text(required), findsNothing);
-    });
-
-    testWidgets('la nota y el código escrito quitan su error al corregirlos', (WidgetTester tester) async {
-      final HouseholdItem item = await harness.createItem('Caja A');
-      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(item.id));
-      await tester.tap(find.text('Añadir nota'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Guardar nota'));
-      await tester.pump();
-      expect(find.text(required), findsOneWidget);
-      await tester.enterText(find.widgetWithText(AppTextField, 'Título'), 'Mudanza');
-      await tester.pump();
-      expect(find.text(required), findsNothing);
-
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      unawaited(harness.router.push<String>(ItemTrackerRoutes.scan));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Código'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Buscar'));
-      await tester.pump();
-      expect(find.text(required), findsOneWidget);
-      await tester.enterText(find.widgetWithText(AppTextField, 'Código'), 'QR-1');
-      await tester.pump();
-      expect(find.text(required), findsNothing);
-    });
   });
 
   group('añadir identificador desde el objeto', () {
