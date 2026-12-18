@@ -102,8 +102,8 @@ class _DateSheet extends StatefulWidget {
 
 class _DateSheetState extends State<_DateSheet> {
   final TextEditingController _text = TextEditingController();
+  final GlobalKey<AppTextFieldState> _field = GlobalKey<AppTextFieldState>();
   DateTime? _date;
-  String? _error;
 
   AppDateSheetTexts get _texts => widget.texts;
 
@@ -125,7 +125,6 @@ class _DateSheetState extends State<_DateSheet> {
   void _show(DateTime date) {
     _date = date;
     _text.text = MaterialLocalizations.of(context).formatCompactDate(date);
-    _error = null;
   }
 
   void _choose(DateTime date, {String? label}) {
@@ -151,18 +150,34 @@ class _DateSheetState extends State<_DateSheet> {
     }
   }
 
-  void _save() {
-    final String text = _text.text.trim();
+  /// El día escrito, o `null` si el campo está vacío. Lanza
+  /// [FormatException] si el texto no es una fecha. Guardar y la validación
+  /// del campo usan esta misma función.
+  DateTime? _parse(String value) {
+    final String text = value.trim();
     if (text.isEmpty) {
-      Navigator.of(context).pop(const AppDateChoice(null));
-      return;
+      return null;
     }
     final DateTime? parsed = MaterialLocalizations.of(context).parseCompactDate(text);
     if (parsed == null) {
-      setState(() => _error = _texts.invalidDate);
-      return;
+      throw FormatException('Not a date', text);
     }
-    Navigator.of(context).pop(AppDateChoice(DateUtils.dateOnly(parsed)));
+    return DateUtils.dateOnly(parsed);
+  }
+
+  String? _validate(String? value) {
+    try {
+      _parse(value ?? '');
+      return null;
+    } on FormatException {
+      return _texts.invalidDate;
+    }
+  }
+
+  void _save() {
+    if (_field.currentState?.validate() ?? false) {
+      Navigator.of(context).pop(AppDateChoice(_parse(_text.text)));
+    }
   }
 
   @override
@@ -200,16 +215,14 @@ class _DateSheetState extends State<_DateSheet> {
           children: <Widget>[
             Expanded(
               child: AppTextField(
+                key: _field,
                 label: _texts.fieldLabel,
                 hint: _texts.fieldHint,
                 controller: _text,
-                errorText: _error,
+                validator: _validate,
                 keyboardType: TextInputType.datetime,
                 textInputAction: TextInputAction.done,
-                onChanged: (String _) => setState(() {
-                  _date = null;
-                  _error = null;
-                }),
+                onChanged: (String _) => setState(() => _date = null),
                 onSubmitted: (String _) => _save(),
               ),
             ),
