@@ -171,6 +171,24 @@ class TaskFormCubit extends Cubit<TaskFormState> {
 
   bool get isEditing => taskId != null;
 
+  /// Días de [text] para [field], o lanza [TaskFormInvalidDays] si no se
+  /// pueden leer o quedan fuera de 1..[Recurrence.maxAllowedDays]. Guardar y
+  /// la validación de los campos usan esta misma regla.
+  static int parseDays(String text, RecurrenceField field) {
+    final int? value = int.tryParse(text.trim());
+    if (value == null || value < 1 || value > Recurrence.maxAllowedDays) {
+      throw TaskFormInvalidDays(field);
+    }
+    return value;
+  }
+
+  /// Si el mínimo y el máximo se pueden leer y el mínimo es mayor.
+  static bool isInvertedRange(String minDays, String maxDays) {
+    final int? min = int.tryParse(minDays.trim());
+    final int? max = int.tryParse(maxDays.trim());
+    return min != null && max != null && min > max;
+  }
+
   Future<void> _load() async {
     final String? taskId = this.taskId;
     if (taskId == null) {
@@ -207,6 +225,13 @@ class TaskFormCubit extends Cubit<TaskFormState> {
 
   /// Elegir que se repita oculta la fecha: se excluyen.
   void setRecurrenceMode(RecurrenceMode mode) => emit(state.copyWith(recurrenceMode: mode, error: () => null));
+
+  /// Al editar, el error del último guardado deja de valer.
+  void edited() {
+    if (state.error != null) {
+      emit(state.copyWith(error: () => null));
+    }
+  }
 
   Future<void> submit({
     required String title,
@@ -267,23 +292,15 @@ class TaskFormCubit extends Cubit<TaskFormState> {
   }
 
   Recurrence? _recurrence(String every, String min, String max) {
-    int days(String text, RecurrenceField field) {
-      final int? value = int.tryParse(text.trim());
-      if (value == null || value < 1 || value > Recurrence.maxAllowedDays) {
-        throw TaskFormInvalidDays(field);
-      }
-      return value;
-    }
-
     switch (state.recurrenceMode) {
       case RecurrenceMode.none:
         return null;
       case RecurrenceMode.fixed:
-        return Recurrence.fixed(days(every, RecurrenceField.every));
+        return Recurrence.fixed(parseDays(every, RecurrenceField.every));
       case RecurrenceMode.range:
-        final int minDays = days(min, RecurrenceField.min);
-        final int maxDays = days(max, RecurrenceField.max);
-        if (minDays > maxDays) {
+        final int minDays = parseDays(min, RecurrenceField.min);
+        final int maxDays = parseDays(max, RecurrenceField.max);
+        if (isInvertedRange(min, max)) {
           throw const TaskFormInvalidRange();
         }
         return Recurrence.between(minDays, maxDays);
