@@ -1,16 +1,17 @@
 # Changelog
 
-## 0.3.1 - 2026-12-12
+## 0.3.1 - 2026-12-17
 
 ### Corregido
 
-- El formulario de ítem (nombre, cantidad, notas y días de la recurrencia) y el campo de crear desde la lista ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o se intenta crear) o se sale del campo, se revalida con cada cambio y el error aparece o desaparece al momento. El de «mínimo mayor que el máximo» sale cuando se tocaron los dos días. La validación vive en el cubit y usa las mismas reglas que al guardar; un error general se quita al editar.
-- Escuchar la salida de un campo para validarlo no añade un destino de foco vacío: el lector de pantalla y el teclado solo se paran en el campo.
+- El formulario de ítem (nombre, cantidad, notas y días de la recurrencia) y el campo de crear desde la lista ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o se intenta crear) o se sale del campo, se revalida con cada cambio. Lo hacen `AppTextField` y `AppComposeBar` de design_system: la pantalla solo les pasa las reglas, las mismas que usa Guardar.
+- El error de «mínimo mayor que el máximo» sale en el campo del máximo, cuando ya se tocó, y se va al corregir cualquiera de los dos.
+- Un error del último guardado se quita al editar el nombre, la cantidad o las notas.
 
 ### Interno
 
-- `FieldExitListener`: avisa cuando el foco sale de un campo.
-- Tests de cubit de la validación del formulario y del campo de crear.
+- `ShoppingItemFormCubit.parseDays` e `isInvertedRange`, y `QuickAddError.from`: reglas compartidas por Guardar y los campos.
+- Necesita design_system ^0.3.4.
 
 ## 0.3.0 - 2026-11-17
 

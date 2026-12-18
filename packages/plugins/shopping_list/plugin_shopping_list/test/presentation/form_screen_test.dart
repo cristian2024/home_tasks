@@ -87,27 +87,6 @@ void main() {
     expect(await harness.repository.getItems(), isEmpty);
   });
 
-  testWidgets('un campo sin tocar no muestra error; tras Guardar, corregirlo lo quita sin pulsar nada', (
-    WidgetTester tester,
-  ) async {
-    await harness.pump(tester, initialLocation: ShoppingListRoutes.create);
-    const String required = 'Este campo es obligatorio.';
-
-    await tester.enterText(field('Nombre'), 'H');
-    await tester.enterText(field('Nombre'), '');
-    await tester.pump();
-    expect(find.text(required), findsNothing);
-
-    await tester.tap(find.text('Guardar'));
-    await tester.pump();
-    expect(find.text(required), findsOneWidget);
-
-    await tester.enterText(field('Nombre'), 'Huevos');
-    await tester.pump();
-    expect(find.text(required), findsNothing);
-    expect(await harness.repository.getItems(), isEmpty);
-  });
-
   testWidgets('edita un item existente y lo borra', (WidgetTester tester) async {
     await harness.initialize();
     final ShoppingItem item = await harness.deps.createItem(

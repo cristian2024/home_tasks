@@ -9,7 +9,6 @@ import 'package:shopping_list_domain/shopping_list_domain.dart';
 
 import '../../domain/use_cases/list_queries.dart';
 import '../../i18n/strings.g.dart';
-import '../common/field_exit_listener.dart';
 import '../common/shopping_list_l10n.dart';
 import '../export/shopping_export_sheet.dart';
 import '../shopping_list_routes.dart';
@@ -521,27 +520,15 @@ class _QuickAddBar extends StatefulWidget {
 
 class _QuickAddBarState extends State<_QuickAddBar> {
   final TextEditingController _name = TextEditingController();
-  late final ShoppingListCubit _cubit = context.read<ShoppingListCubit>();
-
-  @override
-  void initState() {
-    super.initState();
-    // La barra no avisa de los cambios: el cubit revalida con cada uno.
-    _name.addListener(_onNameChanged);
-  }
-
-  void _onNameChanged() => _cubit.quickAddChanged(_name.text);
 
   @override
   void dispose() {
-    _name
-      ..removeListener(_onNameChanged)
-      ..dispose();
+    _name.dispose();
     super.dispose();
   }
 
   Future<void> _submit(String text) async {
-    if (await _cubit.submitQuickAdd(text)) {
+    if (await context.read<ShoppingListCubit>().submitQuickAdd(text)) {
       _name.clear();
     }
   }
@@ -550,6 +537,7 @@ class _QuickAddBarState extends State<_QuickAddBar> {
   Widget build(BuildContext context) {
     final ShoppingListTranslations$shoppingList$es strings = shoppingListStrings.shoppingList;
     final ShoppingListTranslations$shoppingList$quickAdd$es quickAddStrings = strings.quickAdd;
+    final ShoppingListCubit cubit = context.read<ShoppingListCubit>();
     final QuickAddState quickAdd = widget.quickAdd;
     final List<AppChoice<String>> destinations = <AppChoice<String>>[
       for (final ShoppingCategory category in widget.state.snapshot.categories)
@@ -559,31 +547,40 @@ class _QuickAddBarState extends State<_QuickAddBar> {
     final String selected = quickAdd.categoryId ?? _uncategorized;
     String labelOf(String value) =>
         destinations.firstWhere((AppChoice<String> option) => option.value == value, orElse: () => destinations.last).label;
-    return FieldExitListener(
-      onExit: _cubit.quickAddLeft,
-      child: AppComposeBar<String>(
-        label: quickAddStrings.label,
-        hint: quickAddStrings.hint,
-        controller: _name,
-        submitTooltip: quickAddStrings.submit,
-        closeTooltip: quickAddStrings.close,
-        onSubmitted: _submit,
-        onClose: _cubit.closeQuickAdd,
-        errorText: switch (quickAdd.error) {
+    String errorText(QuickAddError error) => switch (error) {
           QuickAddEmpty() => quickAddStrings.errorEmpty,
           QuickAddTooLong(:final int length) =>
             quickAddStrings.errorTooLong(max: ShoppingValidator.maxNameLength, n: length),
-          null => null,
-        },
-        destinationLabel: quickAddStrings.destination,
-        destinations: destinations,
-        selectedDestination: selected,
-        destinationSemanticLabel: quickAddStrings.destinationChip(category: labelOf(selected)),
-        onDestinationChanged: (String value) {
-          unawaited(_cubit.chooseQuickAddCategory(value == _uncategorized ? null : value));
-          announce(context, quickAddStrings.destinationChanged(category: labelOf(value)));
-        },
-      ),
+        };
+    return AppComposeBar<String>(
+      label: quickAddStrings.label,
+      hint: quickAddStrings.hint,
+      controller: _name,
+      submitTooltip: quickAddStrings.submit,
+      closeTooltip: quickAddStrings.close,
+      onSubmitted: _submit,
+      onClose: cubit.closeQuickAdd,
+      errorText: switch (quickAdd.error) {
+        final QuickAddError error => errorText(error),
+        null => null,
+      },
+      validator: (String? value) {
+        final String name = value ?? '';
+        try {
+          ShoppingValidator.name(name);
+          return null;
+        } on ShoppingValidationException catch (error) {
+          return errorText(QuickAddError.from(error, name));
+        }
+      },
+      destinationLabel: quickAddStrings.destination,
+      destinations: destinations,
+      selectedDestination: selected,
+      destinationSemanticLabel: quickAddStrings.destinationChip(category: labelOf(selected)),
+      onDestinationChanged: (String value) {
+        unawaited(cubit.chooseQuickAddCategory(value == _uncategorized ? null : value));
+        announce(context, quickAddStrings.destinationChanged(category: labelOf(value)));
+      },
     );
   }
 }
