@@ -352,6 +352,7 @@ void main() {
       List<String>? submitted,
       List<String>? chosen,
       String? errorText,
+      FormFieldValidator<String>? validator,
       String selected = 'food',
       double textScale = 1,
     }) async {
@@ -373,6 +374,7 @@ void main() {
                 controller.clear();
               },
               errorText: errorText,
+              validator: validator,
               destinationLabel: 'Se añadirá a',
               destinations: categories.take(3).toList(),
               selectedDestination: selected,
@@ -452,6 +454,35 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       semantics.dispose();
+    });
+
+    testWidgets('con validator, no envía con error y lo quita al corregir', (WidgetTester tester) async {
+      const String empty = 'Escribe un nombre.';
+      final List<String> submitted = <String>[];
+      await pumpBar(
+        tester,
+        submitted: submitted,
+        validator: (String? value) => (value ?? '').trim().isEmpty ? empty : null,
+      );
+
+      await tester.enterText(find.byType(TextField), 'P');
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump();
+      expect(find.text(empty), findsNothing, reason: 'sin enviar, no se valida al escribir');
+
+      await tester.tap(find.byTooltip('Añadir'));
+      await tester.pump();
+      expect(find.text(empty), findsOneWidget);
+      expect(submitted, isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'Pan');
+      await tester.pump();
+      expect(find.text(empty), findsNothing);
+
+      await tester.tap(find.byTooltip('Añadir'));
+      await tester.pump();
+      expect(submitted, <String>['Pan']);
+      expect(find.text(empty), findsNothing, reason: 'tras enviar, el campo vacío vuelve a estar sin tocar');
     });
   });
 

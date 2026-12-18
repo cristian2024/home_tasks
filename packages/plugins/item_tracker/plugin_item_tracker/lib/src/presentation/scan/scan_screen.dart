@@ -345,8 +345,8 @@ class _ManualView extends StatefulWidget {
 
 class _ManualViewState extends State<_ManualView> {
   final TextEditingController _controller = TextEditingController();
+  final GlobalKey<AppTextFieldState> _field = GlobalKey<AppTextFieldState>();
   IdentifierType _type = IdentifierType.qr;
-  bool _showEmptyError = false;
 
   @override
   void dispose() {
@@ -354,11 +354,13 @@ class _ManualViewState extends State<_ManualView> {
     super.dispose();
   }
 
+  /// Se recorta como al enviar, y se valida con la regla de los
+  /// identificadores (vacío, largo, caracteres de control).
+  String? _validate(String? value) => validateWith((value ?? '').trim(), ItemValidator.identifierValue);
+
   void _submit() {
-    final String value = _controller.text.trim();
-    setState(() => _showEmptyError = value.isEmpty);
-    if (value.isNotEmpty) {
-      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: value, type: _type));
+    if (_field.currentState?.validate() ?? false) {
+      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: _controller.text.trim(), type: _type));
     }
   }
 
@@ -373,13 +375,14 @@ class _ManualViewState extends State<_ManualView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           AppTextField(
+            key: _field,
             label: scanStrings.manualLabel,
             hint: scanStrings.manualHint,
             controller: _controller,
             autofocus: true,
             maxLength: ItemValidator.maxIdentifierLength,
             textInputAction: TextInputAction.search,
-            errorText: _showEmptyError ? itemTrackerStrings.itemTracker.errors.required : null,
+            validator: _validate,
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: AppSpacing.s300),

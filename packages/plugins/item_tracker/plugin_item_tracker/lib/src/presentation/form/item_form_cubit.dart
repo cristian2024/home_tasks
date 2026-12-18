@@ -222,17 +222,82 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     }
   }
 
-  void addEntry() =>
-      emit(state.copyWith(entries: <MetadataEntry>[...state.entries, MetadataEntry(id: _nextEntryId++)]));
+  /// Al editar, el error del último guardado deja de valer.
+  void edited() {
+    if (state.error != null) {
+      emit(state.copyWith(error: () => null));
+    }
+  }
 
-  void removeEntry(int entryId) =>
-      emit(state.copyWith(entries: state.entries.where((MetadataEntry entry) => entry.id != entryId).toList()));
+  void addEntry() => emit(
+        state.copyWith(
+          entries: <MetadataEntry>[...state.entries, MetadataEntry(id: _nextEntryId++)],
+          error: () => null,
+        ),
+      );
+
+  void removeEntry(int entryId) => emit(
+        state.copyWith(
+          entries: state.entries.where((MetadataEntry entry) => entry.id != entryId).toList(),
+          error: () => null,
+        ),
+      );
 
   void updateEntry(MetadataEntry entry) => emit(
         state.copyWith(
           entries: <MetadataEntry>[for (final MetadataEntry e in state.entries) e.id == entry.id ? entry : e],
+          error: () => null,
         ),
       );
+
+  /// Una fila sin clave ni valor se ignora al guardar.
+  static bool isBlank(MetadataEntry entry) =>
+      entry.key.trim().isEmpty && entry.text.trim().isEmpty && entry.type != MetadataValueType.boolean;
+
+  /// Problema de la clave de [entry] entre las filas [entries], o `null`:
+  /// formato o longitud (reglas de `ItemMetadata`) y clave repetida en una
+  /// fila anterior. Guardar y el campo de la clave usan esta misma regla.
+  static ItemFormError? keyError(MetadataEntry entry, List<MetadataEntry> entries) {
+    if (isBlank(entry)) {
+      return null;
+    }
+    final String key = entry.key.trim();
+    try {
+      ItemMetadata(<String, Object?>{key: ''});
+    } on ItemValidationException catch (error) {
+      return ItemFormValidationError(error, entryId: entry.id);
+    }
+    for (final MetadataEntry other in entries) {
+      if (other.id == entry.id) {
+        return null;
+      }
+      if (!isBlank(other) && other.key.trim() == key) {
+        return ItemFormDuplicatedKey(key, entry.id);
+      }
+    }
+    return null;
+  }
+
+  /// Problema del valor de [entry], o `null`: un número que no se puede leer
+  /// o un texto demasiado largo. Guardar y el campo del valor usan esta regla.
+  static ItemFormError? valueError(MetadataEntry entry) {
+    if (isBlank(entry)) {
+      return null;
+    }
+    switch (entry.type) {
+      case MetadataValueType.boolean:
+        return null;
+      case MetadataValueType.number:
+        return _parseNumber(entry.text) == null ? ItemFormInvalidNumber(entry.id) : null;
+      case MetadataValueType.text:
+        return entry.text.length > ItemMetadata.maxStringLength
+            ? ItemFormValidationError(
+                ItemValidationException(ValidationField.metadata, ValidationReason.tooLong, detail: entry.key.trim()),
+                entryId: entry.id,
+              )
+            : null;
+    }
+  }
 
   Future<void> submit({required String name, required String description}) async {
     if (state.status != ItemFormStatus.editing) {
@@ -272,17 +337,17 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   Map<String, Object?> _buildMetadata() {
     final Map<String, Object?> metadata = <String, Object?>{};
     for (final MetadataEntry entry in state.entries) {
-      final String key = entry.key.trim();
-      if (key.isEmpty && entry.text.trim().isEmpty && entry.type != MetadataValueType.boolean) {
-        continue; // Fila vacía: se ignora.
+      if (isBlank(entry)) {
+        continue;
       }
-      if (metadata.containsKey(key)) {
-        throw ItemFormDuplicatedKey(key, entry.id);
+      final ItemFormError? error = keyError(entry, state.entries) ?? valueError(entry);
+      if (error != null) {
+        throw error;
       }
-      metadata[key] = switch (entry.type) {
+      metadata[entry.key.trim()] = switch (entry.type) {
         MetadataValueType.text => entry.text,
         MetadataValueType.boolean => entry.flag,
-        MetadataValueType.number => _parseNumber(entry.text) ?? (throw ItemFormInvalidNumber(entry.id)),
+        MetadataValueType.number => _parseNumber(entry.text),
       };
     }
     return metadata;

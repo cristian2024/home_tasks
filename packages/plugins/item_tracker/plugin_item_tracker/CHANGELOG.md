@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.4 - 2026-12-17
+
+### Corregido
+
+- Los formularios de objeto (nombre, descripción y datos adicionales), de nota y el código escrito a mano ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o Buscar) o se sale del campo, se revalida con cada cambio. Lo hace `AppTextField` de design_system dentro de un `Form`: la pantalla solo le pasa las reglas, las mismas que usa Guardar.
+- Una clave repetida se marca en su fila y se quita al cambiar cualquiera de las dos; un número que no se puede leer se marca en el campo del valor.
+- Un código escrito con caracteres de control se señala en el campo en lugar de con un aviso.
+- Un error del último guardado se quita al editar.
+
+### Interno
+
+- `validateWith` (reglas de `ItemValidator` como `validator`) y `ItemFormCubit.keyError`, `valueError` e `isBlank`: reglas compartidas por Guardar y los campos.
+- Necesita design_system ^0.3.4.
+
 ## 3.0.3 - 2026-11-18
 
 ### Corregido
