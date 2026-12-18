@@ -105,6 +105,10 @@ class _DateSheetState extends State<_DateSheet> {
   DateTime? _date;
   String? _error;
 
+  /// Desde que se intenta guardar o se sale del campo, el error se recalcula
+  /// con cada cambio. Antes, el campo no muestra ninguno.
+  bool _touched = false;
+
   AppDateSheetTexts get _texts => widget.texts;
 
   @override
@@ -151,18 +155,54 @@ class _DateSheetState extends State<_DateSheet> {
     }
   }
 
-  void _save() {
-    final String text = _text.text.trim();
+  /// El día escrito, o `null` si el campo está vacío. Lanza
+  /// [FormatException] si el texto no es una fecha. Guardar y la validación
+  /// del campo usan esta misma función.
+  DateTime? _parse(String value) {
+    final String text = value.trim();
     if (text.isEmpty) {
-      Navigator.of(context).pop(const AppDateChoice(null));
-      return;
+      return null;
     }
     final DateTime? parsed = MaterialLocalizations.of(context).parseCompactDate(text);
     if (parsed == null) {
-      setState(() => _error = _texts.invalidDate);
+      throw FormatException('Not a date', text);
+    }
+    return DateUtils.dateOnly(parsed);
+  }
+
+  String? _validate(String value) {
+    try {
+      _parse(value);
+      return null;
+    } on FormatException {
+      return _texts.invalidDate;
+    }
+  }
+
+  void _onChanged(String value) => setState(() {
+        _date = null;
+        _error = _touched ? _validate(value) : null;
+      });
+
+  void _onFocusChange(bool focused) {
+    if (!focused && mounted) {
+      setState(() {
+        _touched = true;
+        _error = _validate(_text.text);
+      });
+    }
+  }
+
+  void _save() {
+    final String? error = _validate(_text.text);
+    if (error != null) {
+      setState(() {
+        _touched = true;
+        _error = error;
+      });
       return;
     }
-    Navigator.of(context).pop(AppDateChoice(DateUtils.dateOnly(parsed)));
+    Navigator.of(context).pop(AppDateChoice(_parse(_text.text)));
   }
 
   @override
@@ -199,18 +239,23 @@ class _DateSheetState extends State<_DateSheet> {
           spacing: AppSpacing.sm,
           children: <Widget>[
             Expanded(
-              child: AppTextField(
-                label: _texts.fieldLabel,
-                hint: _texts.fieldHint,
-                controller: _text,
-                errorText: _error,
-                keyboardType: TextInputType.datetime,
-                textInputAction: TextInputAction.done,
-                onChanged: (String _) => setState(() {
-                  _date = null;
-                  _error = null;
-                }),
-                onSubmitted: (String _) => _save(),
+              // Solo escucha cuándo sale el foco del campo. Sin `canRequestFocus`
+              // no es un destino propio: ni el teclado ni el lector de pantalla
+              // se paran en él, y el campo sigue siendo el único destino.
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: _onFocusChange,
+                child: AppTextField(
+                  label: _texts.fieldLabel,
+                  hint: _texts.fieldHint,
+                  controller: _text,
+                  errorText: _error,
+                  keyboardType: TextInputType.datetime,
+                  textInputAction: TextInputAction.done,
+                  onChanged: _onChanged,
+                  onSubmitted: (String _) => _save(),
+                ),
               ),
             ),
             _CalendarButton(label: _texts.fieldLabel, tooltip: _texts.calendar, onPressed: _openCalendar),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 - 2026-12-12
+
+### Corregido
+
+- `showAppDateSheet`: el error de fecha no se queda a la vista con la fecha ya corregida. Un campo sin tocar no muestra error; desde que se pulsa Guardar o se sale del campo, se revalida con cada cambio, con la misma comprobación que Guardar.
+- `showAppDateSheet`: escuchar la salida del campo no añade un destino de foco vacío. El lector de pantalla y el teclado solo se paran en el campo.
+
 ## 0.3.2 - 2026-11-17
 
 ### Añadido
