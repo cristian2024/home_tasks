@@ -5,6 +5,7 @@
 ### Añadido
 
 - `AppTextField` es un `FormField`: con `validator`, dentro de un `Form`, decide solo cuándo mostrar el error. Sin tocar no lo muestra; queda tocado al salir del campo (`validateOnExit`) o al validar el formulario, y desde entonces se revalida con cada cambio. `AppTextFieldState.revalidate()` sirve para un campo que depende de otro. `errorText` sigue mostrando un error externo y tiene prioridad. Sin `validator` se comporta como antes.
+- `AppComposeBar` acepta `validator`: Enviar no envía con error, lo muestra y lo revalida con cada cambio hasta corregirlo. Tras un envío válido vuelve a «sin tocar».
 
 ### Interno
 
