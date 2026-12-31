@@ -11,7 +11,7 @@ Contrato para sacar contenido de la app: compartir texto, abrir WhatsApp y compa
   - `saveFile(file)`: devuelve `SaveFileResult.saved` o `cancelled`.
 
   Un texto en blanco se rechaza con `ArgumentError`.
-- **`ShareFile`**: archivo de texto con nombre, contenido y tipo MIME. `ShareFile.markdown(baseName:, content:)` crea un `.md`. Valida que el nombre tenga extensión y no tenga barras.
+- **`ShareFile`**: archivo con nombre, contenido y tipo MIME. `ShareFile.markdown(baseName:, content:)` crea un `.md`; `ShareFile.png(baseName:, bytes:)`, una imagen; y `ShareFile.bytes(…)`, cualquier otro. Valida que el nombre tenga extensión y no tenga barras.
 
 ## Uso
 

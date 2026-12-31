@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:core_share/core_share.dart';
 import 'package:core_share/testing.dart';
 import 'package:test/test.dart';
@@ -11,6 +13,21 @@ void main() {
         ShareFile.markdown(baseName: 'compras', content: 'x'),
         ShareFile(fileName: 'compras.md', content: 'x', mimeType: 'text/markdown'),
       );
+    });
+
+    test('un texto se guarda en UTF-8 y se lee igual', () {
+      final ShareFile file = ShareFile.markdown(baseName: 'compras', content: 'ñ');
+
+      expect(file.bytes, <int>[0xC3, 0xB1]);
+      expect(file.content, 'ñ');
+    });
+
+    test('png añade la extensión .png y el tipo image/png, y compara el contenido', () {
+      final ShareFile image = ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 255]));
+
+      expect((image.fileName, image.mimeType, image.bytes), ('codigo.png', 'image/png', <int>[1, 255]));
+      expect(image, ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 255])));
+      expect(image, isNot(ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 254]))));
     });
 
     test('rechaza nombres vacíos, sin extensión o con separadores de ruta', () {
