@@ -12,7 +12,12 @@ import 'app_touch_target.dart';
 
 /// Opción de un [AppChoiceSelector].
 class AppChoice<T> {
-  const AppChoice({required this.value, required this.label, this.icon, this.semanticLabel});
+  const AppChoice({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.semanticLabel,
+  });
 
   final T value;
   final String label;
@@ -43,6 +48,7 @@ class AppChoiceSelector<T> extends StatelessWidget {
 
   final String label;
   final List<AppChoice<T>> options;
+
   /// La elegida. Si no coincide con ninguna opción (p. ej. `null`), no hay
   /// ninguna marcada.
   final T selected;
@@ -114,24 +120,44 @@ class AppChoiceSelector<T> extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints constraints) {
-                  final double cellWidth = constraints.maxWidth / options.length;
+                  final double cellWidth =
+                      constraints.maxWidth / options.length;
                   final double widestLabel = _widestLabel(context);
-                  final bool fitsInRow = wrapLabels || widestLabel + AppChoiceSegment.textPadding <= cellWidth;
+                  final bool fitsInRow =
+                      wrapLabels ||
+                      widestLabel + AppChoiceSegment.textPadding <= cellWidth;
                   const Radius corner = Radius.circular(AppRadii.small);
                   final List<AppChoiceSegment> segments = <AppChoiceSegment>[
-                    for (final (int index, AppChoice<T> option) in options.indexed)
+                    for (final (int index, AppChoice<T> option)
+                        in options.indexed)
                       AppChoiceSegment(
                         label: option.label,
                         semanticLabel: option.semanticLabel,
                         borderRadius: BorderRadius.only(
                           topLeft: index == 0 ? corner : Radius.zero,
-                          topRight: (fitsInRow ? index == options.length - 1 : index == 0) ? corner : Radius.zero,
-                          bottomLeft: (fitsInRow ? index == 0 : index == options.length - 1) ? corner : Radius.zero,
-                          bottomRight: index == options.length - 1 ? corner : Radius.zero,
+                          topRight:
+                              (fitsInRow
+                                  ? index == options.length - 1
+                                  : index == 0)
+                              ? corner
+                              : Radius.zero,
+                          bottomLeft:
+                              (fitsInRow
+                                  ? index == 0
+                                  : index == options.length - 1)
+                              ? corner
+                              : Radius.zero,
+                          bottomRight: index == options.length - 1
+                              ? corner
+                              : Radius.zero,
                         ),
                         icon: option.icon,
                         selected: option.value == selected,
-                        showIcon: widestLabel + AppChoiceSegment.textPadding + AppChoiceSegment.iconWidth <= cellWidth,
+                        showIcon:
+                            widestLabel +
+                                AppChoiceSegment.textPadding +
+                                AppChoiceSegment.iconWidth <=
+                            cellWidth,
                         onTap: onChanged == null
                             ? null
                             : () {
@@ -146,8 +172,10 @@ class AppChoiceSelector<T> extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          for (final (int index, AppChoiceSegment segment) in segments.indexed) ...<Widget>[
-                            if (index > 0) const VerticalDivider(width: AppSizes.strokeThin),
+                          for (final (int index, AppChoiceSegment segment)
+                              in segments.indexed) ...<Widget>[
+                            if (index > 0)
+                              const VerticalDivider(width: AppSizes.strokeThin),
                             Expanded(child: segment),
                           ],
                         ],
@@ -157,8 +185,10 @@ class AppChoiceSelector<T> extends StatelessWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      for (final (int index, AppChoiceSegment segment) in segments.indexed) ...<Widget>[
-                        if (index > 0) const Divider(height: AppSizes.strokeThin),
+                      for (final (int index, AppChoiceSegment segment)
+                          in segments.indexed) ...<Widget>[
+                        if (index > 0)
+                          const Divider(height: AppSizes.strokeThin),
                         segment,
                       ],
                     ],
@@ -211,7 +241,9 @@ class AppChoiceSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppThemeColors colors = AppThemeColors.of(context);
-    final IconData? leading = showIcon ? icon ?? (selected ? AppIcons.check : null) : null;
+    final IconData? leading = showIcon
+        ? icon ?? (selected ? AppIcons.check : null)
+        : null;
     final Color foreground = switch ((onTap != null, selected)) {
       (false, _) => colors.textDisabled,
       (true, true) => colors.textBrand,
@@ -230,7 +262,12 @@ class AppChoiceSegment extends StatelessWidget {
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
               borderRadius: borderRadius,
-              border: selected ? Border.all(color: colors.borderBrand, width: AppSizes.strokeThick) : null,
+              border: selected
+                  ? Border.all(
+                      color: colors.borderBrand,
+                      width: AppSizes.strokeThick,
+                    )
+                  : null,
             ),
             child: Material(
               color: selected ? colors.bgBrandSubtle : Colors.transparent,
@@ -239,14 +276,24 @@ class AppChoiceSegment extends StatelessWidget {
                 onTap: onTap,
                 borderRadius: borderRadius,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.touchTarget,
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
                         if (leading != null) ...<Widget>[
-                          ExcludeSemantics(child: Icon(leading, size: AppSizes.iconSmall, color: foreground)),
+                          ExcludeSemantics(
+                            child: Icon(
+                              leading,
+                              size: AppSizes.iconSmall,
+                              color: foreground,
+                            ),
+                          ),
                           const SizedBox(width: AppSpacing.s150),
                         ],
                         Flexible(
@@ -254,7 +301,9 @@ class AppChoiceSegment extends StatelessWidget {
                             label,
                             semanticsLabel: semanticLabel,
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: foreground),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.labelLarge?.copyWith(color: foreground),
                           ),
                         ),
                       ],

@@ -41,24 +41,26 @@ Future<T?> showAppActionSheet<T>(
   required String label,
   required List<AppSheetAction<T>> actions,
   bool showLabel = false,
-}) =>
-    showAppBottomSheet<T>(
-      context,
-      builder: (BuildContext context) => Semantics(
-        label: label,
-        namesRoute: true,
-        explicitChildNodes: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s300,
-          children: <Widget>[
-            if (showLabel)
-              Semantics(header: true, child: Text(label, style: Theme.of(context).textTheme.titleLarge)),
-            _ActionGroup<T>(actions: actions),
-          ],
-        ),
-      ),
-    );
+}) => showAppBottomSheet<T>(
+  context,
+  builder: (BuildContext context) => Semantics(
+    label: label,
+    namesRoute: true,
+    explicitChildNodes: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s300,
+      children: <Widget>[
+        if (showLabel)
+          Semantics(
+            header: true,
+            child: Text(label, style: Theme.of(context).textTheme.titleLarge),
+          ),
+        _ActionGroup<T>(actions: actions),
+      ],
+    ),
+  ),
+);
 
 class _ActionGroup<T> extends StatelessWidget {
   const _ActionGroup({required this.actions});
@@ -78,10 +80,16 @@ class _ActionGroup<T> extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final (int index, AppSheetAction<T> action) in actions.indexed) ...<Widget>[
+          for (final (int index, AppSheetAction<T> action)
+              in actions.indexed) ...<Widget>[
             if (index > 0) const Divider(height: AppSizes.strokeThin),
             // El texto y el toque son un solo nodo, que se anuncia como botón.
-            MergeSemantics(child: Semantics(button: true, child: _ActionRow<T>(action: action, autofocus: index == 0))),
+            MergeSemantics(
+              child: Semantics(
+                button: true,
+                child: _ActionRow<T>(action: action, autofocus: index == 0),
+              ),
+            ),
           ],
         ],
       ),
@@ -101,7 +109,9 @@ class _ActionRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppThemeColors colors = AppThemeColors.of(context);
-    final Color foreground = action.destructive ? colors.textDanger : colors.textPrimary;
+    final Color foreground = action.destructive
+        ? colors.textDanger
+        : colors.textPrimary;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final String? subtitle = action.subtitle;
     return InkWell(
@@ -110,26 +120,48 @@ class _ActionRow<T> extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: minHeight),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s300, AppSpacing.s300, AppSpacing.s300),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.s300,
+            AppSpacing.s300,
+            AppSpacing.s300,
+          ),
           child: Row(
             spacing: AppSpacing.s300,
             children: <Widget>[
               ExcludeSemantics(
-                child: Icon(action.icon, color: action.destructive ? colors.textDanger : colors.textSecondary),
+                child: Icon(
+                  action.icon,
+                  color: action.destructive
+                      ? colors.textDanger
+                      : colors.textSecondary,
+                ),
               ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(action.label, style: textTheme.bodyLarge?.copyWith(color: foreground)),
+                    Text(
+                      action.label,
+                      style: textTheme.bodyLarge?.copyWith(color: foreground),
+                    ),
                     if (subtitle != null)
-                      Text(subtitle, style: textTheme.bodySmall?.copyWith(color: colors.textSecondary)),
+                      Text(
+                        subtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
                   ],
                 ),
               ),
               if (action.opensScreen)
                 ExcludeSemantics(
-                  child: Icon(AppIcons.chevronRight, size: AppSizes.iconCompact, color: colors.textSecondary),
+                  child: Icon(
+                    AppIcons.chevronRight,
+                    size: AppSizes.iconCompact,
+                    color: colors.textSecondary,
+                  ),
                 ),
             ],
           ),

@@ -45,7 +45,10 @@ class AppCodeView extends StatelessWidget {
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: BorderRadius.circular(AppRadii.large),
-            border: Border.all(color: AppThemeColors.of(context).borderDefault, width: AppSizes.strokeThin),
+            border: Border.all(
+              color: AppThemeColors.of(context).borderDefault,
+              width: AppSizes.strokeThin,
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s600),
@@ -57,7 +60,9 @@ class AppCodeView extends StatelessWidget {
                 SelectableText(
                   caption,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: foregroundColor),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(color: foregroundColor),
                 ),
               ],
             ),

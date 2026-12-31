@@ -11,7 +11,11 @@ import 'app_card.dart';
 
 /// Una forma de resolver el conflicto de un [AppConflictCard].
 class AppConflictOption<T> {
-  const AppConflictOption({required this.value, required this.label, this.description});
+  const AppConflictOption({
+    required this.value,
+    required this.label,
+    this.description,
+  });
 
   final T value;
   final String label;
@@ -61,7 +65,12 @@ class AppConflictCard<T> extends StatelessWidget {
         children: <Widget>[
           Text(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.s300),
-          Text(message, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            message,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           for (final AppConflictOption<T> option in options) ...<Widget>[
             const SizedBox(height: AppSpacing.s300),
             if (option.value == applied)
@@ -80,7 +89,13 @@ class AppConflictCard<T> extends StatelessWidget {
           ],
           if (keepLabel != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s300),
-            AppButton(label: keepLabel, size: AppButtonSize.medium, isLoading: busy, onPressed: onKeep, expand: true),
+            AppButton(
+              label: keepLabel,
+              size: AppButtonSize.medium,
+              isLoading: busy,
+              onPressed: onKeep,
+              expand: true,
+            ),
           ],
         ],
       ),
@@ -115,12 +130,20 @@ class _AppliedOption extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTouchTarget,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.s300),
               child: Row(
                 children: <Widget>[
-                  ExcludeSemantics(child: Icon(AppIcons.check, size: AppSizes.iconCompact, color: colors.textBrand)),
+                  ExcludeSemantics(
+                    child: Icon(
+                      AppIcons.check,
+                      size: AppSizes.iconCompact,
+                      color: colors.textBrand,
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Wrap(
@@ -133,9 +156,19 @@ class _AppliedOption extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Text(label, style: textTheme.labelLarge?.copyWith(color: colors.textPrimary)),
+                            Text(
+                              label,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: colors.textPrimary,
+                              ),
+                            ),
                             if (description != null)
-                              Text(description, style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+                              Text(
+                                description,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
                           ],
                         ),
                         AppBadge(label: appliedLabel, tone: AppBadgeTone.brand),
@@ -153,7 +186,11 @@ class _AppliedOption extends StatelessWidget {
 }
 
 class _OtherOption extends StatelessWidget {
-  const _OtherOption({required this.label, required this.description, required this.onTap});
+  const _OtherOption({
+    required this.label,
+    required this.description,
+    required this.onTap,
+  });
 
   final String label;
   final String? description;
@@ -166,10 +203,21 @@ class _OtherOption extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppButton(label: label, variant: AppButtonVariant.outline, size: AppButtonSize.medium, expand: true, onPressed: onTap),
+        AppButton(
+          label: label,
+          variant: AppButtonVariant.outline,
+          size: AppButtonSize.medium,
+          expand: true,
+          onPressed: onTap,
+        ),
         if (description != null) ...<Widget>[
           const SizedBox(height: AppSpacing.xs),
-          Text(description, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            description,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ],
     );

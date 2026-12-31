@@ -47,7 +47,10 @@ class AppModuleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Semantics(header: true, child: Text(title, style: textTheme.titleLarge)),
+                    Semantics(
+                      header: true,
+                      child: Text(title, style: textTheme.titleLarge),
+                    ),
                     if (summary != null || badges.isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.xs),
                       Wrap(
@@ -56,7 +59,12 @@ class AppModuleCard extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           if (summary != null)
-                            Text(summary, style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+                            Text(
+                              summary,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
                           ...badges,
                         ],
                       ),

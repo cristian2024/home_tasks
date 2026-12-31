@@ -24,23 +24,25 @@ class AppShortcutGrid extends StatelessWidget {
   final EdgeInsets padding;
 
   /// Columnas para [width], el ancho sin los márgenes.
-  static int columnsFor(double width) => math.max(minColumns, width ~/ minTileWidth);
+  static int columnsFor(double width) =>
+      math.max(minColumns, width ~/ minTileWidth);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          final double width = constraints.maxWidth - padding.horizontal;
-          final int columns = columnsFor(width);
-          final double tileWidth = (width / columns).floorToDouble();
-          return SingleChildScrollView(
-            padding: padding,
-            child: Wrap(
-              runSpacing: AppSpacing.md,
-              children: <Widget>[
-                for (final Widget child in children) SizedBox(width: tileWidth, child: child),
-              ],
-            ),
-          );
-        },
+    builder: (BuildContext context, BoxConstraints constraints) {
+      final double width = constraints.maxWidth - padding.horizontal;
+      final int columns = columnsFor(width);
+      final double tileWidth = (width / columns).floorToDouble();
+      return SingleChildScrollView(
+        padding: padding,
+        child: Wrap(
+          runSpacing: AppSpacing.md,
+          children: <Widget>[
+            for (final Widget child in children)
+              SizedBox(width: tileWidth, child: child),
+          ],
+        ),
       );
+    },
+  );
 }

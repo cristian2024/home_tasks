@@ -97,7 +97,8 @@ class AppTextField extends FormField<String> {
   /// validar el formulario (p. ej. un campo que se cierra al salir de él).
   final bool validateOnExit;
 
-  static Widget _build(FormFieldState<String> field) => (field as AppTextFieldState)._buildField();
+  static Widget _build(FormFieldState<String> field) =>
+      (field as AppTextFieldState)._buildField();
 
   @override
   AppTextFieldState createState() => AppTextFieldState();
@@ -113,9 +114,11 @@ class AppTextFieldState extends FormFieldState<String> {
   @override
   AppTextField get widget => super.widget as AppTextField;
 
-  TextEditingController get _controller => widget.controller ?? (_ownController ??= TextEditingController());
+  TextEditingController get _controller =>
+      widget.controller ?? (_ownController ??= TextEditingController());
 
-  FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
   /// Si ya muestra su validación: desde que se salió de él o se validó el
   /// formulario.
@@ -133,7 +136,9 @@ class AppTextFieldState extends FormFieldState<String> {
   void didUpdateWidget(AppTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? _ownController)?.removeListener(_onControllerChanged);
+      (oldWidget.controller ?? _ownController)?.removeListener(
+        _onControllerChanged,
+      );
       _controller.addListener(_onControllerChanged);
       setValue(_controller.text);
     }
@@ -203,11 +208,17 @@ class AppTextFieldState extends FormFieldState<String> {
     required bool isFocused,
     required int? maxLength,
   }) {
-    if (maxLength == null || currentLength < maxLength * AppTextField.counterThreshold) {
+    if (maxLength == null ||
+        currentLength < maxLength * AppTextField.counterThreshold) {
       return null;
     }
-    final String Function(int current, int max)? counterText = widget.counterText;
-    return Text(counterText == null ? '$currentLength/$maxLength' : counterText(currentLength, maxLength));
+    final String Function(int current, int max)? counterText =
+        widget.counterText;
+    return Text(
+      counterText == null
+          ? '$currentLength/$maxLength'
+          : counterText(currentLength, maxLength),
+    );
   }
 
   Widget _buildField() {
@@ -218,13 +229,20 @@ class AppTextFieldState extends FormFieldState<String> {
     final String? suffixText = field.suffixText;
     final String? shownError = field.errorText ?? errorText;
     final bool multiline = field.maxLines != 1;
-    final int? minLines = multiline ? field.minLines ?? AppTextField.multilineMinLines : null;
+    final int? minLines = multiline
+        ? field.minLines ?? AppTextField.multilineMinLines
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         ExcludeSemantics(
-          child: Text(field.label, style: theme.textTheme.labelLarge?.copyWith(color: colors.textPrimary)),
+          child: Text(
+            field.label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.s150),
         Semantics(
@@ -248,14 +266,25 @@ class AppTextFieldState extends FormFieldState<String> {
               helperText: field.helperText,
               helperMaxLines: 3,
               errorMaxLines: 3,
-              prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, color: colors.textTertiary),
-              prefixIconConstraints: const BoxConstraints(minWidth: AppSizes.minTouchTarget),
+              prefixIcon: prefixIcon == null
+                  ? null
+                  : Icon(prefixIcon, color: colors.textTertiary),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: AppSizes.minTouchTarget,
+              ),
               suffixIcon: suffixText == null
                   ? null
                   : ExcludeSemantics(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s300),
-                        child: Text(suffixText, style: theme.textTheme.bodyLarge?.copyWith(color: colors.textSecondary)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s300,
+                        ),
+                        child: Text(
+                          suffixText,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
               suffixIconConstraints: const BoxConstraints(),

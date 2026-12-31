@@ -10,7 +10,11 @@ import 'app_touch_target.dart';
 
 /// Acción de icono al final de un [AppCheckTile] (p. ej. el lápiz de editar).
 class AppTileAction {
-  const AppTileAction({required this.icon, required this.tooltip, required this.onPressed});
+  const AppTileAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
   final IconData icon;
 
@@ -121,39 +125,63 @@ class _AppCheckTileState extends State<AppCheckTile> {
             semanticsLabel: widget.subtitleSemantics,
             style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
-        if (badges.isNotEmpty) Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: badges),
+        if (badges.isNotEmpty)
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: badges,
+          ),
       ],
     );
-    final Widget readTexts = semanticLabel == null ? texts : ExcludeSemantics(child: texts);
+    final Widget readTexts = semanticLabel == null
+        ? texts
+        : ExcludeSemantics(child: texts);
     final Widget checkbox = _SizedCheckbox(
       child: Checkbox(
         value: value,
         semanticLabel: widget.checkboxLabel,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        onChanged: onChanged == null ? null : (bool? checked) => onChanged(checked ?? false),
+        onChanged: onChanged == null
+            ? null
+            : (bool? checked) => onChanged(checked ?? false),
       ),
     );
     // Con acción, la casilla queda centrada con el botón de 48 y el padding
     // vertical lo pone el texto.
     final Widget row = action == null
         ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.s300),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s300,
-              children: <Widget>[checkbox, Expanded(child: readTexts), ?trailing],
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.s300,
             ),
-          )
-        : Padding(
-            padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSpacing.s300,
               children: <Widget>[
-                Padding(padding: const EdgeInsets.only(top: AppSpacing.s300), child: checkbox),
+                checkbox,
+                Expanded(child: readTexts),
+                ?trailing,
+              ],
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              right: AppSpacing.xs,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s300,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s300),
+                  child: checkbox,
+                ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.s300),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s300,
+                    ),
                     child: readTexts,
                   ),
                 ),
@@ -172,7 +200,9 @@ class _AppCheckTileState extends State<AppCheckTile> {
       focused: _focused,
       child: AnimatedContainer(
         duration: AppCheckTile.highlightDuration,
-        color: widget.highlighted ? colors.bgBrandSubtle : colors.bgBrandSubtle.withValues(alpha: 0),
+        color: widget.highlighted
+            ? colors.bgBrandSubtle
+            : colors.bgBrandSubtle.withValues(alpha: 0),
         child: InkWell(
           onTap: widget.onTap,
           onFocusChange: (bool focused) => setState(() => _focused = focused),
@@ -187,7 +217,9 @@ class _AppCheckTileState extends State<AppCheckTile> {
       container: true,
       button: widget.onTap != null,
       label: semanticLabel,
-      customSemanticsActions: widget.semanticActions.isEmpty ? null : widget.semanticActions,
+      customSemanticsActions: widget.semanticActions.isEmpty
+          ? null
+          : widget.semanticActions,
       child: tile,
     );
   }
@@ -205,13 +237,16 @@ class _SizedCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppTouchTarget(
-        child: SizedBox.square(
-          dimension: AppSizes.iconMedium,
-          child: OverflowBox(
-            maxWidth: AppSizes.minTouchTarget,
-            maxHeight: AppSizes.minTouchTarget,
-            child: Transform.scale(scale: AppSizes.iconMedium / _materialSize, child: child),
-          ),
+    child: SizedBox.square(
+      dimension: AppSizes.iconMedium,
+      child: OverflowBox(
+        maxWidth: AppSizes.minTouchTarget,
+        maxHeight: AppSizes.minTouchTarget,
+        child: Transform.scale(
+          scale: AppSizes.iconMedium / _materialSize,
+          child: child,
         ),
-      );
+      ),
+    ),
+  );
 }
