@@ -19,10 +19,10 @@ void main() {
     ids = SequentialIdGenerator();
     clock = FixedClock(t0);
     eventBus = EventBus();
-    when(() => repository.createItem(any(), identifier: any(named: 'identifier'), events: any(named: 'events')))
+    when(() => repository.createItem(any(), identifiers: any(named: 'identifiers'), events: any(named: 'events')))
         .thenAnswer((_) async {});
     when(() => repository.updateItem(any(), any())).thenAnswer((_) async {});
-    when(() => repository.bindIdentifier(any(), any())).thenAnswer((_) async {});
+    when(() => repository.bindIdentifiers(any(), any())).thenAnswer((_) async {});
     when(() => repository.addEvent(any())).thenAnswer((_) async {});
     when(
       () => repository.unbindIdentifier(any(), deletedAt: any(named: 'deletedAt'), event: any(named: 'event')),
@@ -114,7 +114,7 @@ void main() {
         item(id: 'id-1', description: 'Garaje', properties: fragile),
       );
       final List<dynamic> captured = verify(
-        () => repository.createItem(captureAny(), identifier: captureAny(named: 'identifier'), events: captureAny(named: 'events')),
+        () => repository.createItem(captureAny(), identifiers: captureAny(named: 'identifiers'), events: captureAny(named: 'events')),
       ).captured;
       // mocktail captura los argumentos con nombre en orden alfabético.
       expect(captured[0], created);
@@ -128,10 +128,10 @@ void main() {
     });
 
     test('asocia el identificador inicial y registra su evento', () async {
-      await createItem(name: 'Caja A', identifier: (rawValue: 'QR-123', type: IdentifierType.qr));
+      await createItem(name: 'Caja A', identifiers: <IdentifierInput>[(rawValue: 'QR-123', type: IdentifierType.qr)]);
 
       final List<dynamic> captured = verify(
-        () => repository.createItem(any(), identifier: captureAny(named: 'identifier'), events: captureAny(named: 'events')),
+        () => repository.createItem(any(), identifiers: captureAny(named: 'identifiers'), events: captureAny(named: 'events')),
       ).captured;
       final List<ItemEvent> events = captured[0] as List<ItemEvent>;
       expect(
@@ -150,13 +150,13 @@ void main() {
           .thenAnswer((_) async => identifier(itemId: 'other'));
 
       await expectLater(
-        createItem(name: 'Caja A', identifier: (rawValue: 'QR-123', type: IdentifierType.qr)),
+        createItem(name: 'Caja A', identifiers: <IdentifierInput>[(rawValue: 'QR-123', type: IdentifierType.qr)]),
         throwsA(
           isA<IdentifierAlreadyBoundException>()
               .having((IdentifierAlreadyBoundException e) => e.boundItemId, 'boundItemId', 'other'),
         ),
       );
-      verifyNever(() => repository.createItem(any(), identifier: any(named: 'identifier'), events: any(named: 'events')));
+      verifyNever(() => repository.createItem(any(), identifiers: any(named: 'identifiers'), events: any(named: 'events')));
     });
 
     test('valida nombre, propiedades e identificador antes de escribir', () async {
@@ -166,10 +166,10 @@ void main() {
         throwsValidation(ValidationField.properties, ValidationReason.outOfRange),
       );
       await expectLater(
-        createItem(name: 'A', identifier: (rawValue: '', type: IdentifierType.nfc)),
+        createItem(name: 'A', identifiers: <IdentifierInput>[(rawValue: '', type: IdentifierType.nfc)]),
         throwsValidation(ValidationField.identifierValue, ValidationReason.empty),
       );
-      verifyNever(() => repository.createItem(any(), identifier: any(named: 'identifier'), events: any(named: 'events')));
+      verifyNever(() => repository.createItem(any(), identifiers: any(named: 'identifiers'), events: any(named: 'events')));
     });
   });
 
@@ -185,7 +185,7 @@ void main() {
 
       expect(created.parentId, 'box');
       final List<ItemEvent> events = verify(
-        () => repository.createItem(any(), identifier: any(named: 'identifier'), events: captureAny(named: 'events')),
+        () => repository.createItem(any(), identifiers: any(named: 'identifiers'), events: captureAny(named: 'events')),
       ).captured.single as List<ItemEvent>;
       expect(
         events.last,
@@ -212,7 +212,7 @@ void main() {
               .having((ItemContainmentTooDeepException e) => e.maxDepth, 'maxDepth', 3),
         ),
       );
-      verifyNever(() => repository.createItem(any(), identifier: any(named: 'identifier'), events: any(named: 'events')));
+      verifyNever(() => repository.createItem(any(), identifiers: any(named: 'identifiers'), events: any(named: 'events')));
     });
   });
 
@@ -523,17 +523,14 @@ void main() {
         PhysicalIdentifier(id: 'id-1', rawValue: 'NFC-BED', type: IdentifierType.nfc, itemId: 'item-1', boundAt: t0),
       );
       verify(
-        () => repository.bindIdentifier(
-          bound,
-          ItemEvent(
+        () => repository.bindIdentifiers(<PhysicalIdentifier>[bound], <ItemEvent>[ItemEvent(
             id: 'id-2',
             itemId: 'item-1',
             kind: ItemEventKind.identifierBound,
             title: 'nfc',
             description: 'NFC-BED',
             timestamp: t0,
-          ),
-        ),
+          )]),
       ).called(1);
     });
 
@@ -555,7 +552,7 @@ void main() {
               .having((IdentifierAlreadyBoundException e) => e.boundItemId, 'boundItemId', 'item-1'),
         ),
       );
-      verifyNever(() => repository.bindIdentifier(any(), any()));
+      verifyNever(() => repository.bindIdentifiers(any(), any()));
     });
 
     test('valida el valor del identificador', () async {

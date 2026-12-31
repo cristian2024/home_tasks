@@ -52,7 +52,7 @@ class ItemFormState extends Equatable {
     this.name = '',
     this.description = '',
     this.properties = const <PropertyEntry>[],
-    this.initialIdentifier,
+    this.identifiers = const <IdentifierInput>[],
     this.parentId,
     this.parentPath = const <HouseholdItem>[],
     this.isContainer = false,
@@ -73,7 +73,7 @@ class ItemFormState extends Equatable {
   final List<PropertyEntry> properties;
 
   /// Identificador que se asociará al crear (desde "Crear nuevo objeto").
-  final ({String rawValue, IdentifierType type})? initialIdentifier;
+  final List<IdentifierInput> identifiers;
 
   /// Contenedor en el que se creará el objeto ("Añadir objeto aquí") y su
   /// ruta completa, incluido él mismo, cuando ya se ha cargado.
@@ -111,6 +111,7 @@ class ItemFormState extends Equatable {
     String? name,
     String? description,
     List<PropertyEntry>? properties,
+    List<IdentifierInput>? identifiers,
     List<HouseholdItem>? parentPath,
     bool? isContainer,
     int? contentsCount,
@@ -126,7 +127,7 @@ class ItemFormState extends Equatable {
       name: name ?? this.name,
       description: description ?? this.description,
       properties: properties ?? this.properties,
-      initialIdentifier: initialIdentifier,
+      identifiers: identifiers ?? this.identifiers,
       parentId: parentId,
       parentPath: parentPath ?? this.parentPath,
       isContainer: isContainer ?? this.isContainer,
@@ -146,7 +147,7 @@ class ItemFormState extends Equatable {
         name,
         description,
         properties,
-        initialIdentifier,
+        identifiers,
         parentId,
         parentPath,
         isContainer,
@@ -179,7 +180,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
         super(
           ItemFormState(
             status: ItemFormStatus.editing,
-            initialIdentifier: identifier,
+            identifiers: <IdentifierInput>[?identifier],
             parentId: parentId,
             isContainer: isContainer,
           ),
@@ -270,6 +271,21 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   void setContainer(bool value, {bool takeOutContents = false}) =>
       emit(state.copyWith(isContainer: value, takeOutContents: takeOutContents, error: () => null));
 
+  /// Identificadores para asociar al crear el objeto. Los repetidos se ignoran.
+  void addIdentifiers(List<IdentifierInput> identifiers) => emit(
+        state.copyWith(
+          identifiers: <IdentifierInput>{...state.identifiers, ...identifiers}.toList(),
+          error: () => null,
+        ),
+      );
+
+  void removeIdentifier(IdentifierInput identifier) => emit(
+        state.copyWith(
+          identifiers: state.identifiers.where((IdentifierInput other) => other != identifier).toList(),
+          error: () => null,
+        ),
+      );
+
   /// Añade una tarjeta vacía de [kind] y devuelve su id local.
   int addProperty(PropertyKind kind) {
     final PropertyEntry entry = PropertyEntry(
@@ -340,7 +356,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
               name: name,
               description: description,
               properties: properties,
-              identifier: state.initialIdentifier,
+              identifiers: state.identifiers,
               parentId: state.parentId,
               isContainer: state.isContainer,
               quantity: parsedQuantity,

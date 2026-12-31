@@ -63,30 +63,37 @@ class InMemoryHouseholdItemRepository implements HouseholdItemRepository, ItemTr
     return controller.stream;
   }
 
-  void _checkIdentifier(PhysicalIdentifier identifier) {
-    final PhysicalIdentifier? existing = _identifiers[_identifierKey(identifier.rawValue, identifier.type)];
-    if (existing != null) {
-      throw IdentifierAlreadyBoundException(
-        rawValue: identifier.rawValue,
-        type: identifier.type,
-        boundItemId: existing.itemId,
-      );
+  /// Guarda [identifiers], o ninguno si alguno ya existe.
+  void _putIdentifiers(List<PhysicalIdentifier> identifiers) {
+    for (final PhysicalIdentifier identifier in identifiers) {
+      final PhysicalIdentifier? existing = _identifiers[_identifierKey(identifier.rawValue, identifier.type)];
+      if (existing != null) {
+        throw IdentifierAlreadyBoundException(
+          rawValue: identifier.rawValue,
+          type: identifier.type,
+          boundItemId: existing.itemId,
+        );
+      }
+    }
+    for (final PhysicalIdentifier identifier in identifiers) {
+      _identifiers[_identifierKey(identifier.rawValue, identifier.type)] = identifier;
     }
   }
 
   @override
-  Future<void> createItem(HouseholdItem item, {PhysicalIdentifier? identifier, required List<ItemEvent> events}) async {
-    if (identifier != null) {
-      _checkIdentifier(identifier);
-      _identifiers[_identifierKey(identifier.rawValue, identifier.type)] = identifier;
-    }
+  Future<void> createItem(
+    HouseholdItem item, {
+    List<PhysicalIdentifier> identifiers = const <PhysicalIdentifier>[],
+    required List<ItemEvent> events,
+  }) async {
+    _putIdentifiers(identifiers);
     _items[item.id] = item;
     for (final ItemEvent event in events) {
       _events[event.id] = event;
     }
     await _record(<LocalSyncWrite>[
       _itemWrite(item),
-      if (identifier != null) _identifierWrite(identifier),
+      ...identifiers.map(_identifierWrite),
       ...events.map(_eventWrite),
     ]);
     _changes.add(null);
@@ -186,11 +193,12 @@ class InMemoryHouseholdItemRepository implements HouseholdItemRepository, ItemTr
       );
 
   @override
-  Future<void> bindIdentifier(PhysicalIdentifier identifier, ItemEvent event) async {
-    _checkIdentifier(identifier);
-    _identifiers[_identifierKey(identifier.rawValue, identifier.type)] = identifier;
-    _events[event.id] = event;
-    await _record(<LocalSyncWrite>[_identifierWrite(identifier), _eventWrite(event)]);
+  Future<void> bindIdentifiers(List<PhysicalIdentifier> identifiers, List<ItemEvent> events) async {
+    _putIdentifiers(identifiers);
+    for (final ItemEvent event in events) {
+      _events[event.id] = event;
+    }
+    await _record(<LocalSyncWrite>[...identifiers.map(_identifierWrite), ...events.map(_eventWrite)]);
     _changes.add(null);
   }
 

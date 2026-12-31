@@ -43,6 +43,7 @@ dependencies:
   hardware_permission_handler: ^0.1.0
   item_tracker_isar: ^0.1.6
   plugin_item_tracker: ^4.0.0
+  share_native: ^0.1.2
   storage_isar:
     git:
       url: https://github.com/cristian2024/flutter_shared.git

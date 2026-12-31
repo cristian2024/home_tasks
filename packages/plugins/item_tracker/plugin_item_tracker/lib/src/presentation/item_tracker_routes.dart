@@ -14,6 +14,13 @@ abstract final class ItemTrackerRoutes {
   static const String editPattern = '$base/item/:id/edit';
   static const String addEventPattern = '$base/item/:id/event/add';
   static const String addIdentifierPattern = '$base/item/:id/identifier/add';
+  static const String generateCodePattern = '$base/item/:id/code/new';
+  static const String codePattern = '$base/item/:id/code';
+
+  /// Elegir un código escaneado para un objeto que aún se está creando. No lo
+  /// asocia: hace `pop` con él (`List<IdentifierInput>`).
+  static const String pickScanned = '$base/pick/scan';
+  static const String pickGeneratedPattern = '$base/pick/code';
   static const String movePattern = '$base/item/:id/move';
 
   static String detail(String itemId) => '$base/item/${Uri.encodeComponent(itemId)}';
@@ -36,6 +43,28 @@ abstract final class ItemTrackerRoutes {
   /// Escaneo en modo asociar: lo leído se asocia a [itemId]. Al terminar hace
   /// `pop` con el ID del objeto.
   static String addIdentifier(String itemId) => '${detail(itemId)}/identifier/add';
+
+  /// Generar un código y asociarlo a [itemId]. [name] es solo para mostrarlo.
+  static String generateCode(String itemId, {String name = ''}) => _withName('${detail(itemId)}/code/new', name);
+
+  /// Generar un código para un objeto que aún se está creando. No lo asocia:
+  /// hace `pop` con los identificadores (`List<IdentifierInput>`).
+  static String pickGenerated({String name = ''}) => _withName(pickGeneratedPattern, name);
+
+  /// Un identificador de [itemId] en grande.
+  static String code(String itemId, ({String rawValue, IdentifierType type}) identifier, {String name = ''}) => Uri(
+        path: '${detail(itemId)}/code',
+        queryParameters: <String, dynamic>{
+          'value': identifier.rawValue,
+          'type': identifier.type.name,
+          if (name.isNotEmpty) 'name': name,
+        },
+      ).toString();
+
+  static String _withName(String path, String name) =>
+      Uri(path: path, queryParameters: name.isEmpty ? null : <String, dynamic>{'name': name}).toString();
+
+  static String nameFrom(Map<String, String> query) => query['name'] ?? '';
 
   /// [path] con el identificador en los query params.
   static String withIdentifier(String path, ({String rawValue, IdentifierType type}) identifier) =>

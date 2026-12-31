@@ -1,4 +1,5 @@
 import 'package:core_hardware/core_hardware.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
@@ -10,6 +11,12 @@ String identifierTypeLabel(IdentifierType type) => switch (type) {
       IdentifierType.qr => _t.itemTracker.identifierTypes.qr,
       IdentifierType.barcode => _t.itemTracker.identifierTypes.barcode,
       IdentifierType.nfc => _t.itemTracker.identifierTypes.nfc,
+    };
+
+IconData identifierTypeIcon(IdentifierType type) => switch (type) {
+      IdentifierType.nfc => AppIcons.nfc,
+      IdentifierType.barcode => AppIcons.barcode,
+      IdentifierType.qr => AppIcons.qrCode,
     };
 
 IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {

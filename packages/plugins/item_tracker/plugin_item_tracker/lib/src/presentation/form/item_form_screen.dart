@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../domain/use_cases/create_item.dart';
+import '../code/item_code.dart';
+import '../common/add_identifier.dart';
+import '../common/announce.dart';
 import '../common/item_tracker_l10n.dart';
 import '../common/property_l10n.dart';
 import '../item_tracker_routes.dart';
@@ -59,6 +62,13 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  Future<void> _pickIdentifiers(ItemFormCubit cubit, String location) async {
+    final List<IdentifierInput>? picked = await context.push<List<IdentifierInput>>(location);
+    if (picked != null && !cubit.isClosed) {
+      cubit.addIdentifiers(picked);
+    }
+  }
+
   Future<void> _addProperty(ItemFormCubit cubit) async {
     final ItemTrackerTranslations$itemTracker$properties$es strings = itemTrackerStrings.itemTracker.properties;
     final PropertyKind? kind = await showAppActionSheet<PropertyKind>(
@@ -107,12 +117,9 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     final String name = entry.name;
     cubit.removeProperty(entry.id);
     _cardKeys.remove(entry.id);
-    unawaited(
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        itemTrackerStrings.itemTracker.properties.removed(property: name.isEmpty ? propertyKindName(entry.kind) : name),
-        Directionality.of(context),
-      ),
+    announce(
+      context,
+      itemTrackerStrings.itemTracker.properties.removed(property: name.isEmpty ? propertyKindName(entry.kind) : name),
     );
     if (next == null) {
       _addPropertyGroup.traversalDescendants.firstOrNull?.requestFocus();
@@ -213,17 +220,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    if (state.initialIdentifier case final ({String rawValue, IdentifierType type}) identifier?)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: AppNote(
-                          icon: AppIcons.link,
-                          text: formStrings.initialIdentifier(
-                            type: identifierTypeLabel(identifier.type),
-                            value: identifier.rawValue,
-                          ),
-                        ),
-                      ),
                     if (state.parentPath.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -298,11 +294,19 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           label: formStrings.addIdentifier,
                           icon: AppIcons.link,
                           variant: AppButtonVariant.text,
-                          onPressed: () => context.push<String>(ItemTrackerRoutes.addIdentifier(itemId)),
+                          onPressed: () => unawaited(addIdentifier(context, itemId: itemId, itemName: _name.text.trim())),
                         ),
                       ),
                       Text(formStrings.identifiersHelp, style: Theme.of(context).textTheme.bodySmall),
-                    ],
+                    ] else
+                      _NewIdentifiers(
+                        identifiers: state.identifiers,
+                        onScan: () => unawaited(_pickIdentifiers(cubit, ItemTrackerRoutes.pickScanned)),
+                        onGenerate: () => unawaited(
+                          _pickIdentifiers(cubit, ItemTrackerRoutes.pickGenerated(name: _name.text.trim())),
+                        ),
+                        onRemove: cubit.removeIdentifier,
+                      ),
                     Focus(
                       focusNode: _addPropertyGroup,
                       includeSemantics: false,
@@ -368,6 +372,76 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                 ),
         );
       },
+    );
+  }
+}
+
+/// Los identificadores que tendrá un objeto nuevo, y cómo añadirlos: se
+/// escanean o se generan. Se asocian al guardar el objeto.
+class _NewIdentifiers extends StatelessWidget {
+  const _NewIdentifiers({
+    required this.identifiers,
+    required this.onScan,
+    required this.onGenerate,
+    required this.onRemove,
+  });
+
+  final List<IdentifierInput> identifiers;
+  final VoidCallback onScan;
+  final VoidCallback onGenerate;
+  final ValueChanged<IdentifierInput> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final ItemTrackerTranslations$itemTracker$identifier$es strings = itemTrackerStrings.itemTracker.identifier;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppSectionHeader(strings.section),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: <Widget>[
+              for (final IdentifierInput identifier in identifiers) ...<Widget>[
+                _NewIdentifierTile(identifier: identifier, onRemove: () => onRemove(identifier)),
+                const Divider(height: AppSizes.strokeThin),
+              ],
+              AppSettingsTile(icon: AppIcons.scanLine, title: strings.scan, subtitle: strings.scanHelp, onTap: onScan),
+              const Divider(height: AppSizes.strokeThin),
+              AppSettingsTile(
+                icon: AppIcons.qrCode,
+                title: strings.generate,
+                subtitle: strings.generateHelpForm,
+                onTap: onGenerate,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NewIdentifierTile extends StatelessWidget {
+  const _NewIdentifierTile({required this.identifier, required this.onRemove});
+
+  final IdentifierInput identifier;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final String type = identifierTypeLabel(identifier.type);
+    final String value = formatIdentifierValue(identifier.rawValue);
+    return AppSettingsTile(
+      icon: identifierTypeIcon(identifier.type),
+      title: type,
+      subtitle: value,
+      trailing: AppIconButton(
+        icon: AppIcons.unlink,
+        tooltip: itemTrackerStrings.itemTracker.identifier.remove(type: type, value: value),
+        variant: AppIconButtonVariant.subtle,
+        onPressed: onRemove,
+      ),
     );
   }
 }

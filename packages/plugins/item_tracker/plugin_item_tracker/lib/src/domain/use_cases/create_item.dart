@@ -5,7 +5,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 /// Identificador físico que se asocia al crear un objeto.
 typedef IdentifierInput = ({String rawValue, IdentifierType type});
 
-/// Crea un objeto, opcionalmente con su primer identificador y dentro de un
+/// Crea un objeto, opcionalmente con sus identificadores y dentro de un
 /// contenedor ([parentId]), registra los eventos técnicos y publica
 /// [ItemCreatedCrossEvent].
 class CreateItem {
@@ -21,7 +21,7 @@ class CreateItem {
     required String name,
     String description = '',
     ItemProperties properties = const ItemProperties.empty(),
-    IdentifierInput? identifier,
+    List<IdentifierInput> identifiers = const <IdentifierInput>[],
     String? parentId,
     bool isContainer = false,
     int? quantity,
@@ -49,29 +49,27 @@ class CreateItem {
       unit: ItemValidator.unit(unit),
     );
 
-    PhysicalIdentifier? bound;
-    if (identifier != null) {
-      final String rawValue = ItemValidator.identifierValue(identifier.rawValue);
-      final PhysicalIdentifier? existing = await _repository.findIdentifier(rawValue, identifier.type);
+    final List<PhysicalIdentifier> bound = <PhysicalIdentifier>[];
+    for (final IdentifierInput input in identifiers) {
+      final String rawValue = ItemValidator.identifierValue(input.rawValue);
+      final PhysicalIdentifier? existing = await _repository.findIdentifier(rawValue, input.type);
       if (existing != null) {
-        throw IdentifierAlreadyBoundException(
-          rawValue: rawValue,
-          type: identifier.type,
-          boundItemId: existing.itemId,
-        );
+        throw IdentifierAlreadyBoundException(rawValue: rawValue, type: input.type, boundItemId: existing.itemId);
       }
-      bound = PhysicalIdentifier(
-        id: _ids.newId(),
-        rawValue: rawValue,
-        type: identifier.type,
-        itemId: item.id,
-        boundAt: item.createdAt,
+      bound.add(
+        PhysicalIdentifier(
+          id: _ids.newId(),
+          rawValue: rawValue,
+          type: input.type,
+          itemId: item.id,
+          boundAt: item.createdAt,
+        ),
       );
     }
 
     await _repository.createItem(
       item,
-      identifier: bound,
+      identifiers: bound,
       events: <ItemEvent>[
         ItemEvent(
           id: _ids.newId(),
@@ -81,13 +79,13 @@ class CreateItem {
           description: '',
           timestamp: item.createdAt,
         ),
-        if (bound != null)
+        for (final PhysicalIdentifier identifier in bound)
           ItemEvent(
             id: _ids.newId(),
             itemId: item.id,
             kind: ItemEventKind.identifierBound,
-            title: bound.type.name,
-            description: bound.rawValue,
+            title: identifier.type.name,
+            description: identifier.rawValue,
             timestamp: item.createdAt,
           ),
         if (parent != null)

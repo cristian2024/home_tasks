@@ -1,4 +1,5 @@
 import 'package:core_hardware/core_hardware.dart';
+import 'package:core_share/core_share.dart';
 import 'package:core_utils/core_utils.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
@@ -8,6 +9,7 @@ import 'domain/use_cases/change_quantity.dart';
 import 'domain/use_cases/create_item.dart';
 import 'domain/use_cases/delete_item.dart';
 import 'domain/use_cases/find_item_by_identifier.dart';
+import 'domain/use_cases/generate_item_code.dart';
 import 'domain/use_cases/item_queries.dart';
 import 'domain/use_cases/move_item.dart';
 import 'domain/use_cases/unbind_identifier.dart';
@@ -15,6 +17,9 @@ import 'domain/use_cases/update_item.dart';
 
 typedef CameraScannerFactory = CameraIdentifierScanner Function();
 typedef NfcScannerFactory = NfcIdentifierScanner Function();
+
+/// El `ShareService` de la app, o `null` si no eligió ninguno.
+typedef ShareServiceLookup = ShareService? Function();
 
 /// Todo lo que necesitan las pantallas del plugin. El plugin lo registra en
 /// su scope de `core_di` durante `initialize()`.
@@ -27,6 +32,7 @@ class ItemTrackerDependencies {
     required this.deleteItem,
     required this.bindIdentifier,
     required this.unbindIdentifier,
+    required this.generateItemCode,
     required this.addItemEvent,
     required this.findItemByIdentifier,
     required this.getItem,
@@ -42,6 +48,7 @@ class ItemTrackerDependencies {
     required this.containmentPolicy,
     required this.ids,
     required this.clock,
+    required this.shareService,
   });
 
   final CreateItem createItem;
@@ -51,6 +58,7 @@ class ItemTrackerDependencies {
   final DeleteItem deleteItem;
   final BindIdentifier bindIdentifier;
   final UnbindIdentifier unbindIdentifier;
+  final GenerateItemCode generateItemCode;
   final AddItemEvent addItemEvent;
   final FindItemByIdentifier findItemByIdentifier;
   final GetItem getItem;
@@ -66,4 +74,5 @@ class ItemTrackerDependencies {
   final ContainmentPolicy containmentPolicy;
   final IdGenerator ids;
   final Clock clock;
+  final ShareServiceLookup shareService;
 }

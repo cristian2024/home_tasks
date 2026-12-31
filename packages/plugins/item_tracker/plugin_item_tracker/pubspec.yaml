@@ -10,6 +10,12 @@ environment:
 resolution: workspace
 
 dependencies:
+  barcode_display:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/barcode_display
+      tag_pattern: barcode_display-v{{version}}
+    version: ^0.1.0
   bloc: ^9.2.0
   core_contracts:
     git:
@@ -30,6 +36,7 @@ dependencies:
       tag_pattern: core_events-v{{version}}
     version: ^0.2.0
   core_hardware: ^0.2.0
+  core_share: ^0.1.2
   core_ui:
     git:
       url: https://github.com/cristian2024/flutter_shared.git
@@ -43,12 +50,24 @@ dependencies:
       tag_pattern: core_utils-v{{version}}
     version: ^0.1.2
   design_system: ^0.3.6
+  ean13:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/ean13
+      tag_pattern: ean13-v{{version}}
+    version: ^0.1.0
   equatable: ^3.0.0
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
   go_router: ">=14.0.0 <17.0.0"
   item_tracker_domain: ^0.5.0
+  qr_display:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/qr_display
+      tag_pattern: qr_display-v{{version}}
+    version: ^0.1.1
   slang: ^4.19.0
   slang_flutter: ^4.19.0
 

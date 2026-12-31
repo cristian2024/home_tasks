@@ -40,7 +40,7 @@ void main() {
 
     // Lo propio de Isar: cómo queda guardado un identificador quitado.
     group('borrado lógico (spec §10.3)', () {
-      setUp(() => storage.repository.createItem(item(), identifier: identifier(id: 'i1'), events: const <ItemEvent>[]));
+      setUp(() => storage.repository.createItem(item(), identifiers: <PhysicalIdentifier>[identifier(id: 'i1')], events: const <ItemEvent>[]));
 
       test('quitar un identificador lo conserva marcado como borrado', () async {
         final DateTime deletedAt = t0.add(const Duration(hours: 1));
@@ -55,9 +55,9 @@ void main() {
       test('cada asociación del mismo valor es un registro distinto', () async {
         final HouseholdItemRepository repository = storage.repository;
         await repository.unbindIdentifier('i1', deletedAt: t0, event: event('e1'));
-        await repository.bindIdentifier(identifier(id: 'i2'), event('e2'));
+        await repository.bindIdentifiers(<PhysicalIdentifier>[identifier(id: 'i2')], <ItemEvent>[event('e2')]);
         await repository.unbindIdentifier('i2', deletedAt: t0, event: event('e3'));
-        await repository.bindIdentifier(identifier(id: 'i3'), event('e4'));
+        await repository.bindIdentifiers(<PhysicalIdentifier>[identifier(id: 'i3')], <ItemEvent>[event('e4')]);
 
         expect(await storage.isar.isarPhysicalIdentifiers.count(), 3);
         expect((await repository.findIdentifier('QR-123', IdentifierType.qr))?.id, 'i3');

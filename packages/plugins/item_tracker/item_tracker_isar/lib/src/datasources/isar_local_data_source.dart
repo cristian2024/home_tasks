@@ -19,23 +19,21 @@ class IsarLocalDataSource {
   IsarCollection<IsarPhysicalIdentifier> get _identifiers => _isar.isarPhysicalIdentifiers;
   IsarCollection<IsarItemEvent> get _events => _isar.isarItemEvents;
 
-  /// Escribe todo en una sola transacción. Si [identifier] ya existe, Isar
-  /// lanza un error de índice único y no se guarda nada.
-  Future<void> saveItemWithIdentifier(
+  /// Escribe todo en una sola transacción. Si alguno de [identifiers] ya
+  /// existe, Isar lanza un error de índice único y no se guarda nada.
+  Future<void> saveItemWithIdentifiers(
     IsarHouseholdItem item, {
-    IsarPhysicalIdentifier? identifier,
+    List<IsarPhysicalIdentifier> identifiers = const <IsarPhysicalIdentifier>[],
     List<IsarItemEvent> events = const <IsarItemEvent>[],
   }) async {
     await _isar.writeTxn(() async {
       await _sync?.prepare();
       await _items.putById(item);
-      if (identifier != null) {
-        await _identifiers.putById(identifier);
-      }
+      await _identifiers.putAllById(identifiers);
       await _events.putAllById(events);
       await _sync?.record(
         items: <IsarHouseholdItem>[item],
-        identifiers: <IsarPhysicalIdentifier>[?identifier],
+        identifiers: identifiers,
         events: events,
       );
     });
@@ -51,14 +49,13 @@ class IsarLocalDataSource {
     });
   }
 
-  /// Igual que [saveItemWithIdentifier] para un identificador sobre un objeto
-  /// existente.
-  Future<void> saveIdentifierWithEvent(IsarPhysicalIdentifier identifier, IsarItemEvent event) async {
+  /// Igual que [saveItemWithIdentifiers] sobre un objeto existente.
+  Future<void> saveIdentifiers(List<IsarPhysicalIdentifier> identifiers, {required List<IsarItemEvent> events}) async {
     await _isar.writeTxn(() async {
       await _sync?.prepare();
-      await _identifiers.putById(identifier);
-      await _events.putById(event);
-      await _sync?.record(identifiers: <IsarPhysicalIdentifier>[identifier], events: <IsarItemEvent>[event]);
+      await _identifiers.putAllById(identifiers);
+      await _events.putAllById(events);
+      await _sync?.record(identifiers: identifiers, events: events);
     });
   }
 

@@ -11,6 +11,7 @@ import 'package:hardware_nfc_manager/hardware_nfc_manager.dart';
 import 'package:hardware_permission_handler/hardware_permission_handler.dart';
 import 'package:item_tracker_isar/item_tracker_isar.dart';
 import 'package:plugin_item_tracker/plugin_item_tracker.dart';
+import 'package:share_native/share_native.dart';
 import 'package:storage_isar/storage_isar.dart';
 
 import 'src/example_app.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
     MobileScannerHardware(),
     NfcManagerHardware(),
     PermissionHandlerHardware(),
+    NativeShare(),
   ]) {
     await adapter.register(locator);
   }

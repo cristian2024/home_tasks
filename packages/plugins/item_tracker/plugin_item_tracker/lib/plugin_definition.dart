@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:core_contracts/core_contracts.dart';
 import 'package:core_di/core_di.dart';
 import 'package:core_events/core_events.dart';
 import 'package:core_hardware/core_hardware.dart';
+import 'package:core_share/core_share.dart';
 import 'package:core_ui/core_ui.dart';
 import 'package:core_utils/core_utils.dart';
 import 'package:design_system/design_system.dart';
@@ -16,6 +19,7 @@ import 'src/domain/use_cases/change_quantity.dart';
 import 'src/domain/use_cases/create_item.dart';
 import 'src/domain/use_cases/delete_item.dart';
 import 'src/domain/use_cases/find_item_by_identifier.dart';
+import 'src/domain/use_cases/generate_item_code.dart';
 import 'src/domain/use_cases/item_queries.dart';
 import 'src/domain/use_cases/move_item.dart';
 import 'src/domain/use_cases/unbind_identifier.dart';
@@ -26,6 +30,11 @@ import 'src/presentation/add_event/add_event_cubit.dart';
 import 'src/presentation/add_event/add_event_screen.dart';
 import 'src/presentation/associate/associate_cubit.dart';
 import 'src/presentation/associate/associate_screen.dart';
+import 'src/presentation/code/code_screen.dart';
+import 'src/presentation/code/generate_code_cubit.dart';
+import 'src/presentation/code/generate_code_screen.dart';
+import 'src/presentation/code/item_code.dart';
+import 'src/presentation/code/item_code_view.dart';
 import 'src/presentation/dashboard/item_tracker_dashboard_tile.dart';
 import 'src/presentation/detail/item_detail_cubit.dart';
 import 'src/presentation/detail/item_detail_screen.dart';
@@ -52,6 +61,8 @@ import 'src/presentation/scan/scan_screen.dart';
 ///   `MobileScannerHardware`, `NfcManagerHardware` y
 ///   `PermissionHandlerHardware`). Los parámetros del constructor los
 ///   sustituyen, p. ej. por los fakes de `package:core_hardware/testing.dart`.
+/// - `ShareService` (opcional): sin él no se ofrece compartir la imagen de un
+///   código.
 /// - `EventBus`, `IdGenerator` y `Clock` (opcionales: si faltan usa los
 ///   suyos).
 ///
@@ -66,11 +77,13 @@ class ItemTrackerPlugin implements HomePlugin {
     HardwarePermissions? permissions,
     LocalizationCoordinator? localization,
     int? maxContainmentDepth,
+    Random? random,
   })  : _locator = locator,
         _containmentPolicy = ContainmentPolicy.fromConfiguredDepth(maxContainmentDepth ?? configuredMaxDepth),
         _cameraScannerFactory = cameraScannerFactory,
         _nfcScannerFactory = nfcScannerFactory,
         _permissions = permissions,
+        _random = random ?? Random.secure(),
         _localization = localization ?? LocalizationCoordinator.instance;
 
   static const String pluginId = 'item_tracker';
@@ -85,6 +98,9 @@ class ItemTrackerPlugin implements HomePlugin {
   final HardwarePermissions? _permissions;
   final LocalizationCoordinator _localization;
   final ContainmentPolicy _containmentPolicy;
+
+  /// Para los números de los códigos que se generan.
+  final Random _random;
 
   ItemTrackerDependencies get _dependencies => _locator.get<ItemTrackerDependencies>();
 
@@ -101,7 +117,7 @@ class ItemTrackerPlugin implements HomePlugin {
   IconData get icon => AppIcons.scanLine;
 
   @override
-  String get version => '4.0.0';
+  String get version => '5.0.0';
 
   /// Siempre disponible: sin cámara ni NFC queda la entrada manual. Cada modo
   /// de escaneo comprueba su propio hardware.
@@ -162,6 +178,7 @@ class ItemTrackerPlugin implements HomePlugin {
             deleteItem: DeleteItem(repository, ids, clock),
             bindIdentifier: BindIdentifier(repository, ids, clock),
             unbindIdentifier: UnbindIdentifier(repository, ids, clock),
+            generateItemCode: GenerateItemCode(repository, _random),
             addItemEvent: AddItemEvent(repository, ids, clock),
             findItemByIdentifier: FindItemByIdentifier(repository),
             getItem: GetItem(repository),
@@ -177,6 +194,7 @@ class ItemTrackerPlugin implements HomePlugin {
             containmentPolicy: _containmentPolicy,
             ids: ids,
             clock: clock,
+            shareService: () => _locator.isRegistered<ShareService>() ? _locator.get<ShareService>() : null,
           ),
         );
       },
@@ -332,5 +350,59 @@ class ItemTrackerPlugin implements HomePlugin {
             );
           },
         ),
+        GoRoute(
+          path: ItemTrackerRoutes.pickScanned,
+          builder: (BuildContext context, GoRouterState state) {
+            final ItemTrackerDependencies deps = _dependencies;
+            return BlocProvider<ScanBloc>(
+              create: (_) => ScanBloc(
+                findItemByIdentifier: deps.findItemByIdentifier,
+                cameraScannerFactory: deps.cameraScannerFactory,
+                nfcScannerFactory: deps.nfcScannerFactory,
+                permissions: deps.permissions,
+                picking: true,
+              )..add(const ScanStarted()),
+              child: const ScanScreen(),
+            );
+          },
+        ),
+        for (final String path in <String>[
+          ItemTrackerRoutes.pickGeneratedPattern,
+          ItemTrackerRoutes.generateCodePattern,
+        ])
+          GoRoute(
+            path: path,
+            builder: (BuildContext context, GoRouterState state) => BlocProvider<GenerateCodeCubit>(
+              create: (_) => GenerateCodeCubit(
+                generate: _dependencies.generateItemCode,
+                bindIdentifier: _dependencies.bindIdentifier,
+                itemId: state.pathParameters['id'],
+              )..draw(),
+              child: GenerateCodeScreen(
+                itemName: ItemTrackerRoutes.nameFrom(state.uri.queryParameters),
+                shareService: _dependencies.shareService,
+              ),
+            ),
+          ),
+        GoRoute(
+          path: ItemTrackerRoutes.codePattern,
+          redirect: (_, GoRouterState state) =>
+              _codeFrom(state) == null ? ItemTrackerRoutes.detail(state.pathParameters['id']!) : null,
+          builder: (BuildContext context, GoRouterState state) {
+            final ItemCode code = _codeFrom(state)!;
+            return CodeScreen(
+              title: codeTypeName(code.type),
+              subtitle: ItemTrackerRoutes.nameFrom(state.uri.queryParameters),
+              codes: <ItemCode>[code],
+              shareService: _dependencies.shareService,
+            );
+          },
+        ),
       ];
+
+  /// El código de la ruta, o `null` si falta o no se puede dibujar.
+  static ItemCode? _codeFrom(GoRouterState state) => switch (ItemTrackerRoutes.identifierFrom(state.uri.queryParameters)) {
+        (:final String rawValue, :final IdentifierType type) => ItemCode.of(rawValue: rawValue, type: type),
+        null => null,
+      };
 }

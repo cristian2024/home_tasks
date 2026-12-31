@@ -36,7 +36,7 @@ class DemoData {
           isContainer: isContainer,
           quantity: quantity,
           unit: unit,
-          identifier: identifier,
+          identifiers: <IdentifierInput>[identifier],
         );
         created++;
       } on IdentifierAlreadyBoundException {
