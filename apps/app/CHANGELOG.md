@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.2+22 - 2026-12-31
+
+### Añadido
+
+- En iOS, el menú de compartir permite guardar una imagen en Fotos. La app solo pide permiso para añadir: no puede ver las fotos que ya hay.
+
 ## 1.11.1+21 - 2026-12-31
 
 ### Interno

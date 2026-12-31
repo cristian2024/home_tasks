@@ -64,7 +64,7 @@ flutter run -d <id>
 melos run build:apk       # APK de release en build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Configuración nativa: Android minSdk 24 y compileSdk 37. En iOS, `Info.plist` y `Runner.entitlements` (cámara, NFC), y el esquema `whatsapp` declarado en Android e iOS para detectar si está instalado.
+Configuración nativa: Android minSdk 24 y compileSdk 37. En iOS, `Info.plist` y `Runner.entitlements` (cámara, NFC), y el esquema `whatsapp` declarado en Android e iOS para detectar si está instalado. En iOS, `NSPhotoLibraryAddUsageDescription` hace que el menú de compartir ofrezca guardar una imagen en Fotos.
 
 Para la sincronización:
 - **Android:** permisos `INTERNET`, `ACCESS_NETWORK_STATE` y `CHANGE_WIFI_MULTICAST_STATE`, y `android:allowBackup="false"`. Una copia restaurada en otro teléfono traería una clave del hogar que su Keystore no descifra y la identidad de este dispositivo.
