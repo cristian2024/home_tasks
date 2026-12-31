@@ -93,7 +93,7 @@ void main() {
     AppEnvironment app = await start();
     final HouseholdItem created = await app.locator.get<ItemTrackerDependencies>().createItem(
           name: 'Caja A',
-          identifier: (rawValue: 'QR-123', type: IdentifierType.qr),
+          identifiers: <IdentifierInput>[(rawValue: 'QR-123', type: IdentifierType.qr)],
         );
     await app.plugins.setEnabled(ItemTrackerPlugin.pluginId, enabled: false);
     expect(app.locator.isRegistered<ItemTrackerDependencies>(), isFalse, reason: 'dispose() libera su scope');

@@ -71,7 +71,7 @@ void main() {
 
     blocTest<ScanBloc, ScanState>(
       'AC-03: un QR conocido produce ScanItemFound y detiene la cámara',
-      setUp: () async => useCases.createItem(name: 'Caja A', identifier: (rawValue: 'QR-123', type: IdentifierType.qr)),
+      setUp: () async => useCases.createItem(name: 'Caja A', identifiers: <IdentifierInput>[(rawValue: 'QR-123', type: IdentifierType.qr)]),
       build: build,
       act: (ScanBloc bloc) async {
         bloc.add(const ScanStarted());
@@ -277,7 +277,7 @@ void main() {
   group('entrada manual', () {
     blocTest<ScanBloc, ScanState>(
       'busca el código escrito (sin espacios sobrantes) y no lo anuncia',
-      setUp: () async => useCases.createItem(name: 'Caja', identifier: (rawValue: '049000000443', type: IdentifierType.barcode)),
+      setUp: () async => useCases.createItem(name: 'Caja', identifiers: <IdentifierInput>[(rawValue: '049000000443', type: IdentifierType.barcode)]),
       build: () => build(mode: ScanMode.manual),
       act: (ScanBloc bloc) =>
           bloc.add(const ScanManualSubmitted(rawValue: ' 049000000443 ', type: IdentifierType.barcode)),
@@ -309,7 +309,7 @@ void main() {
 
     setUp(() async {
       target = await useCases.createItem(name: 'Cama');
-      other = await useCases.createItem(name: 'Caja A', identifier: (rawValue: 'QR-123', type: IdentifierType.qr));
+      other = await useCases.createItem(name: 'Caja A', identifiers: <IdentifierInput>[(rawValue: 'QR-123', type: IdentifierType.qr)]);
     });
 
     blocTest<ScanBloc, ScanState>(

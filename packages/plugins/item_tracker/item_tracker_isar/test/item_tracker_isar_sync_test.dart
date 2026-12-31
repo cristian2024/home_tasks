@@ -67,7 +67,7 @@ void main() {
       final ServiceLocator services = await _open(synced: false);
       final HouseholdItemRepository repository = services.get<HouseholdItemRepository>();
 
-      await repository.createItem(item(), identifier: identifier(), events: <ItemEvent>[event('e1')]);
+      await repository.createItem(item(), identifiers: <PhysicalIdentifier>[identifier()], events: <ItemEvent>[event('e1')]);
 
       expect(await services.get<ChangeLog>().vector(), VersionVector.empty);
       expect(await (repository as ItemTrackerSyncStore).syncedEntities(ItemTrackerCollections.items), isEmpty);
@@ -77,7 +77,7 @@ void main() {
       final ServiceLocator services = await _open(synced: false);
       final HouseholdItemRepository repository = services.get<HouseholdItemRepository>();
       final ItemTrackerSyncStore store = repository as ItemTrackerSyncStore;
-      await repository.createItem(item(), identifier: identifier(), events: <ItemEvent>[event('e1')]);
+      await repository.createItem(item(), identifiers: <PhysicalIdentifier>[identifier()], events: <ItemEvent>[event('e1')]);
       await repository.createItem(item(id: 'item-2', name: 'Caja B'), events: const <ItemEvent>[]);
       await repository.deleteItems(<String>['item-2'], deletedAt: t0.add(const Duration(hours: 1)), events: const <ItemEvent>[]);
       _composeSync(services);

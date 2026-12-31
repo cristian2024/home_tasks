@@ -16,10 +16,7 @@ void main() {
     final DateTime t0 = DateTime.utc(2026, 10, 21);
     final PhysicalIdentifier identifier =
         PhysicalIdentifier(id: 'i1', rawValue: 'QR-1', type: IdentifierType.qr, itemId: 'item-1', boundAt: t0);
-    await repository.bindIdentifier(
-      identifier,
-      ItemEvent(id: 'e1', itemId: 'item-1', kind: ItemEventKind.identifierBound, title: '', description: '', timestamp: t0),
-    );
+    await repository.bindIdentifiers(<PhysicalIdentifier>[identifier], <ItemEvent>[ItemEvent(id: 'e1', itemId: 'item-1', kind: ItemEventKind.identifierBound, title: '', description: '', timestamp: t0)]);
 
     final DateTime deletedAt = t0.add(const Duration(hours: 1));
     await repository.unbindIdentifier(
@@ -51,7 +48,7 @@ void main() {
     );
     final PhysicalIdentifier identifier =
         PhysicalIdentifier(id: 'i1', rawValue: 'QR-1', type: IdentifierType.qr, itemId: 'item-1', boundAt: t0);
-    await repository.createItem(item, identifier: identifier, events: const <ItemEvent>[]);
+    await repository.createItem(item, identifiers: <PhysicalIdentifier>[identifier], events: const <ItemEvent>[]);
 
     final DateTime deletedAt = t0.add(const Duration(hours: 1));
     await repository.deleteItems(<String>['item-1'], deletedAt: deletedAt, events: const <ItemEvent>[]);

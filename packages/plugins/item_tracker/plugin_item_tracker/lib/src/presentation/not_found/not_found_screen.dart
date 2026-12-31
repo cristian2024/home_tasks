@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 
@@ -31,7 +32,7 @@ class NotFoundScreen extends StatelessWidget {
         icon: AppIcons.qrCode,
         title: notFoundStrings.title,
         message: notFoundStrings.message(type: type),
-        action: AppBadge(label: identifier.rawValue),
+        action: AppBadge(label: formatIdentifierValue(identifier.rawValue)),
       ),
       bottomNavigationBar: AppFooterActions(
         children: <Widget>[

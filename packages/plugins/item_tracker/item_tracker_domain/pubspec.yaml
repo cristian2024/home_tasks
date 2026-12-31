@@ -1,6 +1,6 @@
 name: item_tracker_domain
 description: Dominio de item_tracker en Dart puro - entidades, reglas de validación y jerarquía, y el contrato del repositorio.
-version: 0.5.0
+version: 0.6.0
 publish_to: none
 
 environment:

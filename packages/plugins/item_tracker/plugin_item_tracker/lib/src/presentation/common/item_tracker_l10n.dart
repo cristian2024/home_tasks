@@ -1,8 +1,10 @@
 import 'package:core_hardware/core_hardware.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 
 ItemTrackerTranslations get _t => itemTrackerStrings;
 
@@ -10,6 +12,12 @@ String identifierTypeLabel(IdentifierType type) => switch (type) {
       IdentifierType.qr => _t.itemTracker.identifierTypes.qr,
       IdentifierType.barcode => _t.itemTracker.identifierTypes.barcode,
       IdentifierType.nfc => _t.itemTracker.identifierTypes.nfc,
+    };
+
+IconData identifierTypeIcon(IdentifierType type) => switch (type) {
+      IdentifierType.nfc => AppIcons.nfc,
+      IdentifierType.barcode => AppIcons.barcode,
+      IdentifierType.qr => AppIcons.qrCode,
     };
 
 IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
@@ -47,14 +55,14 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
     ItemEventKind.identifierBound => (
         title: events.identifierBound(
           type: identifierTypeLabel(IdentifierType.values.asNameMap()[event.title] ?? IdentifierType.qr),
-          value: event.description,
+          value: formatIdentifierValue(event.description),
         ),
         subtitle: null,
       ),
     ItemEventKind.identifierUnbound => (
         title: events.identifierUnbound(
           type: identifierTypeLabel(IdentifierType.values.asNameMap()[event.title] ?? IdentifierType.qr),
-          value: event.description,
+          value: formatIdentifierValue(event.description),
         ),
         subtitle: null,
       ),

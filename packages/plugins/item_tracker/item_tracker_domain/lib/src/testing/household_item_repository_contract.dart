@@ -77,7 +77,7 @@ void householdItemRepositoryContract(
         );
         await repository.createItem(
           original,
-          identifier: ident('i1', 'QR-123', IdentifierType.qr),
+          identifiers: <PhysicalIdentifier>[ident('i1', 'QR-123', IdentifierType.qr)],
           events: <ItemEvent>[event('e1', kind: ItemEventKind.created)],
         );
 
@@ -96,14 +96,14 @@ void householdItemRepositoryContract(
       test('createItem es atómico: si el identificador choca no guarda nada', () async {
         await repository.createItem(
           item(),
-          identifier: ident('i1', 'QR-123', IdentifierType.qr),
+          identifiers: <PhysicalIdentifier>[ident('i1', 'QR-123', IdentifierType.qr)],
           events: const <ItemEvent>[],
         );
 
         await expectLater(
           repository.createItem(
             item(id: 'item-2'),
-            identifier: ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2'),
+            identifiers: <PhysicalIdentifier>[ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2')],
             events: <ItemEvent>[event('e1', itemId: 'item-2')],
           ),
           throwsA(
@@ -213,12 +213,12 @@ void householdItemRepositoryContract(
         setUp(() async {
           await repository.createItem(
             item(id: 'box', name: 'Caja'),
-            identifier: ident('i1', 'QR-BOX', IdentifierType.qr, itemId: 'box'),
+            identifiers: <PhysicalIdentifier>[ident('i1', 'QR-BOX', IdentifierType.qr, itemId: 'box')],
             events: const <ItemEvent>[],
           );
           await repository.createItem(
             item(name: 'Destornillador', parentId: 'box'),
-            identifier: ident('i2', 'NFC-1', IdentifierType.nfc),
+            identifiers: <PhysicalIdentifier>[ident('i2', 'NFC-1', IdentifierType.nfc)],
             events: const <ItemEvent>[],
           );
           await repository.createItem(item(id: 'other', name: 'Mesa'), events: const <ItemEvent>[]);
@@ -243,7 +243,7 @@ void householdItemRepositoryContract(
           expect(await repository.watchIdentifiers('box').first, isEmpty);
           expect(await repository.getIdentifier('i2'), isNotNull);
 
-          await repository.bindIdentifier(ident('i3', 'QR-BOX', IdentifierType.qr, itemId: 'other'), event('e1'));
+          await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i3', 'QR-BOX', IdentifierType.qr, itemId: 'other')], <ItemEvent>[event('e1')]);
           expect((await repository.findIdentifier('QR-BOX', IdentifierType.qr))?.itemId, 'other');
         });
 
@@ -274,10 +274,10 @@ void householdItemRepositoryContract(
       test('dos identificadores de distinto tipo llevan al mismo objeto', () async {
         await repository.createItem(
           item(name: 'Cama'),
-          identifier: ident('i1', 'QR-BED', IdentifierType.qr),
+          identifiers: <PhysicalIdentifier>[ident('i1', 'QR-BED', IdentifierType.qr)],
           events: const <ItemEvent>[],
         );
-        await repository.bindIdentifier(ident('i2', 'NFC-BED', IdentifierType.nfc), event('e1'));
+        await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i2', 'NFC-BED', IdentifierType.nfc)], <ItemEvent>[event('e1')]);
 
         expect((await repository.findIdentifier('QR-BED', IdentifierType.qr))?.itemId, 'item-1');
         expect((await repository.findIdentifier('NFC-BED', IdentifierType.nfc))?.itemId, 'item-1');
@@ -290,18 +290,15 @@ void householdItemRepositoryContract(
       test('watchIdentifiers devuelve los del objeto, del más antiguo al más reciente', () async {
         await repository.createItem(item(), events: const <ItemEvent>[]);
         await repository.createItem(item(id: 'item-2'), events: const <ItemEvent>[]);
-        await repository.bindIdentifier(
-          PhysicalIdentifier(
+        await repository.bindIdentifiers(<PhysicalIdentifier>[PhysicalIdentifier(
             id: 'late',
             rawValue: 'NFC-1',
             type: IdentifierType.nfc,
             itemId: 'item-1',
             boundAt: t0.add(const Duration(hours: 1)),
-          ),
-          event('e1'),
-        );
-        await repository.bindIdentifier(ident('early', 'QR-1', IdentifierType.qr), event('e2'));
-        await repository.bindIdentifier(ident('other', 'QR-2', IdentifierType.qr, itemId: 'item-2'), event('e3'));
+          )], <ItemEvent>[event('e1')]);
+        await repository.bindIdentifiers(<PhysicalIdentifier>[ident('early', 'QR-1', IdentifierType.qr)], <ItemEvent>[event('e2')]);
+        await repository.bindIdentifiers(<PhysicalIdentifier>[ident('other', 'QR-2', IdentifierType.qr, itemId: 'item-2')], <ItemEvent>[event('e3')]);
 
         expect(
           (await repository.watchIdentifiers('item-1').first).map((PhysicalIdentifier i) => i.id),
@@ -312,27 +309,78 @@ void householdItemRepositoryContract(
       test('el mismo valor con distinto tipo son identificadores distintos', () async {
         await repository.createItem(
           item(),
-          identifier: ident('i1', '12345', IdentifierType.qr),
+          identifiers: <PhysicalIdentifier>[ident('i1', '12345', IdentifierType.qr)],
           events: const <ItemEvent>[],
         );
-        await repository.bindIdentifier(ident('i2', '12345', IdentifierType.barcode), event('e1'));
+        await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i2', '12345', IdentifierType.barcode)], <ItemEvent>[event('e1')]);
 
         expect(await repository.watchIdentifiers('item-1').first, hasLength(2));
+      });
+
+      test('varios identificadores se asocian todos o ninguno', () async {
+        await repository.createItem(
+          item(),
+          identifiers: <PhysicalIdentifier>[
+            ident('i1', '2034819273650', IdentifierType.qr),
+            ident('i2', '2034819273650', IdentifierType.barcode),
+          ],
+          events: const <ItemEvent>[],
+        );
+        await repository.createItem(item(id: 'item-2', name: 'Caja B'), events: const <ItemEvent>[]);
+        expect((await repository.findIdentifier('2034819273650', IdentifierType.barcode))?.itemId, 'item-1');
+
+        await repository.bindIdentifiers(
+          <PhysicalIdentifier>[
+            ident('i3', '2000000000008', IdentifierType.qr, itemId: 'item-2'),
+            ident('i4', '2000000000008', IdentifierType.barcode, itemId: 'item-2'),
+          ],
+          <ItemEvent>[event('e1', itemId: 'item-2'), event('e2', itemId: 'item-2')],
+        );
+        expect(await repository.watchIdentifiers('item-2').first, hasLength(2));
+
+        // El segundo está ocupado: tampoco queda el primero ni su evento.
+        await expectLater(
+          repository.bindIdentifiers(
+            <PhysicalIdentifier>[
+              ident('i5', 'LIBRE', IdentifierType.qr, itemId: 'item-2'),
+              ident('i6', '2034819273650', IdentifierType.barcode, itemId: 'item-2'),
+            ],
+            <ItemEvent>[event('e3', itemId: 'item-2')],
+          ),
+          throwsA(
+            isA<IdentifierAlreadyBoundException>()
+                .having((IdentifierAlreadyBoundException e) => e.boundItemId, 'boundItemId', 'item-1')
+                .having((IdentifierAlreadyBoundException e) => e.type, 'type', IdentifierType.barcode),
+          ),
+        );
+        expect(await repository.findIdentifier('LIBRE', IdentifierType.qr), isNull);
+        expect(await repository.watchEvents('item-2').first, hasLength(2));
+
+        await expectLater(
+          repository.createItem(
+            item(id: 'item-3'),
+            identifiers: <PhysicalIdentifier>[
+              ident('i7', 'LIBRE', IdentifierType.qr, itemId: 'item-3'),
+              ident('i8', '2034819273650', IdentifierType.qr, itemId: 'item-3'),
+            ],
+            events: const <ItemEvent>[],
+          ),
+          throwsA(isA<IdentifierAlreadyBoundException>()),
+        );
+        expect(await repository.getById('item-3'), isNull);
+        expect(await repository.findIdentifier('LIBRE', IdentifierType.qr), isNull);
       });
 
       test('bindIdentifier rechaza un identificador ya asociado y no registra el evento', () async {
         await repository.createItem(
           item(),
-          identifier: ident('i1', 'QR-123', IdentifierType.qr),
+          identifiers: <PhysicalIdentifier>[ident('i1', 'QR-123', IdentifierType.qr)],
           events: const <ItemEvent>[],
         );
         await repository.createItem(item(id: 'item-2', name: 'Caja B'), events: const <ItemEvent>[]);
 
         await expectLater(
-          repository.bindIdentifier(
-            ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2'),
-            event('e1', itemId: 'item-2'),
-          ),
+          repository.bindIdentifiers(<PhysicalIdentifier>[ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2')], <ItemEvent>[event('e1', itemId: 'item-2')]),
           throwsA(
             isA<IdentifierAlreadyBoundException>()
                 .having((IdentifierAlreadyBoundException e) => e.rawValue, 'rawValue', 'QR-123')
@@ -348,7 +396,7 @@ void householdItemRepositoryContract(
         setUp(() async {
           await repository.createItem(
             item(),
-            identifier: ident('i1', 'QR-123', IdentifierType.qr),
+            identifiers: <PhysicalIdentifier>[ident('i1', 'QR-123', IdentifierType.qr)],
             events: const <ItemEvent>[],
           );
           await repository.createItem(item(id: 'item-2', name: 'Caja B'), events: const <ItemEvent>[]);
@@ -369,15 +417,12 @@ void householdItemRepositoryContract(
 
         test('el mismo valor y tipo se puede asociar de nuevo, y quitar otra vez', () async {
           await repository.unbindIdentifier('i1', deletedAt: t0, event: event('e1'));
-          await repository.bindIdentifier(
-            ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2'),
-            event('e2', itemId: 'item-2'),
-          );
+          await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i2', 'QR-123', IdentifierType.qr, itemId: 'item-2')], <ItemEvent>[event('e2', itemId: 'item-2')]);
 
           expect((await repository.findIdentifier('QR-123', IdentifierType.qr))?.itemId, 'item-2');
 
           await repository.unbindIdentifier('i2', deletedAt: t0, event: event('e3', itemId: 'item-2'));
-          await repository.bindIdentifier(ident('i3', 'QR-123', IdentifierType.qr), event('e4'));
+          await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i3', 'QR-123', IdentifierType.qr)], <ItemEvent>[event('e4')]);
           expect((await repository.findIdentifier('QR-123', IdentifierType.qr))?.id, 'i3');
         });
 
@@ -464,7 +509,7 @@ void householdItemRepositoryContract(
         addTearDown(() => queue.cancel(immediate: true));
 
         expect(await queue.next, 0);
-        await repository.bindIdentifier(ident('i1', 'QR-1', IdentifierType.qr), event('e1'));
+        await repository.bindIdentifiers(<PhysicalIdentifier>[ident('i1', 'QR-1', IdentifierType.qr)], <ItemEvent>[event('e1')]);
         await expectLater(queue, emitsThrough(1));
         await repository.unbindIdentifier('i1', deletedAt: t0, event: event('e2'));
         await expectLater(queue, emitsThrough(0));

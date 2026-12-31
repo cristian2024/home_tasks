@@ -10,6 +10,7 @@ export 'src/domain/use_cases/change_quantity.dart';
 export 'src/domain/use_cases/create_item.dart';
 export 'src/domain/use_cases/delete_item.dart';
 export 'src/domain/use_cases/find_item_by_identifier.dart';
+export 'src/domain/use_cases/generate_item_code.dart';
 export 'src/domain/use_cases/item_queries.dart';
 export 'src/domain/use_cases/move_item.dart';
 export 'src/domain/use_cases/unbind_identifier.dart';

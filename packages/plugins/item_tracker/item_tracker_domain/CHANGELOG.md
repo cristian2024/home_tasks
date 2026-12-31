@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-31
+
+### Cambiado
+
+- **Incompatible:** `HouseholdItemRepository.createItem` recibe `identifiers` (una lista, vacía por defecto) en lugar de `identifier`.
+- **Incompatible:** `bindIdentifiers` sustituye a `bindIdentifier`: asocia varios identificadores a la vez, todos o ninguno.
+- Los tests de contrato del repositorio comprueban que, si uno ya está asociado, no se asocia ninguno.
+
 ## 0.5.0 - 2026-12-31
 
 ### Añadido

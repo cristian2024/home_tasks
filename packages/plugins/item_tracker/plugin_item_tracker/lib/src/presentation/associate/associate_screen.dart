@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 import '../common/item_tracker_l10n.dart';
 import '../list/item_list_screen.dart';
 import 'associate_cubit.dart';
@@ -38,7 +39,7 @@ class AssociateScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.s0),
                 child: AppNote(
                   icon: AppIcons.link,
-                  text: associateStrings.identifier(type: identifierTypeLabel(identifier.type), value: identifier.rawValue),
+                  text: associateStrings.identifier(type: identifierTypeLabel(identifier.type), value: formatIdentifierValue(identifier.rawValue)),
                 ),
               ),
               if (error != null)

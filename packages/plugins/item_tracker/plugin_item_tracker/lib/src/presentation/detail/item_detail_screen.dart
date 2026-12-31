@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,8 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../domain/use_cases/delete_item.dart';
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
+import '../common/add_identifier.dart';
 import '../common/item_tracker_l10n.dart';
 import '../common/property_l10n.dart';
 import '../common/out_of_stock_badge.dart';
@@ -421,7 +425,7 @@ class _IdentifiersSection extends StatelessWidget {
             label: detailStrings.addIdentifier,
             icon: AppIcons.link,
             variant: AppButtonVariant.text,
-            onPressed: () => context.push<String>(ItemTrackerRoutes.addIdentifier(item.id)),
+            onPressed: () => unawaited(addIdentifier(context, itemId: item.id, itemName: item.name)),
           ),
         ),
         if (identifiers.isEmpty)
@@ -430,7 +434,11 @@ class _IdentifiersSection extends StatelessWidget {
           _DetailGroup(
             children: <Widget>[
               for (final PhysicalIdentifier identifier in identifiers)
-                _IdentifierTile(identifier: identifier, onRemove: () => _remove(context, identifier)),
+                _IdentifierTile(
+                  identifier: identifier,
+                  itemName: item.name,
+                  onRemove: () => _remove(context, identifier),
+                ),
             ],
           ),
       ],
@@ -439,28 +447,41 @@ class _IdentifiersSection extends StatelessWidget {
 }
 
 class _IdentifierTile extends StatelessWidget {
-  const _IdentifierTile({required this.identifier, required this.onRemove});
+  const _IdentifierTile({required this.identifier, required this.itemName, required this.onRemove});
 
   final PhysicalIdentifier identifier;
+  final String itemName;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    final String type = identifierTypeLabel(identifier.type);
-    final String value = identifier.rawValue;
+    final IdentifierType kind = identifier.type;
+    final String rawValue = identifier.rawValue;
+    final String type = identifierTypeLabel(kind);
+    final String value = formatIdentifierValue(rawValue);
     return AppSettingsTile(
-      icon: switch (identifier.type) {
-        IdentifierType.nfc => AppIcons.nfc,
-        IdentifierType.barcode => AppIcons.barcode,
-        IdentifierType.qr => AppIcons.qrCode,
-      },
+      icon: identifierTypeIcon(kind),
       title: type,
       subtitle: value,
-      trailing: AppIconButton(
-        icon: AppIcons.unlink,
-        tooltip: itemTrackerStrings.itemTracker.detail.removeIdentifier(type: type, value: value),
-        variant: AppIconButtonVariant.subtle,
-        onPressed: onRemove,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (ItemCode.of(rawValue: rawValue, type: kind) != null)
+            AppIconButton(
+              icon: AppIcons.maximize2,
+              tooltip: itemTrackerStrings.itemTracker.code.showLarge(type: type, value: value),
+              variant: AppIconButtonVariant.subtle,
+              onPressed: () => context.push<void>(
+                ItemTrackerRoutes.code(identifier.itemId, (rawValue: rawValue, type: kind), name: itemName),
+              ),
+            ),
+          AppIconButton(
+            icon: AppIcons.unlink,
+            tooltip: itemTrackerStrings.itemTracker.detail.removeIdentifier(type: type, value: value),
+            variant: AppIconButtonVariant.subtle,
+            onPressed: onRemove,
+          ),
+        ],
       ),
     );
   }

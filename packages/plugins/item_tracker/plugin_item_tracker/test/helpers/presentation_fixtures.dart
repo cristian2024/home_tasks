@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:core_di/core_di.dart';
 import 'package:core_events/core_events.dart';
 import 'package:core_hardware/core_hardware.dart';
 import 'package:core_hardware/testing.dart';
+import 'package:core_share/core_share.dart';
+import 'package:core_share/testing.dart';
 import 'package:core_ui/core_ui.dart';
 import 'package:core_utils/core_utils.dart';
 import 'package:design_system/design_system.dart';
@@ -71,12 +75,15 @@ class _Ids implements IdGenerator {
 /// Monta el plugin inicializado dentro de una app mínima con su dashboard en
 /// `/` y sus rutas. El plugin se inicializa la primera vez que hace falta.
 class PluginHarness {
-  PluginHarness({FakeHardware? hardware, int? maxContainmentDepth}) : hardware = hardware ?? FakeHardware() {
+  PluginHarness({FakeHardware? hardware, int? maxContainmentDepth, bool canShare = true}) : hardware = hardware ?? FakeHardware() {
     // Como el adaptador de almacenamiento que elige la app.
     locator
       ..registerSingleton<HouseholdItemRepository>(repository)
       ..registerSingleton<IdGenerator>(_Ids())
       ..registerSingleton<Clock>(FixedClock(DateTime.utc(2026, 10, 21, 14, 30)));
+    if (canShare) {
+      locator.registerSingleton<ShareService>(share);
+    }
     plugin = ItemTrackerPlugin(
       locator: locator,
       cameraScannerFactory: this.hardware.createCamera,
@@ -84,12 +91,14 @@ class PluginHarness {
       permissions: this.hardware.permissions,
       localization: localization,
       maxContainmentDepth: maxContainmentDepth,
+      random: Random(7),
     );
   }
 
   final FakeHardware hardware;
   final InMemoryHouseholdItemRepository repository = InMemoryHouseholdItemRepository();
   final ServiceLocator locator = ServiceLocator();
+  final FakeShareService share = FakeShareService();
   final LocalizationCoordinator localization = LocalizationCoordinator();
   late final ItemTrackerPlugin plugin;
   late GoRouter router;
@@ -136,7 +145,7 @@ class PluginHarness {
     final ItemTrackerDependencies deps = locator.get<ItemTrackerDependencies>();
     final HouseholdItem item = await deps.createItem(
       name: name,
-      identifier: qr == null ? null : (rawValue: qr, type: IdentifierType.qr),
+      identifiers: <IdentifierInput>[if (qr != null) (rawValue: qr, type: IdentifierType.qr)],
       parentId: parentId,
       isContainer: isContainer,
       quantity: quantity,

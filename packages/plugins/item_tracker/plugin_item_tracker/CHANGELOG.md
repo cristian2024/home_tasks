@@ -1,5 +1,29 @@
 # Changelog
 
+## 5.0.0 - 2026-12-31
+
+### Añadido
+
+- **Generar un código** para un objeto que no tiene: un número al azar de 13 cifras (EAN-13 que empieza por 2) como QR, como código de barras o como los dos a la vez. Desde «Añadir identificador» y al crear el objeto.
+- **Ver un código en grande** desde el detalle: cualquier QR y los códigos de barras EAN-13 y UPC-A.
+- **Compartir la imagen** de un código (PNG), si la app registra un `ShareService`.
+- Al crear un objeto se le pueden añadir varios identificadores, escaneados o generados. Se asocian al guardar.
+- `GenerateItemCode` y `BindIdentifier.all`, que asocia varios identificadores o ninguno.
+- `ItemTrackerPlugin(random:)`, para fijar los números en los tests.
+- Textos nuevos en `item_tracker.identifier` e `item_tracker.code`. Quien inyecta los textos debe añadirlos.
+
+### Cambiado
+
+- **Incompatible:** `CreateItem` recibe `identifiers` (una lista) en lugar de `identifier`.
+- **Incompatible:** `ItemTrackerDependencies` pide `generateItemCode` y `shareService`.
+- «Añadir identificador» pregunta si se escanea o se genera.
+- Los números EAN-13 se muestran agrupados («2 034819 273650»), y al escribirlos valen con espacios o sin ellos.
+- item_tracker_domain 0.6.0.
+
+### Eliminado
+
+- **Incompatible:** texto `item_tracker.form.initial_identifier`.
+
 ## 4.0.0 - 2026-12-31
 
 ### Añadido

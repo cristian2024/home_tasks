@@ -128,7 +128,7 @@ class ItemTrackerSyncParticipant implements SyncParticipant {
       itemId: chosen['itemId']!,
       boundAt: now,
     );
-    await _repository.bindIdentifier(rebound, _event(rebound, ItemEventKind.identifierBound, now));
+    await _repository.bindIdentifiers(<PhysicalIdentifier>[rebound], <ItemEvent>[_event(rebound, ItemEventKind.identifierBound, now)]);
   }
 
   ItemEvent _event(PhysicalIdentifier identifier, ItemEventKind kind, DateTime now) => ItemEvent(

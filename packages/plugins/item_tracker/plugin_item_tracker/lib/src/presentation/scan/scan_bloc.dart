@@ -43,6 +43,11 @@ final class ScanItemNotFound extends ScanOutcome {
   const ScanItemNotFound({required super.rawValue, required super.type, required super.fromScanner});
 }
 
+/// Modo elegir: el identificador está libre.
+final class ScanIdentifierPicked extends ScanOutcome {
+  const ScanIdentifierPicked({required super.rawValue, required super.type, required super.fromScanner});
+}
+
 /// Modo asociar: el identificador quedó ligado al objeto [itemId].
 final class ScanIdentifierBound extends ScanOutcome {
   const ScanIdentifierBound({required this.itemId, required super.rawValue, required super.type, required super.fromScanner});
@@ -53,8 +58,8 @@ final class ScanIdentifierBound extends ScanOutcome {
   List<Object?> get props => <Object?>[...super.props, itemId];
 }
 
-/// Modo asociar: el identificador ya estaba ligado a [boundItemId] (que puede
-/// ser el mismo objeto) y no se asoció.
+/// Modos asociar y elegir: el identificador ya estaba ligado a [boundItemId]
+/// (al asociar puede ser el mismo objeto).
 final class ScanBindRejected extends ScanOutcome {
   const ScanBindRejected({
     required this.boundItemId,
@@ -181,7 +186,8 @@ final class _ScanErrorReceived extends ScanEvent {
 /// Pantalla de escaneo (BLoC por ser un flujo continuo de lecturas, §11.1).
 ///
 /// Con [bindToItemId] funciona en modo asociar: cada lectura se asocia a ese
-/// objeto en lugar de buscar a qué objeto pertenece.
+/// objeto en lugar de buscar a qué objeto pertenece. Con [picking] solo se
+/// comprueba que esté libre: lo asocia después quien abrió la pantalla.
 ///
 /// Solo existe el escáner del modo activo: al cambiar de modo el anterior se
 /// libera (cámara apagada en modo NFC o Código, spec §16).
@@ -193,6 +199,7 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     required HardwarePermissions permissions,
     ScanMode initialMode = ScanMode.camera,
     this.bindToItemId,
+    this.picking = false,
     BindIdentifier? bindIdentifier,
     DateTime Function()? now,
   })  : assert(bindToItemId == null || bindIdentifier != null, 'El modo asociar necesita BindIdentifier'),
@@ -222,6 +229,12 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
 
   /// Objeto al que se asocian las lecturas; `null` fuera del modo asociar.
   final String? bindToItemId;
+
+  /// Modo elegir.
+  final bool picking;
+
+  /// Si la lectura es para añadírsela a un objeto, no para buscarlo.
+  bool get isAdding => picking || bindToItemId != null;
 
   final FindItemByIdentifier _find;
   final BindIdentifier? _bind;
@@ -349,6 +362,18 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     final String? itemId = bindToItemId;
     if (itemId == null) {
       final HouseholdItem? item = await _find(rawValue: rawValue, type: type);
+      if (picking) {
+        return item == null
+            ? ScanIdentifierPicked(rawValue: rawValue, type: type, fromScanner: fromScanner)
+            : ScanBindRejected(
+                boundItemId: item.id,
+                boundItemName: item.name,
+                sameItem: false,
+                rawValue: rawValue,
+                type: type,
+                fromScanner: fromScanner,
+              );
+      }
       return item == null
           ? ScanItemNotFound(rawValue: rawValue, type: type, fromScanner: fromScanner)
           : ScanItemFound(itemId: item.id, rawValue: rawValue, type: type, fromScanner: fromScanner);

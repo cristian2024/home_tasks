@@ -1,6 +1,6 @@
 name: item_tracker_isar
 description: Adaptador Isar de item_tracker - registra HouseholdItemRepository sobre storage_isar.
-version: 0.1.6
+version: 0.1.7
 publish_to: none
 
 environment:
@@ -25,7 +25,7 @@ dependencies:
     version: ^0.1.2
   flutter:
     sdk: flutter
-  item_tracker_domain: ^0.5.0
+  item_tracker_domain: ^0.6.0
   storage_isar:
     git:
       url: https://github.com/cristian2024/flutter_shared.git

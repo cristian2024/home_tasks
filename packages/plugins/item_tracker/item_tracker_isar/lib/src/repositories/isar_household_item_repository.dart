@@ -35,20 +35,20 @@ class IsarHouseholdItemRepository implements HouseholdItemRepository, ItemTracke
   @override
   Future<void> createItem(
     HouseholdItem item, {
-    PhysicalIdentifier? identifier,
+    List<PhysicalIdentifier> identifiers = const <PhysicalIdentifier>[],
     required List<ItemEvent> events,
   }) =>
-      _guardIdentifier(
-        identifier,
-        () => _source.saveItemWithIdentifier(
+      _guardIdentifiers(
+        identifiers,
+        () => _source.saveItemWithIdentifiers(
           ItemDataMapper.toIsarItem(item),
-          identifier: identifier == null ? null : ItemDataMapper.toIsarIdentifier(identifier),
+          identifiers: identifiers.map(ItemDataMapper.toIsarIdentifier).toList(),
           events: <IsarItemEvent>[for (final ItemEvent event in events) ItemDataMapper.toIsarEvent(event)],
         ),
       );
 
   @override
-  Future<void> updateItem(HouseholdItem item, ItemEvent event) => _source.saveItemWithIdentifier(
+  Future<void> updateItem(HouseholdItem item, ItemEvent event) => _source.saveItemWithIdentifiers(
         ItemDataMapper.toIsarItem(item),
         events: <IsarItemEvent>[ItemDataMapper.toIsarEvent(event)],
       );
@@ -121,11 +121,11 @@ class IsarHouseholdItemRepository implements HouseholdItemRepository, ItemTracke
       .map((List<IsarPhysicalIdentifier> models) => models.map(ItemDataMapper.fromIsarIdentifier).toList());
 
   @override
-  Future<void> bindIdentifier(PhysicalIdentifier identifier, ItemEvent event) => _guardIdentifier(
-        identifier,
-        () => _source.saveIdentifierWithEvent(
-          ItemDataMapper.toIsarIdentifier(identifier),
-          ItemDataMapper.toIsarEvent(event),
+  Future<void> bindIdentifiers(List<PhysicalIdentifier> identifiers, List<ItemEvent> events) => _guardIdentifiers(
+        identifiers,
+        () => _source.saveIdentifiers(
+          identifiers.map(ItemDataMapper.toIsarIdentifier).toList(),
+          events: events.map(ItemDataMapper.toIsarEvent).toList(),
         ),
       );
 
@@ -144,19 +144,24 @@ class IsarHouseholdItemRepository implements HouseholdItemRepository, ItemTracke
 
   /// Traduce la violación del índice único (otra escritura asoció el mismo
   /// identificador entre la comprobación y la transacción) al error de dominio.
-  Future<void> _guardIdentifier(PhysicalIdentifier? identifier, Future<void> Function() write) async {
+  Future<void> _guardIdentifiers(List<PhysicalIdentifier> identifiers, Future<void> Function() write) async {
     try {
       await write();
     } on IsarError catch (error) {
-      if (identifier == null || !_isUniqueViolation(error)) {
+      if (!_isUniqueViolation(error)) {
         rethrow;
       }
-      final IsarPhysicalIdentifier? existing = await _source.findIdentifier(identifier.rawValue, identifier.type);
-      throw IdentifierAlreadyBoundException(
-        rawValue: identifier.rawValue,
-        type: identifier.type,
-        boundItemId: existing?.itemId ?? identifier.itemId,
-      );
+      for (final PhysicalIdentifier identifier in identifiers) {
+        final IsarPhysicalIdentifier? existing = await _source.findIdentifier(identifier.rawValue, identifier.type);
+        if (existing != null) {
+          throw IdentifierAlreadyBoundException(
+            rawValue: identifier.rawValue,
+            type: identifier.type,
+            boundItemId: existing.itemId,
+          );
+        }
+      }
+      rethrow;
     }
   }
 

@@ -167,7 +167,7 @@ void main() {
 
     test('combina objeto, identificadores e historial y reacciona a cambios', () async {
       final HouseholdItem item =
-          await useCases.createItem(name: 'Cama', identifier: (rawValue: 'QR-BED', type: IdentifierType.qr));
+          await useCases.createItem(name: 'Cama', identifiers: <IdentifierInput>[(rawValue: 'QR-BED', type: IdentifierType.qr)]);
       final ItemDetailCubit cubit = build(item.id);
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
@@ -186,7 +186,7 @@ void main() {
 
     test('quita un identificador y el detalle se actualiza; un segundo intento devuelve el error', () async {
       final HouseholdItem item =
-          await useCases.createItem(name: 'Cama', identifier: (rawValue: 'QR-BED', type: IdentifierType.qr));
+          await useCases.createItem(name: 'Cama', identifiers: <IdentifierInput>[(rawValue: 'QR-BED', type: IdentifierType.qr)]);
       final ItemDetailCubit cubit = build(item.id);
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
@@ -375,7 +375,7 @@ void main() {
     });
 
     test('un identificador ya asociado es un error general', () async {
-      await useCases.createItem(name: 'Otro', identifier: (rawValue: 'QR', type: IdentifierType.qr));
+      await useCases.createItem(name: 'Otro', identifiers: <IdentifierInput>[(rawValue: 'QR', type: IdentifierType.qr)]);
       final ItemFormCubit cubit = create(identifier: (rawValue: 'QR', type: IdentifierType.qr));
       addTearDown(cubit.close);
 
@@ -659,7 +659,7 @@ void main() {
 
     test('AC-05: asocia el identificador al objeto elegido', () async {
       final HouseholdItem bed =
-          await useCases.createItem(name: 'Cama', identifier: (rawValue: 'QR-BED', type: IdentifierType.qr));
+          await useCases.createItem(name: 'Cama', identifiers: <IdentifierInput>[(rawValue: 'QR-BED', type: IdentifierType.qr)]);
       await useCases.createItem(name: 'Mesa');
       final AssociateCubit cubit = build();
       addTearDown(cubit.close);
@@ -679,7 +679,7 @@ void main() {
 
     test('rechaza un identificador ya asociado', () async {
       final HouseholdItem other =
-          await useCases.createItem(name: 'Otro', identifier: (rawValue: 'NFC-BED', type: IdentifierType.nfc));
+          await useCases.createItem(name: 'Otro', identifiers: <IdentifierInput>[(rawValue: 'NFC-BED', type: IdentifierType.nfc)]);
       final HouseholdItem bed = await useCases.createItem(name: 'Cama');
       final AssociateCubit cubit = build();
       addTearDown(cubit.close);

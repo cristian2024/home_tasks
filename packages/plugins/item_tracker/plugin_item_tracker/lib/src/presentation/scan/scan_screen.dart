@@ -6,7 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
+import '../../domain/use_cases/create_item.dart';
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 import 'scan_bloc.dart';
@@ -17,7 +19,7 @@ class ScanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$scan$es scanStrings = itemTrackerStrings.itemTracker.scan;
-    final bool binding = context.read<ScanBloc>().bindToItemId != null;
+    final bool binding = context.read<ScanBloc>().isAdding;
     return Scaffold(
       appBar: AppTopBar(title: Text(binding ? scanStrings.bindTitle : scanStrings.title)),
       body: BlocConsumer<ScanBloc, ScanState>(
@@ -97,6 +99,11 @@ class ScanScreen extends StatelessWidget {
         // Al cerrar la pantalla se cierra el bloc: no se le envía nada más.
         _showMessage(context, itemTrackerStrings.itemTracker.scan.bound);
         context.pop(outcome.itemId);
+        return;
+      case ScanIdentifierPicked():
+        // El aviso de un código rechazado antes taparía el pie del formulario.
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        context.pop<List<IdentifierInput>>(<IdentifierInput>[identifier]);
         return;
       case ScanBindRejected():
         // Se sigue escaneando: no se abre el otro objeto para no dejar la
@@ -356,11 +363,11 @@ class _ManualViewState extends State<_ManualView> {
 
   /// Se recorta como al enviar, y se valida con la regla de los
   /// identificadores (vacío, largo, caracteres de control).
-  String? _validate(String? value) => validateWith((value ?? '').trim(), ItemValidator.identifierValue);
+  String? _validate(String? value) => validateWith(parseIdentifierValue(value ?? ''), ItemValidator.identifierValue);
 
   void _submit() {
     if (_field.currentState?.validate() ?? false) {
-      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: _controller.text.trim(), type: _type));
+      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: parseIdentifierValue(_controller.text), type: _type));
     }
   }
 
@@ -368,7 +375,7 @@ class _ManualViewState extends State<_ManualView> {
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$scan$es scanStrings = itemTrackerStrings.itemTracker.scan;
     final bool lookingUp = context.select<ScanBloc, bool>((ScanBloc bloc) => bloc.state.lookingUp);
-    final bool binding = context.read<ScanBloc>().bindToItemId != null;
+    final bool binding = context.read<ScanBloc>().isAdding;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s0, AppSpacing.md, AppSpacing.md),
       child: Column(

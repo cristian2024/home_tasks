@@ -5,12 +5,12 @@ import '../entities/physical_identifier.dart';
 /// Repositorio del agregado [HouseholdItem] (con sus identificadores y su
 /// historial). Las operaciones que escriben varias entidades son atómicas.
 abstract interface class HouseholdItemRepository {
-  /// Guarda un objeto nuevo, su identificador inicial (si lo hay) y sus
-  /// eventos en una sola transacción. Lanza `IdentifierAlreadyBoundException`
-  /// si el identificador ya existe.
+  /// Guarda un objeto nuevo, sus identificadores iniciales y sus eventos en
+  /// una sola transacción. Lanza `IdentifierAlreadyBoundException` si algún
+  /// identificador ya existe, y entonces no guarda nada.
   Future<void> createItem(
     HouseholdItem item, {
-    PhysicalIdentifier? identifier,
+    List<PhysicalIdentifier> identifiers = const <PhysicalIdentifier>[],
     required List<ItemEvent> events,
   });
 
@@ -64,9 +64,10 @@ abstract interface class HouseholdItemRepository {
   /// Identificadores activos del objeto, del más antiguo al más reciente.
   Stream<List<PhysicalIdentifier>> watchIdentifiers(String itemId);
 
-  /// Asocia [identifier] y registra [event] en una sola transacción. Lanza
-  /// `IdentifierAlreadyBoundException` si el identificador ya existe.
-  Future<void> bindIdentifier(PhysicalIdentifier identifier, ItemEvent event);
+  /// Asocia [identifiers] y registra [events] en una sola transacción. Lanza
+  /// `IdentifierAlreadyBoundException` si alguno ya existe, y entonces no
+  /// asocia ninguno.
+  Future<void> bindIdentifiers(List<PhysicalIdentifier> identifiers, List<ItemEvent> events);
 
   /// Quita el identificador con borrado lógico (spec §10.3) y registra
   /// [event] en una sola transacción. Después el mismo valor y tipo se puede
