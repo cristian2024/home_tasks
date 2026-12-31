@@ -96,6 +96,17 @@ void main() {
     expect(find.text('peso_kg'), findsNothing);
   });
 
+  testWidgets('al añadir una, el foco no vuelve al campo en que se escribía', (WidgetTester tester) async {
+    await openForm(tester, ItemTrackerRoutes.create);
+    await tester.enterText(find.widgetWithText(AppTextField, 'Cantidad (opcional)'), '2');
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+
+    await addProperty(tester, 'Medidas');
+
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    expect(Focus.of(tester.element(find.text('Añadir dato'))).hasPrimaryFocus, isTrue);
+  });
+
   testWidgets('al quitar una, el foco pasa a la siguiente y luego a «Añadir dato»', (WidgetTester tester) async {
     final HouseholdItem item = await createItem(const <ItemProperty>[
       SizeProperty(ItemSize.medium),
