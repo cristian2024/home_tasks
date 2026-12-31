@@ -107,12 +107,19 @@ class InMemoryHouseholdItemRepository implements HouseholdItemRepository, ItemTr
   Future<List<HouseholdItem>> getAll() async => _items.values.toList();
 
   @override
-  Future<void> moveItem(HouseholdItem item, List<ItemEvent> events) async {
-    _items[item.id] = item;
+  Future<void> moveItem(
+    HouseholdItem item,
+    List<ItemEvent> events, {
+    List<HouseholdItem> others = const <HouseholdItem>[],
+  }) async {
+    final List<HouseholdItem> items = <HouseholdItem>[item, ...others];
+    for (final HouseholdItem changed in items) {
+      _items[changed.id] = changed;
+    }
     for (final ItemEvent event in events) {
       _events[event.id] = event;
     }
-    await _record(<LocalSyncWrite>[_itemWrite(item), ...events.map(_eventWrite)]);
+    await _record(<LocalSyncWrite>[...items.map(_itemWrite), ...events.map(_eventWrite)]);
     _changes.add(null);
   }
 

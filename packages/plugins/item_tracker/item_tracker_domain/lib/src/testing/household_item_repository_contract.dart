@@ -36,6 +36,7 @@ void householdItemRepositoryContract(
       ItemMetadata metadata = const ItemMetadata.empty(),
       DateTime? updatedAt,
       String? parentId,
+      bool isContainer = false,
     }) =>
         HouseholdItem(
           id: id,
@@ -45,6 +46,7 @@ void householdItemRepositoryContract(
           createdAt: t0,
           updatedAt: updatedAt ?? t0,
           parentId: parentId,
+          isContainer: isContainer,
         );
 
     ItemEvent event(String id, {String itemId = 'item-1', ItemEventKind kind = ItemEventKind.note, DateTime? at}) =>
@@ -128,6 +130,30 @@ void householdItemRepositoryContract(
 
         await repository.moveItem(item(updatedAt: t0.add(const Duration(hours: 2))), const <ItemEvent>[]);
         expect((await repository.getById('item-1'))?.parentId, isNull);
+      });
+
+      test('moveItem reemplaza en la misma escritura los demás objetos que cambian', () async {
+        await repository.createItem(item(id: 'box', name: 'Caja'), events: const <ItemEvent>[]);
+        await repository.createItem(item(parentId: 'box'), events: const <ItemEvent>[]);
+
+        await repository.moveItem(
+          item(),
+          <ItemEvent>[event('e1', kind: ItemEventKind.moved)],
+          others: <HouseholdItem>[item(id: 'box', name: 'Caja', isContainer: true)],
+        );
+
+        expect(
+          await repository.getAll(),
+          unorderedEquals(<HouseholdItem>[item(), item(id: 'box', name: 'Caja', isContainer: true)]),
+        );
+      });
+
+      test('guarda y quita la marca de contenedor', () async {
+        await repository.createItem(item(isContainer: true), events: const <ItemEvent>[]);
+        expect((await repository.getById('item-1'))?.isContainer, isTrue);
+
+        await repository.updateItem(item(), event('e1', kind: ItemEventKind.updated));
+        expect((await repository.getById('item-1'))?.isContainer, isFalse);
       });
 
       test('getAll devuelve todos los objetos', () async {

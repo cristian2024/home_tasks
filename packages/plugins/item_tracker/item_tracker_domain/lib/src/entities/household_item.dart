@@ -14,6 +14,11 @@ class HouseholdItem extends Equatable {
   /// está dentro de ningún otro.
   final String? parentId;
 
+  /// Si se marcó como contenedor. Un objeto que ya tiene algo dentro también
+  /// lo es aunque no esté marcado (p. ej. los creados antes de esta marca):
+  /// para decidirlo, `ItemTree.isContainer`.
+  final bool isContainer;
+
   const HouseholdItem({
     required this.id,
     required this.name,
@@ -22,6 +27,7 @@ class HouseholdItem extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.parentId,
+    this.isContainer = false,
   });
 
   HouseholdItem copyWith({
@@ -30,6 +36,7 @@ class HouseholdItem extends Equatable {
     ItemMetadata? metadata,
     DateTime? updatedAt,
     String? Function()? parentId,
+    bool? isContainer,
   }) {
     return HouseholdItem(
       id: id,
@@ -39,11 +46,12 @@ class HouseholdItem extends Equatable {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       parentId: parentId == null ? this.parentId : parentId(),
+      isContainer: isContainer ?? this.isContainer,
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[id, name, description, metadata, createdAt, updatedAt, parentId];
+  List<Object?> get props => <Object?>[id, name, description, metadata, createdAt, updatedAt, parentId, isContainer];
 
   @override
   bool get stringify => true;

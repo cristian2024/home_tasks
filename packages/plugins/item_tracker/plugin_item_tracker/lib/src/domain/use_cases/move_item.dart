@@ -1,11 +1,14 @@
 import 'package:core_utils/core_utils.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
+import 'containment_changes.dart';
+
 /// Mete un objeto dentro de otro, o lo saca de su contenedor con
 /// `parentId: null`. Lo que contiene el objeto se mueve con él.
 ///
 /// Registra `moved` en el objeto, `childRemoved` en el contenedor anterior y
-/// `childAdded` en el nuevo. Si el contenedor no cambia, no escribe nada.
+/// `childAdded` en el nuevo. El anterior sigue siendo contenedor aunque quede
+/// vacío. Si el contenedor no cambia, no escribe nada.
 class MoveItem {
   const MoveItem(this._repository, this._ids, this._clock, this._policy);
 
@@ -35,34 +38,16 @@ class MoveItem {
 
     final DateTime now = _clock.nowUtc();
     final HouseholdItem moved = item.copyWith(parentId: () => parentId, updatedAt: now);
-    await _repository.moveItem(moved, <ItemEvent>[
-      ItemEvent(
-        id: _ids.newId(),
-        itemId: itemId,
-        kind: ItemEventKind.moved,
-        title: newParent?.name ?? '',
-        description: newParent?.id ?? '',
-        timestamp: now,
-      ),
-      if (oldParent != null)
-        ItemEvent(
-          id: _ids.newId(),
-          itemId: oldParent.id,
-          kind: ItemEventKind.childRemoved,
-          title: item.name,
-          description: item.id,
-          timestamp: now,
-        ),
-      if (newParent != null)
-        ItemEvent(
-          id: _ids.newId(),
-          itemId: newParent.id,
-          kind: ItemEventKind.childAdded,
-          title: item.name,
-          description: item.id,
-          timestamp: now,
-        ),
-    ]);
+    final ContainmentChanges changes = ContainmentChanges(_ids, now);
+    await _repository.moveItem(
+      moved,
+      <ItemEvent>[
+        changes.event(itemId, ItemEventKind.moved, newParent),
+        if (oldParent != null) changes.event(oldParent.id, ItemEventKind.childRemoved, item),
+        if (newParent != null) changes.event(newParent.id, ItemEventKind.childAdded, item),
+      ],
+      others: ContainmentChanges.keepAsContainer(oldParent),
+    );
     return moved;
   }
 }

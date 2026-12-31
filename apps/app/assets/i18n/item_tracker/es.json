@@ -66,7 +66,13 @@
       "empty_title": "Aún no hay objetos",
       "empty_message": "Escanea un código para registrar el primero.",
       "no_results": "Ningún objeto coincide con la búsqueda.",
-      "create": "Crear objeto"
+      "create": "Crear objeto",
+      "contents(plural)": {
+        "zero": "Vacío",
+        "one": "1 objeto",
+        "other": "{n} objetos"
+      },
+      "container_label": "{name}, contenedor"
     },
     "detail": {
       "title": "Detalle del objeto",
@@ -128,7 +134,8 @@
       "moved": "Movido a «{name}»",
       "moved_out": "Sacado de su contenedor",
       "child_added": "Entró «{name}»",
-      "child_removed": "Salió «{name}»"
+      "child_removed": "Salió «{name}»",
+      "field_container": "puede contener objetos"
     },
     "form": {
       "create_title": "Nuevo objeto",
@@ -150,7 +157,27 @@
       "identifiers": "Identificadores",
       "identifiers_help": "Se asocian al momento, sin necesidad de guardar.",
       "add_identifier": "Añadir identificador",
-      "parent": "Se creará dentro de: {path}"
+      "parent": "Se creará dentro de: {path}",
+      "container": "Puede contener objetos",
+      "container_help": "Cajas, cajones, estantes…",
+      "container_off_title": "¿Dejar de usar «{name}» como contenedor?",
+      "container_off_message_parent(plural)": {
+        "one": "Tiene 1 objeto dentro. Si sacas el contenido, pasará a «{container}». No se borra nada.",
+        "other": "Tiene {n} objetos dentro. Si sacas el contenido, pasará a «{container}». No se borra nada."
+      },
+      "container_off_message_loose(plural)": {
+        "one": "Tiene 1 objeto dentro. Si sacas el contenido, quedará suelto. No se borra nada.",
+        "other": "Tiene {n} objetos dentro. Si sacas el contenido, quedarán sueltos. No se borra nada."
+      },
+      "container_off_confirm": "Sacar el contenido",
+      "container_off_done_parent(plural)": {
+        "one": "1 objeto pasó a «{container}».",
+        "other": "{n} objetos pasaron a «{container}»."
+      },
+      "container_off_done_loose(plural)": {
+        "one": "1 objeto quedó suelto.",
+        "other": "{n} objetos quedaron sueltos."
+      }
     },
     "associate": {
       "title": "Asociar a un objeto",
@@ -167,7 +194,10 @@
       "select": "Mover a {name}",
       "current": "Ya está aquí",
       "too_deep": "Superaría el máximo de {max} niveles",
-      "moved": "Movido a «{name}»."
+      "moved": "Movido a «{name}».",
+      "no_containers_title": "Aún no hay contenedores",
+      "no_containers_message": "Para guardar un objeto dentro de otro, abre el que lo va a guardar, pulsa Editar y activa «Puede contener objetos».",
+      "no_containers_create": "Crear un contenedor"
     },
     "add_event": {
       "title": "Añadir nota",

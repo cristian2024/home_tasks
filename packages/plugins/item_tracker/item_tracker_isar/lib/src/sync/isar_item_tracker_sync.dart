@@ -28,6 +28,36 @@ class IsarItemTrackerSync {
 
   IsarCollection<IsarItemTrackerSynced> get _synced => _isar.isarItemTrackerSynceds;
 
+  /// Al abrir la base, antes de que nadie lea: completa las filas con los
+  /// campos que añadió esta versión.
+  ///
+  /// Un dispositivo con la versión anterior que recibe un campo nuevo lo
+  /// guarda en la copia sincronizada, pero no en la fila, que no lo tiene. Si
+  /// al actualizar se leyera la fila sin él, la siguiente edición lo borraría
+  /// en todos los dispositivos. Se hace una vez por versión de los campos.
+  static void completeRows(Isar isar) {
+    final IsarCollection<IsarItemTrackerSynced> synced = isar.isarItemTrackerSynceds;
+    const String version = '${IsarItemTrackerSynced.rowFieldsVersion}';
+    if (synced.getByCollectionEntityIdSync(IsarItemTrackerSynced.rowFieldsMarker, version) != null) {
+      return;
+    }
+    isar.writeTxnSync(() {
+      final List<IsarHouseholdItem> completed = <IsarHouseholdItem>[];
+      final List<IsarItemTrackerSynced> copies =
+          synced.where().collectionEqualToAnyEntityId(ItemTrackerCollections.items).findAllSync();
+      for (final IsarItemTrackerSynced copy in copies) {
+        final IsarHouseholdItem? item = isar.isarHouseholdItems.getByIdSync(copy.entityId);
+        if (item != null && SyncedEntityMapper.copyAddedFields(SyncedEntityMapper.fromIsar(copy), item)) {
+          completed.add(item);
+        }
+      }
+      isar.isarHouseholdItems.putAllByIdSync(completed);
+      synced.putByCollectionEntityIdSync(
+        SyncedEntityMapper.toIsar(SyncedEntity(collection: IsarItemTrackerSynced.rowFieldsMarker, id: version)),
+      );
+    });
+  }
+
   /// Al empezar una transacción de escritura, antes de escribir nada:
   /// migra lo guardado antes si aún no se hizo.
   Future<void> prepare() async {

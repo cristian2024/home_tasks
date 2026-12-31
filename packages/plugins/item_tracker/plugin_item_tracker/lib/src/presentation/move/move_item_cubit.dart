@@ -47,7 +47,8 @@ class MoveItemState extends Equatable {
   /// Objeto que se mueve.
   final HouseholdItem? item;
 
-  /// Todos los destinos posibles: excluye el propio objeto y lo que contiene.
+  /// Todos los contenedores a los que puede ir: excluye el propio objeto y lo
+  /// que contiene.
   final List<MoveCandidate> candidates;
   final String query;
   final Object? error;
@@ -125,7 +126,7 @@ class MoveItemCubit extends Cubit<MoveItemState> {
         item: item,
         candidates: <MoveCandidate>[
           for (final HouseholdItem candidate in tree.items)
-            if (candidate.id != itemId && !tree.isInside(candidate.id, ancestorId: itemId))
+            if (candidate.id != itemId && tree.isContainer(candidate.id) && !tree.isInside(candidate.id, ancestorId: itemId))
               MoveCandidate(
                 item: candidate,
                 path: tree.pathOf(candidate.id),

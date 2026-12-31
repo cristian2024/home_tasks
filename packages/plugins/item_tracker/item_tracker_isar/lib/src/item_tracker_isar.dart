@@ -8,6 +8,7 @@ import 'models/isar_item_event.dart';
 import 'models/isar_item_tracker_synced.dart';
 import 'models/isar_physical_identifier.dart';
 import 'repositories/isar_household_item_repository.dart';
+import 'sync/isar_item_tracker_sync.dart';
 
 /// Adaptador Isar de item_tracker. Quien compone la app solo lo elige, dentro
 /// de `IsarStorage(features: <IsarFeature>[ItemTrackerIsar()])`, también si el
@@ -38,6 +39,7 @@ class ItemTrackerIsar implements IsarFeature {
 
   @override
   void register(ServiceLocator services, Isar isar) {
+    IsarItemTrackerSync.completeRows(isar);
     final IsarHouseholdItemRepository repository = IsarHouseholdItemRepository(isar, services: services);
     services.registerSingleton<HouseholdItemRepository>(repository);
     SyncParticipants.of(services).add(ItemTrackerSyncParticipant(

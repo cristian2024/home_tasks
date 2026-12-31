@@ -152,6 +152,39 @@ void itemTrackerSyncContract(String implementation, {required ItemTrackerSyncFac
           await readItemTrackerState(subject.repository, <String>[item.id]));
     });
 
+    test('una edición local no quita la marca de contenedor que otro dispositivo puso', () async {
+      ChangeRecord remote(int seq, Map<String, Object?> fields) => ChangeRecord(
+            opId: 'device-b-$seq',
+            deviceId: 'device-b',
+            seq: seq,
+            collection: ItemTrackerCollections.items,
+            entityId: 'Caja',
+            hlc: Hlc(wallTime: _t0 + seq, counter: 0, deviceId: 'device-b'),
+            changes: FieldDiff.between(null, fields),
+          );
+      final HouseholdItem box = _item('Caja', 1);
+      await subject.participant.applyRemote(<ChangeRecord>[remote(1, ItemTrackerCodec.itemFields(box))]);
+
+      // Edita antes de recibir la marca: su cambio no debe mencionarla.
+      await subject.repository.updateItem(box.copyWith(name: 'Caja azul'), _note('ev-1', box.id, 100));
+      final List<ChangeRecord> edited = await subject.log.missingFor(VersionVector.empty);
+      expect(edited.first.changes, <FieldChange>[ValueChange('name', 'Caja azul')]);
+
+      await subject.participant.applyRemote(<ChangeRecord>[
+        remote(2, <String, Object?>{ItemTrackerCodec.isContainer: true}),
+      ]);
+      final HouseholdItem marked = (await subject.repository.getById(box.id))!;
+      expect(marked.name, 'Caja azul');
+      expect(marked.isContainer, isTrue);
+
+      final VersionVector before = await subject.log.vector();
+      await subject.repository.updateItem(marked.copyWith(isContainer: false), _note('ev-2', box.id, 101));
+      expect(
+        (await subject.log.missingFor(before)).first.changes,
+        <FieldChange>[ValueChange(ItemTrackerCodec.isContainer, null)],
+      );
+    });
+
     test('elegir el otro identificador lo vuelve a asociar a su objeto', () async {
       final List<SyncConflict> conflicts = await subject.participant.applyRemote(itemTrackerSyncRecords());
       final SyncConflict conflict =

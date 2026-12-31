@@ -1,6 +1,8 @@
 import 'package:core_utils/core_utils.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
+import 'containment_changes.dart';
+
 /// Qué pasa con lo que contiene un objeto al borrarlo.
 enum DeletedContents {
   /// Su contenido directo sale al contenedor del objeto borrado (o queda
@@ -16,7 +18,8 @@ enum DeletedContents {
 ///
 /// Registra `childRemoved` en su contenedor. Con
 /// [DeletedContents.moveToParent], cada objeto que sale registra `moved` y el
-/// contenedor que lo recibe, `childAdded`.
+/// contenedor que lo recibe, `childAdded`. Su contenedor sigue siéndolo aunque
+/// quede vacío.
 class DeleteItem {
   const DeleteItem(this._repository, this._ids, this._clock);
 
@@ -29,33 +32,22 @@ class DeleteItem {
     final HouseholdItem item = tree[itemId] ?? (throw ItemNotFoundException(itemId));
     final HouseholdItem? parent = item.parentId == null ? null : tree[item.parentId!];
     final DateTime now = _clock.nowUtc();
-
-    ItemEvent event(String itemId, ItemEventKind kind, HouseholdItem? subject) => ItemEvent(
-          id: _ids.newId(),
-          itemId: itemId,
-          kind: kind,
-          title: subject?.name ?? '',
-          description: subject?.id ?? '',
-          timestamp: now,
-        );
-
+    final ContainmentChanges changes = ContainmentChanges(_ids, now);
     final List<String> deleted = <String>[itemId];
     final List<HouseholdItem> moved = <HouseholdItem>[];
     final List<ItemEvent> events = <ItemEvent>[
-      if (parent != null) event(parent.id, ItemEventKind.childRemoved, item),
+      if (parent != null) changes.event(parent.id, ItemEventKind.childRemoved, item),
     ];
     switch (contents) {
       case DeletedContents.deleteAll:
         deleted.addAll(tree.descendantsOf(itemId).map((HouseholdItem descendant) => descendant.id));
       case DeletedContents.moveToParent:
-        for (final HouseholdItem child in tree.childrenOf(itemId)) {
-          moved.add(child.copyWith(parentId: () => parent?.id, updatedAt: now));
-          events.add(event(child.id, ItemEventKind.moved, parent));
-          if (parent != null) {
-            events.add(event(parent.id, ItemEventKind.childAdded, child));
-          }
-        }
+        final ({List<HouseholdItem> moved, List<ItemEvent> events}) released =
+            changes.takeOut(tree, itemId, destination: parent);
+        moved.addAll(released.moved);
+        events.addAll(released.events);
     }
+    moved.addAll(ContainmentChanges.keepAsContainer(parent));
 
     await _repository.deleteItems(deleted, deletedAt: now, moved: moved, events: events);
   }

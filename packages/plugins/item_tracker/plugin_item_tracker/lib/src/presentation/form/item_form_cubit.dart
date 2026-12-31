@@ -95,6 +95,10 @@ class ItemFormState extends Equatable {
     this.initialIdentifier,
     this.parentId,
     this.parentPath = const <HouseholdItem>[],
+    this.isContainer = false,
+    this.contentsCount = 0,
+    this.container,
+    this.takeOutContents = false,
     this.error,
     this.savedItemId,
   });
@@ -113,6 +117,17 @@ class ItemFormState extends Equatable {
   /// ruta completa, incluido él mismo, cuando ya se ha cargado.
   final String? parentId;
   final List<HouseholdItem> parentPath;
+
+  /// Si puede contener objetos.
+  final bool isContainer;
+
+  /// Al editar, cuántos objetos tiene dentro directamente y en qué contenedor
+  /// está él (`null`: suelto), que es adonde pasaría su contenido.
+  final int contentsCount;
+  final HouseholdItem? container;
+
+  /// Al guardar se saca el contenido, porque deja de ser contenedor.
+  final bool takeOutContents;
   final ItemFormError? error;
   final String? savedItemId;
 
@@ -122,6 +137,10 @@ class ItemFormState extends Equatable {
     String? description,
     List<MetadataEntry>? entries,
     List<HouseholdItem>? parentPath,
+    bool? isContainer,
+    int? contentsCount,
+    HouseholdItem? container,
+    bool? takeOutContents,
     ItemFormError? Function()? error,
     String? savedItemId,
   }) {
@@ -133,44 +152,72 @@ class ItemFormState extends Equatable {
       initialIdentifier: initialIdentifier,
       parentId: parentId,
       parentPath: parentPath ?? this.parentPath,
+      isContainer: isContainer ?? this.isContainer,
+      contentsCount: contentsCount ?? this.contentsCount,
+      container: container ?? this.container,
+      takeOutContents: takeOutContents ?? this.takeOutContents,
       error: error == null ? this.error : error(),
       savedItemId: savedItemId ?? this.savedItemId,
     );
   }
 
   @override
-  List<Object?> get props =>
-      <Object?>[status, name, description, entries, initialIdentifier, parentId, parentPath, error, savedItemId];
+  List<Object?> get props => <Object?>[
+        status,
+        name,
+        description,
+        entries,
+        initialIdentifier,
+        parentId,
+        parentPath,
+        isContainer,
+        contentsCount,
+        container,
+        takeOutContents,
+        error,
+        savedItemId,
+      ];
 }
 
 /// Formulario de creación y edición de objetos (Cubit, §11.1).
 class ItemFormCubit extends Cubit<ItemFormState> {
   /// Formulario de creación, opcionalmente con el identificador escaneado o
   /// dentro de un contenedor ([parentId], cuya ruta se lee de [watchItemTree]).
+  /// [isContainer] es el valor inicial de «Puede contener objetos».
   ItemFormCubit.create({
     required CreateItem createItem,
     ({String rawValue, IdentifierType type})? identifier,
     String? parentId,
+    bool isContainer = false,
     WatchItemTree? watchItemTree,
   })  : _createItem = createItem,
         _updateItem = null,
         _itemId = null,
-        super(ItemFormState(status: ItemFormStatus.editing, initialIdentifier: identifier, parentId: parentId)) {
+        super(
+          ItemFormState(
+            status: ItemFormStatus.editing,
+            initialIdentifier: identifier,
+            parentId: parentId,
+            isContainer: isContainer,
+          ),
+        ) {
     if (parentId != null && watchItemTree != null) {
       _loadParentPath(parentId, watchItemTree);
     }
   }
 
-  /// Formulario de edición: carga el objeto con [getItem].
+  /// Formulario de edición: carga el objeto con [getItem] y lo que contiene de
+  /// [watchItemTree].
   ItemFormCubit.edit(
     String itemId, {
     required GetItem getItem,
     required UpdateItem updateItem,
+    required WatchItemTree watchItemTree,
   })  : _createItem = null,
         _updateItem = updateItem,
         _itemId = itemId,
         super(const ItemFormState(status: ItemFormStatus.loading)) {
-    _load(getItem);
+    _load(getItem, watchItemTree);
   }
 
   final CreateItem? _createItem;
@@ -193,14 +240,21 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     }
   }
 
-  Future<void> _load(GetItem getItem) async {
+  Future<void> _load(GetItem getItem, WatchItemTree watchItemTree) async {
     try {
       final HouseholdItem item = await getItem(_itemId!);
+      final ItemTree tree = await watchItemTree().first;
+      if (isClosed) {
+        return;
+      }
       emit(
         state.copyWith(
           status: ItemFormStatus.editing,
           name: item.name,
           description: item.description,
+          isContainer: tree.isContainer(item.id),
+          contentsCount: tree.childrenOf(item.id).length,
+          container: tree.pathOf(item.id).lastOrNull,
           entries: <MetadataEntry>[
             for (final MapEntry<String, Object>(:String key, :Object value) in item.metadata.values.entries)
               MetadataEntry(
@@ -228,6 +282,12 @@ class ItemFormCubit extends Cubit<ItemFormState> {
       emit(state.copyWith(error: () => null));
     }
   }
+
+  /// Activa o desactiva «Puede contener objetos». Para desactivarlo con
+  /// contenido, la pantalla pregunta antes y pasa [takeOutContents]; nada
+  /// cambia hasta guardar.
+  void setContainer(bool value, {bool takeOutContents = false}) =>
+      emit(state.copyWith(isContainer: value, takeOutContents: takeOutContents, error: () => null));
 
   void addEntry() => emit(
         state.copyWith(
@@ -314,13 +374,22 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     emit(state.copyWith(status: ItemFormStatus.submitting, error: () => null));
     try {
       final String itemId = isEditing
-          ? (await _updateItem!(_itemId!, name: name, description: description, metadata: metadata)).id
+          ? (await _updateItem!(
+              _itemId!,
+              name: name,
+              description: description,
+              metadata: metadata,
+              isContainer: state.isContainer,
+              takeOutContents: state.takeOutContents,
+            ))
+              .id
           : (await _createItem!(
               name: name,
               description: description,
               metadata: metadata,
               identifier: state.initialIdentifier,
               parentId: state.parentId,
+              isContainer: state.isContainer,
             ))
               .id;
       emit(state.copyWith(status: ItemFormStatus.saved, savedItemId: itemId));

@@ -122,13 +122,20 @@ class PluginHarness {
     await tester.pumpAndSettle();
   }
 
-  Future<HouseholdItem> createItem(String name, {String? qr, String? nfc, String? parentId}) async {
+  Future<HouseholdItem> createItem(
+    String name, {
+    String? qr,
+    String? nfc,
+    String? parentId,
+    bool isContainer = false,
+  }) async {
     await _ensureInitialized();
     final ItemTrackerDependencies deps = locator.get<ItemTrackerDependencies>();
     final HouseholdItem item = await deps.createItem(
       name: name,
       identifier: qr == null ? null : (rawValue: qr, type: IdentifierType.qr),
       parentId: parentId,
+      isContainer: isContainer,
     );
     if (nfc != null) {
       await deps.bindIdentifier(item.id, rawValue: nfc, type: IdentifierType.nfc);

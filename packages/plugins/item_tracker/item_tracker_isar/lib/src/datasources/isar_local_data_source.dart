@@ -41,6 +41,16 @@ class IsarLocalDataSource {
     });
   }
 
+  /// Reemplaza varios objetos y guarda [events] en una sola transacción.
+  Future<void> saveItems(List<IsarHouseholdItem> items, {required List<IsarItemEvent> events}) async {
+    await _isar.writeTxn(() async {
+      await _sync?.prepare();
+      await _items.putAllById(items);
+      await _events.putAllById(events);
+      await _sync?.record(items: items, events: events);
+    });
+  }
+
   /// Igual que [saveItemWithIdentifier] para un identificador sobre un objeto
   /// existente.
   Future<void> saveIdentifierWithEvent(IsarPhysicalIdentifier identifier, IsarItemEvent event) async {

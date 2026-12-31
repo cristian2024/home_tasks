@@ -22,9 +22,15 @@ abstract interface class HouseholdItemRepository {
   /// Todos los objetos, sin orden garantizado.
   Future<List<HouseholdItem>> getAll();
 
-  /// Reemplaza el objeto (con su nuevo `parentId`) y registra [events] (en el
-  /// objeto y en sus contenedores) en una sola transacción.
-  Future<void> moveItem(HouseholdItem item, List<ItemEvent> events);
+  /// Reemplaza [item] (con su nuevo `parentId`) y registra [events] (en el
+  /// objeto y en sus contenedores) en una sola transacción. En ella reemplaza
+  /// también [others]: los demás objetos que cambian con el movimiento, p. ej.
+  /// el contenedor del que sale o el contenido que se saca de [item].
+  Future<void> moveItem(
+    HouseholdItem item,
+    List<ItemEvent> events, {
+    List<HouseholdItem> others = const <HouseholdItem>[],
+  });
 
   /// Borra los objetos [itemIds] con borrado lógico (spec §10.3), junto con
   /// sus identificadores activos, que quedan libres para asociarse a otro

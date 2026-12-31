@@ -38,6 +38,49 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     }
   }
 
+  /// Desactivarlo con objetos dentro pregunta antes; al cancelar no cambia.
+  Future<void> _setContainer(BuildContext context, ItemFormState state, bool value) async {
+    final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
+    final ItemFormCubit cubit = context.read<ItemFormCubit>();
+    final int count = state.contentsCount;
+    if (value || count == 0) {
+      cubit.setContainer(value);
+      return;
+    }
+    final String? container = state.container?.name;
+    final bool? takeOut = await showAppChoiceDialog<bool>(
+      context,
+      title: formStrings.containerOffTitle(name: state.name),
+      message: container == null
+          ? formStrings.containerOffMessageLoose(n: count)
+          : formStrings.containerOffMessageParent(n: count, container: container),
+      options: <AppDialogOption<bool>>[
+        AppDialogOption<bool>(value: true, label: formStrings.containerOffConfirm),
+      ],
+    );
+    if (takeOut ?? false) {
+      cubit.setContainer(false, takeOutContents: true);
+    }
+  }
+
+  /// Dice adónde fue el contenido que se sacó al guardar.
+  void _announceTakenOut(BuildContext context, ItemFormState state) {
+    final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
+    final int count = state.contentsCount;
+    final String? container = state.container?.name;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            container == null
+                ? formStrings.containerOffDoneLoose(n: count)
+                : formStrings.containerOffDoneParent(n: count, container: container),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
@@ -46,6 +89,9 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       listener: (BuildContext context, ItemFormState state) {
         _syncInitialValues(state);
         if (state.status == ItemFormStatus.saved) {
+          if (state.takeOutContents) {
+            _announceTakenOut(context, state);
+          }
           context.pop(state.savedItemId);
         }
       },
@@ -114,6 +160,16 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       errorText: fieldError(ValidationField.description),
                       validator: (String? value) => validateWith(value, ItemValidator.description),
                       onChanged: (String _) => cubit.edited(),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: AppSwitchTile(
+                        title: formStrings.container,
+                        subtitle: formStrings.containerHelp,
+                        value: state.isContainer,
+                        onChanged: (bool value) => _setContainer(context, state, value),
+                      ),
                     ),
                     if (cubit.itemId case final String itemId?) ...<Widget>[
                       AppSectionHeader(

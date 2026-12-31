@@ -114,7 +114,7 @@ class _DetailBody extends StatelessWidget {
         if (item.description.isNotEmpty)
           Text(item.description, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         _LocationSection(state: state, item: item),
-        _ContentsSection(state: state, item: item),
+        if (state.isContainer) _ContentsSection(state: state, item: item),
         if (!item.metadata.isEmpty) _MetadataSection(metadata: item.metadata),
         _IdentifiersSection(state: state, item: item),
         _HistorySection(state: state, item: item),
@@ -272,7 +272,7 @@ class _ContentsSection extends StatelessWidget {
             children: <Widget>[
               for (final HouseholdItem child in children)
                 AppSettingsTile(
-                  icon: AppIcons.box,
+                  icon: state.containerIds.contains(child.id) ? AppIcons.archive : AppIcons.box,
                   title: child.name,
                   onTap: () => context.push<void>(ItemTrackerRoutes.detail(child.id)),
                 ),

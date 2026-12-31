@@ -31,7 +31,7 @@ void main() {
     when(() => repository.findIdentifier(any(), any())).thenAnswer((_) async => null);
     when(() => repository.getById(any())).thenAnswer((_) async => null);
     when(() => repository.getAll()).thenAnswer((_) async => const <HouseholdItem>[]);
-    when(() => repository.moveItem(any(), any())).thenAnswer((_) async {});
+    when(() => repository.moveItem(any(), any(), others: any(named: 'others'))).thenAnswer((_) async {});
     when(
       () => repository.deleteItems(
         any(),
@@ -188,7 +188,7 @@ void main() {
 
       expect(moved, scissors.copyWith(parentId: () => 'drawer', updatedAt: t0.add(const Duration(hours: 1))));
       final List<ItemEvent> events =
-          verify(() => repository.moveItem(moved, captureAny())).captured.single as List<ItemEvent>;
+          verify(() => repository.moveItem(moved, captureAny(), others: any(named: 'others'))).captured.single as List<ItemEvent>;
       expect(
         events.map((ItemEvent e) => (e.itemId, e.kind, e.title, e.description)),
         <(String, ItemEventKind, String, String)>[
@@ -202,7 +202,7 @@ void main() {
       final HouseholdItem moved = await moveItem('drawer', parentId: 'box');
 
       final List<ItemEvent> events =
-          verify(() => repository.moveItem(moved, captureAny())).captured.single as List<ItemEvent>;
+          verify(() => repository.moveItem(moved, captureAny(), others: any(named: 'others'))).captured.single as List<ItemEvent>;
       expect(events, <ItemEvent>[
         event('id-1', 'drawer', ItemEventKind.moved, 'Caja', 'box'),
         event('id-2', 'organizer', ItemEventKind.childRemoved, 'Cajón 1', 'drawer'),
@@ -215,15 +215,32 @@ void main() {
 
       expect(moved.parentId, isNull);
       final List<ItemEvent> events =
-          verify(() => repository.moveItem(moved, captureAny())).captured.single as List<ItemEvent>;
+          verify(() => repository.moveItem(moved, captureAny(), others: any(named: 'others'))).captured.single as List<ItemEvent>;
       expect(events.first, event('id-1', 'drawer', ItemEventKind.moved, '', ''));
       expect(events, hasLength(2));
+    });
+
+    test('el contenedor del que sale algo queda marcado, para que no deje de serlo al vaciarse', () async {
+      final HouseholdItem moved = await moveItem('drawer', parentId: 'box');
+
+      verify(
+        () => repository.moveItem(moved, any(), others: <HouseholdItem>[organizer.copyWith(isContainer: true)]),
+      ).called(1);
+    });
+
+    test('un contenedor ya marcado no se vuelve a escribir', () async {
+      when(() => repository.getAll())
+          .thenAnswer((_) async => <HouseholdItem>[furniture, organizer.copyWith(isContainer: true), drawer]);
+
+      final HouseholdItem moved = await moveItem('drawer', parentId: null);
+
+      verify(() => repository.moveItem(moved, any())).called(1);
     });
 
     test('si el contenedor no cambia no escribe nada', () async {
       expect(await moveItem('drawer', parentId: 'organizer'), drawer);
       expect(await moveItem('box', parentId: null), box);
-      verifyNever(() => repository.moveItem(any(), any()));
+      verifyNever(() => repository.moveItem(any(), any(), others: any(named: 'others')));
     });
 
     test('impide meter un objeto en sí mismo o en algo que contiene', () async {
@@ -239,7 +256,7 @@ void main() {
               .having((ItemContainmentCycleException e) => e.parentId, 'parentId', 'drawer'),
         ),
       );
-      verifyNever(() => repository.moveItem(any(), any()));
+      verifyNever(() => repository.moveItem(any(), any(), others: any(named: 'others')));
     });
 
     test('cuenta todo lo que contiene el objeto al comprobar el nivel máximo', () async {
@@ -324,6 +341,83 @@ void main() {
 
       final ItemEvent event = verify(() => repository.updateItem(any(), captureAny())).captured.single as ItemEvent;
       expect(event.description, 'description');
+    });
+
+    test('activar «Puede contener objetos» lo registra', () async {
+      when(() => repository.getById('item-1')).thenAnswer((_) async => item());
+      when(() => repository.getAll()).thenAnswer((_) async => <HouseholdItem>[item()]);
+
+      final HouseholdItem result = await updateItem('item-1', isContainer: true);
+
+      expect(result.isContainer, isTrue);
+      final ItemEvent event = verify(() => repository.updateItem(result, captureAny())).captured.single as ItemEvent;
+      expect(event.description, 'container');
+    });
+
+    group('con contenido', () {
+      final HouseholdItem shelf = item(id: 'shelf', name: 'Estante');
+      final HouseholdItem box = item(id: 'box', name: 'Caja', parentId: 'shelf', isContainer: true);
+      final HouseholdItem pen = item(id: 'pen', name: 'Boli', parentId: 'box');
+
+      void store(List<HouseholdItem> items) {
+        when(() => repository.getAll()).thenAnswer((_) async => items);
+        for (final HouseholdItem stored in items) {
+          when(() => repository.getById(stored.id)).thenAnswer((_) async => stored);
+        }
+      }
+
+      test('dejar de ser contenedor saca el contenido al suyo, en una sola escritura', () async {
+        store(<HouseholdItem>[shelf, box, pen]);
+
+        final HouseholdItem result = await updateItem('box', isContainer: false, takeOutContents: true);
+
+        expect(result, box.copyWith(isContainer: false));
+        final List<Object?> captured = verify(
+          () => repository.moveItem(result, captureAny(), others: captureAny(named: 'others')),
+        ).captured;
+        expect(captured.last, <HouseholdItem>[pen.copyWith(parentId: () => 'shelf')]);
+        expect(
+          (captured.first! as List<ItemEvent>).map((ItemEvent e) => (e.itemId, e.kind, e.title, e.description)),
+          <(String, ItemEventKind, String, String)>[
+            ('box', ItemEventKind.updated, '', 'container'),
+            ('box', ItemEventKind.childRemoved, 'Boli', 'pen'),
+            ('pen', ItemEventKind.moved, 'Estante', 'shelf'),
+            ('shelf', ItemEventKind.childAdded, 'Boli', 'pen'),
+          ],
+        );
+        verifyNever(() => repository.updateItem(any(), any()));
+      });
+
+      test('sin contenedor propio, el contenido queda suelto', () async {
+        store(<HouseholdItem>[box.copyWith(parentId: () => null), pen]);
+
+        await updateItem('box', isContainer: false, takeOutContents: true);
+
+        final List<Object?> others = verify(
+          () => repository.moveItem(any(), any(), others: captureAny(named: 'others')),
+        ).captured;
+        expect(others.single, <HouseholdItem>[pen.copyWith(parentId: () => null)]);
+      });
+
+      test('si no se pidió sacarlo, sigue siendo contenedor y no se mueve nada', () async {
+        store(<HouseholdItem>[shelf, box, pen]);
+
+        expect(await updateItem('box', isContainer: false), box);
+        verifyNever(() => repository.updateItem(any(), any()));
+        verifyNever(() => repository.moveItem(any(), any(), others: any(named: 'others')));
+      });
+
+      test('uno anterior a la marca ya era contenedor: guardarlo no lo cuenta como cambio', () async {
+        store(<HouseholdItem>[shelf, box.copyWith(isContainer: false), pen]);
+
+        await updateItem('box', isContainer: true);
+        verifyNever(() => repository.updateItem(any(), any()));
+
+        final HouseholdItem renamed = await updateItem('box', name: 'Caja azul', isContainer: true);
+        expect(renamed.isContainer, isTrue);
+        final ItemEvent event = verify(() => repository.updateItem(any(), captureAny())).captured.single as ItemEvent;
+        expect(event.description, 'name');
+      });
     });
 
     test('valida los campos nuevos', () async {
@@ -485,6 +579,7 @@ void main() {
           moved: <HouseholdItem>[
             screwdriver.copyWith(parentId: () => 'furniture', updatedAt: t0),
             wrench.copyWith(parentId: () => 'furniture', updatedAt: t0),
+            furniture.copyWith(isContainer: true),
           ],
           events: <ItemEvent>[
             technical('id-1', 'furniture', ItemEventKind.childRemoved, box),
@@ -517,6 +612,7 @@ void main() {
         () => repository.deleteItems(
           <String>['box', 'screwdriver', 'bits', 'wrench'],
           deletedAt: t0,
+          moved: <HouseholdItem>[furniture.copyWith(isContainer: true)],
           events: <ItemEvent>[technical('id-1', 'furniture', ItemEventKind.childRemoved, box)],
         ),
       ).called(1);
@@ -529,6 +625,7 @@ void main() {
         () => repository.deleteItems(
           <String>['bits'],
           deletedAt: t0,
+          moved: <HouseholdItem>[screwdriver.copyWith(isContainer: true)],
           events: <ItemEvent>[technical('id-1', 'screwdriver', ItemEventKind.childRemoved, bits)],
         ),
       ).called(1);

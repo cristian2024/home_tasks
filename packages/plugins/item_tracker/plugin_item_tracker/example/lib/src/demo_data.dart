@@ -22,6 +22,7 @@ class DemoData {
       String name, {
       String description = '',
       Map<String, Object?> metadata = const <String, Object?>{},
+      bool isContainer = false,
       required ({String rawValue, IdentifierType type}) identifier,
     }) async {
       try {
@@ -29,6 +30,7 @@ class DemoData {
           name: name,
           description: description,
           metadata: metadata,
+          isContainer: isContainer,
           identifier: identifier,
         );
         created++;
@@ -37,12 +39,13 @@ class DemoData {
       }
     }
 
-    await create('Caja A', identifier: (rawValue: 'QR-123', type: IdentifierType.qr));
+    await create('Caja A', isContainer: true, identifier: (rawValue: 'QR-123', type: IdentifierType.qr));
     await create('Cama', identifier: (rawValue: 'QR-BED', type: IdentifierType.qr));
     await create(
       'Caja de Almacenamiento Ropa Invierno',
       description: 'Ubicada en el estante superior del armario principal.',
       metadata: <String, Object?>{'color_etiqueta': 'Azul', 'peso_kg': 12.5, 'fragil': false},
+      isContainer: true,
       identifier: (rawValue: '049000000443', type: IdentifierType.barcode),
     );
     return created;

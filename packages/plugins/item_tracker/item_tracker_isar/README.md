@@ -25,6 +25,7 @@ SyncModule(deviceName: 'Teléfono'),
 - Cada escritura actualiza su copia sincronizada (`IsarItemTrackerSynced`) y registra sus cambios con el `IsarChangeLogWriter` de `sync_isar`, en la misma transacción.
 - `ItemTrackerIsar` añade su `ItemTrackerSyncParticipant` a `SyncParticipants` en el scope raíz: aunque el plugin esté desactivado, sus cambios se reciben y se guardan.
 - **Migración:** la primera vez, lo guardado antes recibe su copia, con marcas derivadas de sus fechas y este dispositivo como origen, y sus registros de cambio, para que viajen al unirse a un hogar. Se hace una sola vez, al principio de la primera transacción.
+- **Campos nuevos:** un dispositivo con una versión anterior guarda un campo que no conoce solo en la copia. Al abrir la base ya actualizada, `IsarItemTrackerSync.completeRows` lo pasa a la fila, una vez por versión. Al añadir un campo sincronizado a `IsarHouseholdItem`, subir `IsarItemTrackerSynced.rowFieldsVersion` y copiarlo en `SyncedEntityMapper.copyAddedFields`.
 - `ItemTrackerIsar(containmentPolicy: …)` usa la regla de niveles del plugin (por defecto, la de `--dart-define=ITEM_TRACKER_MAX_DEPTH`).
 
 Sin la sincronización compuesta no se registra nada y funciona como antes.

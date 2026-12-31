@@ -4,10 +4,16 @@ part 'isar_item_tracker_synced.g.dart';
 
 /// Copia sincronizada de un objeto o un identificador (`SyncedEntity`). La
 /// fila con [collection] igual a [migrationMarker] marca que la migración ya
-/// se hizo.
+/// se hizo, y la de [rowFieldsMarker], con qué versión de los campos se
+/// completaron las filas.
 @collection
 class IsarItemTrackerSynced {
   static const String migrationMarker = 'item_tracker.migrated';
+  static const String rowFieldsMarker = 'item_tracker.rowFields';
+
+  /// Versión de los campos de `IsarHouseholdItem` que se sincronizan. Subirla
+  /// al añadir uno, y copiarlo en `SyncedEntityMapper.copyAddedFields`.
+  static const int rowFieldsVersion = 1;
 
   Id isarId = Isar.autoIncrement;
 
