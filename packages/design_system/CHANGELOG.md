@@ -13,6 +13,10 @@
 
 - Al abrir `showAppActionSheet`, el foco va a la primera acción.
 
+### Corregido
+
+- Los lectores de pantalla anuncian como botones las acciones de `showAppActionSheet`.
+
 ## 0.3.5 - 2026-12-31
 
 ### Añadido

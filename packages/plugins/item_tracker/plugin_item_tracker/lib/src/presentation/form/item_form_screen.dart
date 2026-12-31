@@ -71,6 +71,9 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   Future<void> _addProperty(ItemFormCubit cubit) async {
     final ItemTrackerTranslations$itemTracker$properties$es strings = itemTrackerStrings.itemTracker.properties;
+    // Al cerrarse, la hoja devuelve el foco a quien lo tenía. Si era un campo,
+    // lo siguiente que se escribiera acabaría en él.
+    _addPropertyGroup.traversalDescendants.firstOrNull?.requestFocus();
     final PropertyKind? kind = await showAppActionSheet<PropertyKind>(
       context,
       label: strings.add,
