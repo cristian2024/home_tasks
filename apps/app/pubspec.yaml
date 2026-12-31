@@ -1,7 +1,7 @@
 name: home_utility_app
 description: Aplicación de utilidades del hogar - ensambla los plugins registrados en tiempo de compilación.
 publish_to: none
-version: 1.11.0+20
+version: 1.11.1+21
 
 environment:
   sdk: ^3.11.0
@@ -61,7 +61,12 @@ dependencies:
   plugin_item_tracker: ^3.0.0
   plugin_shopping_list: ^0.3.0
   plugin_task_list: ^0.1.0
-  qr_display: ^0.1.0
+  qr_display:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/qr_display
+      tag_pattern: qr_display-v{{version}}
+    version: ^0.1.1
   secret_store_secure_storage: ^0.1.0
   share_native: ^0.1.0
   shared_preferences: ^2.5.6

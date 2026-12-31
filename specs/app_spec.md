@@ -180,10 +180,9 @@ home_utility_monorepo/
 │   │   │   ├── tokens/               # Colores, Tipografía, Espaciados
 │   │   │   ├── theme/                # ThemeData Claro / Oscuro
 │   │   │   └── components/           # Botones, Cards, Inputs, Modales
-│   ├── shared/                       # Código Compartido Neutral (core_ui y core_utils vienen de flutter_shared)
+│   ├── shared/                       # Código Compartido Neutral (core_ui, core_utils y qr_display vienen de flutter_shared)
 │   │   ├── hlc/                      # Reloj lógico híbrido (§10.4)
 │   │   ├── list_export/              # Formateadores de listas para WhatsApp y Markdown
-│   │   ├── qr_display/               # Widget de código QR (§10.4)
 │   │   ├── recurrence/               # Recurrencia aproximada (entre X e Y días)
 │   │   └── urgency/                  # Niveles de urgencia comunes
 │   └── plugins/                      # Módulos Funcionales Autónomos
@@ -1032,7 +1031,7 @@ Los dispositivos de un hogar (Android e iOS, normalmente más de tres y rara vez
 | `packages/adapters/secret_store_secure_storage` | adaptador | `SecretStore` con [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) (Keychain y Keystore). |
 | `packages/adapters/sync_lan` | adaptador | `SyncTransport` LAN: anuncio y descubrimiento con [`bonsoir`](https://pub.dev/packages/bonsoir); servidor y conexión con `dart:io` (`HttpServer`, `WebSocket`). |
 | `packages/adapters/sync_isar` | `IsarFeature` | Log de cambios, vector, pares conocidos, hogar (sin la clave), conflictos e identidad del dispositivo. |
-| `packages/shared/qr_display` | UI agnóstica | `AppQrCode` con [`qr`](https://pub.dev/packages/qr) y un `CustomPainter`. |
+| `qr_display` (de `flutter_shared`) | UI agnóstica | `AppQrCode` con [`qr`](https://pub.dev/packages/qr) y un `CustomPainter`. |
 
 Quien compone la app solo elige adaptadores:
 
