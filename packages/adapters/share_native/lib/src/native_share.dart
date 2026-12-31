@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:core_di/core_di.dart';
 import 'package:core_share/core_share.dart';
 import 'package:file_picker/file_picker.dart';
@@ -52,7 +49,7 @@ class NativeShareService implements ShareService {
   @override
   Future<void> shareFile(ShareFile file, {String? subject}) async {
     await _share.share(ShareParams(
-      files: <XFile>[XFile.fromData(_bytes(file), mimeType: file.mimeType, name: file.fileName)],
+      files: <XFile>[XFile.fromData(file.bytes, mimeType: file.mimeType, name: file.fileName)],
       fileNameOverrides: <String>[file.fileName],
       subject: subject,
     ));
@@ -60,11 +57,9 @@ class NativeShareService implements ShareService {
 
   @override
   Future<SaveFileResult> saveFile(ShareFile file) async {
-    final Uri? saved = await FilePicker.saveFile(fileName: file.fileName, bytes: _bytes(file), mimeType: file.mimeType);
+    final Uri? saved = await FilePicker.saveFile(fileName: file.fileName, bytes: file.bytes, mimeType: file.mimeType);
     return saved == null ? SaveFileResult.cancelled : SaveFileResult.saved;
   }
-
-  static Uint8List _bytes(ShareFile file) => Uint8List.fromList(utf8.encode(file.content));
 
   static void _checkText(String text) {
     if (text.trim().isEmpty) {

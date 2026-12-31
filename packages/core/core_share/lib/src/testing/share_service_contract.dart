@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 
@@ -46,6 +47,13 @@ void shareServiceContract(String implementation, {required ShareServiceFactory c
 
     test('shareFile comparte un archivo', () async {
       await expectLater((await service()).shareFile(file), completes);
+    });
+
+    test('shareFile y saveFile admiten un archivo que no es texto', () async {
+      final ShareFile image = ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[137, 80, 255, 0]));
+
+      await expectLater((await service()).shareFile(image), completes);
+      expect(await (await service()).saveFile(image), SaveFileResult.saved);
     });
 
     test('saveFile devuelve saved si el usuario guarda', () async {

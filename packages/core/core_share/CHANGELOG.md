@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 - 2026-12-31
+
+### Añadido
+
+- `ShareFile.bytes`: archivo con cualquier contenido, no solo texto. `ShareFile.png` crea una imagen.
+- `ShareFile.bytes` (propiedad): lo que se envía, también en los archivos de texto. Una implementación de `ShareService` debe usarla en lugar de `content`.
+- Los tests de contrato comparten y guardan un archivo que no es texto.
+
 ## 0.1.1 - 2026-10-29
 
 ### Añadido

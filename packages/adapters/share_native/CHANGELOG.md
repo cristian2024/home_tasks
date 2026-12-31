@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 - 2026-12-31
+
+### Añadido
+
+- Comparte y guarda archivos que no son texto (`ShareFile.bytes` y `ShareFile.png`), sin cambiar su contenido.
+
+### Cambiado
+
+- core_share 0.1.2.
+
 ## 0.1.1 - 2026-10-29
 
 ### Añadido
