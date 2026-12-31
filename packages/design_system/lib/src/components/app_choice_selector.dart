@@ -12,11 +12,15 @@ import 'app_touch_target.dart';
 
 /// Opción de un [AppChoiceSelector].
 class AppChoice<T> {
-  const AppChoice({required this.value, required this.label, this.icon});
+  const AppChoice({required this.value, required this.label, this.icon, this.semanticLabel});
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// Lo que leen los lectores de pantalla si [label] va abreviada (p. ej.
+  /// «Mediano» para «M»).
+  final String? semanticLabel;
 }
 
 /// Elegir una opción entre pocas (tema, idioma…) con un control segmentado. Las
@@ -39,6 +43,8 @@ class AppChoiceSelector<T> extends StatelessWidget {
 
   final String label;
   final List<AppChoice<T>> options;
+  /// La elegida. Si no coincide con ninguna opción (p. ej. `null`), no hay
+  /// ninguna marcada.
   final T selected;
 
   /// Se llama al elegir una opción distinta de [selected]; `null` desactiva
@@ -116,6 +122,7 @@ class AppChoiceSelector<T> extends StatelessWidget {
                     for (final (int index, AppChoice<T> option) in options.indexed)
                       AppChoiceSegment(
                         label: option.label,
+                        semanticLabel: option.semanticLabel,
                         borderRadius: BorderRadius.only(
                           topLeft: index == 0 ? corner : Radius.zero,
                           topRight: (fitsInRow ? index == options.length - 1 : index == 0) ? corner : Radius.zero,
@@ -178,6 +185,7 @@ class AppChoiceSegment extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.icon,
+    this.semanticLabel,
     this.showIcon = true,
     this.borderRadius = BorderRadius.zero,
   });
@@ -193,6 +201,9 @@ class AppChoiceSegment extends StatelessWidget {
   final VoidCallback? onTap;
   final IconData? icon;
   final bool showIcon;
+
+  /// Ver [AppChoice.semanticLabel].
+  final String? semanticLabel;
 
   /// Esquinas de la opción: las de los extremos siguen el borde del selector.
   final BorderRadius borderRadius;
@@ -241,6 +252,7 @@ class AppChoiceSegment extends StatelessWidget {
                         Flexible(
                           child: Text(
                             label,
+                            semanticsLabel: semanticLabel,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.labelLarge?.copyWith(color: foreground),
                           ),
