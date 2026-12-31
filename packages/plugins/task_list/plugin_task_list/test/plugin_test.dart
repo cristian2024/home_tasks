@@ -13,7 +13,7 @@ void main() {
     final TaskListPlugin plugin = harness.plugin;
 
     expect(plugin.id, 'task_list');
-    expect(plugin.version, '0.1.0');
+    expect(plugin.version, '0.1.1');
     expect(plugin.nameKey, 'taskList.title');
     expect(plugin.descriptionKey, 'taskList.description');
     expect(plugin.entryRoute, TaskListRoutes.base);

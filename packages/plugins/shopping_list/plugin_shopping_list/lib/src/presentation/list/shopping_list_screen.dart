@@ -547,6 +547,11 @@ class _QuickAddBarState extends State<_QuickAddBar> {
     final String selected = quickAdd.categoryId ?? _uncategorized;
     String labelOf(String value) =>
         destinations.firstWhere((AppChoice<String> option) => option.value == value, orElse: () => destinations.last).label;
+    String errorText(QuickAddError error) => switch (error) {
+          QuickAddEmpty() => quickAddStrings.errorEmpty,
+          QuickAddTooLong(:final int length) =>
+            quickAddStrings.errorTooLong(max: ShoppingValidator.maxNameLength, n: length),
+        };
     return AppComposeBar<String>(
       label: quickAddStrings.label,
       hint: quickAddStrings.hint,
@@ -556,10 +561,17 @@ class _QuickAddBarState extends State<_QuickAddBar> {
       onSubmitted: _submit,
       onClose: cubit.closeQuickAdd,
       errorText: switch (quickAdd.error) {
-        QuickAddEmpty() => quickAddStrings.errorEmpty,
-        QuickAddTooLong(:final int length) =>
-          quickAddStrings.errorTooLong(max: ShoppingValidator.maxNameLength, n: length),
+        final QuickAddError error => errorText(error),
         null => null,
+      },
+      validator: (String? value) {
+        final String name = value ?? '';
+        try {
+          ShoppingValidator.name(name);
+          return null;
+        } on ShoppingValidationException catch (error) {
+          return errorText(QuickAddError.from(error, name));
+        }
       },
       destinationLabel: quickAddStrings.destination,
       destinations: destinations,

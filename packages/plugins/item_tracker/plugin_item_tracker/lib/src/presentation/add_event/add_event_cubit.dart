@@ -24,6 +24,13 @@ class AddEventCubit extends Cubit<AddEventState> {
   final String itemId;
   final AddItemEvent _addItemEvent;
 
+  /// Al editar, el error del último guardado deja de valer.
+  void edited() {
+    if (state.error != null && state.status == AddEventStatus.editing) {
+      emit(const AddEventState());
+    }
+  }
+
   Future<void> submit({required String title, required String description}) async {
     if (state.status != AddEventStatus.editing) {
       return;

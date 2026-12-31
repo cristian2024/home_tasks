@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 - 2026-12-17
+
+### Corregido
+
+- El formulario de ítem (nombre, cantidad, notas y días de la recurrencia) y el campo de crear desde la lista ya no dejan a la vista un error con el campo corregido. Un campo sin tocar no muestra error; desde que se pulsa Guardar (o se intenta crear) o se sale del campo, se revalida con cada cambio. Lo hacen `AppTextField` y `AppComposeBar` de design_system: la pantalla solo les pasa las reglas, las mismas que usa Guardar.
+- El error de «mínimo mayor que el máximo» sale en el campo del máximo, cuando ya se tocó, y se va al corregir cualquiera de los dos.
+- Un error del último guardado se quita al editar el nombre, la cantidad o las notas.
+
+### Interno
+
+- `ShoppingItemFormCubit.parseDays` e `isInvertedRange`, y `QuickAddError.from`: reglas compartidas por Guardar y los campos.
+- Necesita design_system ^0.3.4.
+
 ## 0.3.0 - 2026-11-17
 
 ### Añadido
