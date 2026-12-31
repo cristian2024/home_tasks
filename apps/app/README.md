@@ -34,6 +34,19 @@ App de utilidades del hogar. Es el punto de composición del monorepo: elige los
 
 Las preferencias de la app (tema, idioma) se guardan con `shared_preferences`, no en la base de datos de los plugins. Las de la lista de compras (última categoría al crear, consejo del gesto) también, con `shopping_list_shared_preferences`: son del dispositivo, iguales en todos los espacios.
 
+## Icono de la app
+
+Una ventana de cuatro hojas con una encendida: hay alguien en casa, y cada hoja es una utilidad. Los originales están en `design/icon/` (SVG); los colores son los de `design_system` (violet700, violet300, violet1000 y amber400), salvo los grises de la versión teñida.
+
+| Original | Recurso nativo |
+| :--- | :--- |
+| `icon_light.svg`, `icon_dark.svg`, `icon_tinted.svg` | PNG de 1024 px sin transparencia en `ios/Runner/Assets.xcassets/AppIcon.appiconset/`. iOS genera el resto de tamaños. |
+| `icon_light.svg` | Trazado de `ic_launcher_foreground.xml`, con el fondo en `values/ic_launcher_background.xml`. |
+| `mark_mono.svg` | Trazado de `ic_launcher_monochrome.xml` (iconos con tema, Android 13 o superior). |
+| `icon_android_legacy.svg` | `mipmap-*/ic_launcher.png` (48, 72, 96, 144 y 192 px), para Android 7. |
+
+Si cambia un SVG, hay que volver a exportar sus PNG y copiar el trazado a los XML.
+
 ## Añadir un plugin
 
 1. Añadir en `pubspec.yaml` el plugin y sus adaptadores.
