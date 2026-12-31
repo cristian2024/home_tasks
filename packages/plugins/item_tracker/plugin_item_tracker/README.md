@@ -10,6 +10,7 @@ Plugin de identificación y seguimiento de objetos de la casa (ID `item_tracker`
 - **Contenedores:** meter un objeto dentro de otro (máximo 5 niveles, configurable con `--dart-define=ITEM_TRACKER_MAX_DEPTH=n`), moverlo o sacarlo. Al mover, los destinos que no se pueden elegir dicen por qué.
 - **Borrar un objeto** desde su detalle. Si contiene otros, se elige entre pasarlos a su contenedor o borrar todo.
 - Tarjeta de inicio con el número de objetos y acceso a escanear y al listado.
+- **Validación al escribir:** los campos son `AppTextField` dentro de un `Form`. Un campo muestra su error desde que se pulsa Guardar (o Buscar) o se sale de él, y desde ahí se revalida con cada cambio. La pantalla les pasa las reglas de los casos de uso (`ItemValidator` con `validateWith`, `ItemFormCubit.keyError` y `valueError`), así que nunca discrepan de Guardar.
 
 ## Integración
 

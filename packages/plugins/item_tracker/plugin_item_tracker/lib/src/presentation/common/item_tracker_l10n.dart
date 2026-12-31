@@ -68,6 +68,17 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
 String formatItemPath(Iterable<HouseholdItem> path) => path.map((HouseholdItem item) => item.name).join(' › ');
 
 /// Mensaje de un error de validación para mostrar junto al campo.
+/// Error de [value] según [rule] (una regla de `ItemValidator`), o `null`.
+/// Es el `validator` de los campos: así usan las mismas reglas que Guardar.
+String? validateWith(String? value, String Function(String value) rule) {
+  try {
+    rule(value ?? '');
+    return null;
+  } on ItemValidationException catch (error) {
+    return validationMessage(error);
+  }
+}
+
 String validationMessage(ItemValidationException error) {
   final ItemTrackerTranslations$itemTracker$errors$es errors = _t.itemTracker.errors;
   final String key = error.detail ?? '';

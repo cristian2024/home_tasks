@@ -20,6 +20,7 @@ class ItemFormScreen extends StatefulWidget {
 class _ItemFormScreenState extends State<ItemFormScreen> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _description = TextEditingController();
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
   bool _initialized = false;
 
   @override
@@ -62,8 +63,14 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
-                      child: ListView(
+                      child: Form(
+                        key: _form,
+                        // Una columna y no un ListView: el Form valida solo los
+                        // campos construidos, y así lo están todos.
+                        child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (state.initialIdentifier case final ({String rawValue, IdentifierType type}) identifier?)
                       Padding(
@@ -95,6 +102,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       maxLength: ItemValidator.maxNameLength,
                       textInputAction: TextInputAction.next,
                       errorText: fieldError(ValidationField.name),
+                      validator: (String? value) => validateWith(value, ItemValidator.name),
+                      onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
@@ -103,6 +112,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       maxLines: 4,
                       maxLength: ItemValidator.maxDescriptionLength,
                       errorText: fieldError(ValidationField.description),
+                      validator: (String? value) => validateWith(value, ItemValidator.description),
+                      onChanged: (String _) => cubit.edited(),
                     ),
                     if (cubit.itemId case final String itemId?) ...<Widget>[
                       AppSectionHeader(
@@ -133,13 +144,19 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                         style: TextStyle(color: Theme.of(context).colorScheme.error),
                       ),
                     for (final MetadataEntry entry in state.entries)
-                      _MetadataRow(key: ValueKey<int>(entry.id), entry: entry, error: _entryError(error, entry)),
+                      _MetadataRow(
+                        key: ValueKey<int>(entry.id),
+                        entry: entry,
+                        error: error != null && error is! ItemFormGeneralError ? _entryError(error, entry) : null,
+                      ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       formStrings.metadataHelp,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppThemeColors.of(context).textSecondary),
                     ),
                   ],
+                  ),
+                        ),
                       ),
                     ),
                     AppFooterActions(
@@ -148,7 +165,11 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           label: formStrings.save,
                           expand: true,
                           isLoading: state.status == ItemFormStatus.submitting,
-                          onPressed: () => cubit.submit(name: _name.text, description: _description.text),
+                          onPressed: () {
+                            if (_form.currentState?.validate() ?? false) {
+                              cubit.submit(name: _name.text, description: _description.text);
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -159,17 +180,24 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     );
   }
 
-  String? _entryError(ItemFormError? error, MetadataEntry entry) {
-    final ItemTrackerTranslations$itemTracker$errors$es errors = itemTrackerStrings.itemTracker.errors;
-    return switch (error) {
-      ItemFormDuplicatedKey(:final String key, :final int entryId) when entryId == entry.id =>
-        errors.metadataKeyDuplicated(key: key),
-      ItemFormInvalidNumber(:final int entryId) when entryId == entry.id => errors.numberInvalid,
-      ItemFormValidationError(:final ItemValidationException error, :final int? entryId) when entryId == entry.id =>
-        validationMessage(error),
-      _ => null,
-    };
-  }
+  String? _entryError(ItemFormError error, MetadataEntry entry) => switch (error) {
+        ItemFormDuplicatedKey(:final int entryId) ||
+        ItemFormInvalidNumber(:final int entryId) ||
+        ItemFormValidationError(entryId: final int entryId) when entryId == entry.id =>
+          entryErrorText(error),
+        _ => null,
+      };
+}
+
+/// Texto de un error de una fila de datos adicionales.
+String? entryErrorText(ItemFormError? error) {
+  final ItemTrackerTranslations$itemTracker$errors$es errors = itemTrackerStrings.itemTracker.errors;
+  return switch (error) {
+    ItemFormDuplicatedKey(:final String key) => errors.metadataKeyDuplicated(key: key),
+    ItemFormInvalidNumber() => errors.numberInvalid,
+    ItemFormValidationError(:final ItemValidationException error) => validationMessage(error),
+    ItemFormGeneralError() || null => null,
+  };
 }
 
 class _MetadataRow extends StatefulWidget {
@@ -185,6 +213,20 @@ class _MetadataRow extends StatefulWidget {
 class _MetadataRowState extends State<_MetadataRow> {
   late final TextEditingController _key = TextEditingController(text: widget.entry.key);
   late final TextEditingController _value = TextEditingController(text: widget.entry.text);
+  final GlobalKey<AppTextFieldState> _keyField = GlobalKey<AppTextFieldState>();
+  final GlobalKey<AppTextFieldState> _valueField = GlobalKey<AppTextFieldState>();
+
+  /// La fila con [key] o [text] tal como está en el campo, que puede ir por
+  /// delante del estado del cubit.
+  MetadataEntry _current({String? key, String? text}) =>
+      widget.entry.copyWith(key: key ?? _key.text, text: text ?? _value.text);
+
+  /// Si cambian las demás filas o el tipo de esta, la clave puede pasar a
+  /// estar repetida o el valor a no ser un número: se revalida lo tocado.
+  void _onEntriesChanged(BuildContext context, ItemFormState state) {
+    _keyField.currentState?.revalidate();
+    _valueField.currentState?.revalidate();
+  }
 
   @override
   void dispose() {
@@ -206,14 +248,19 @@ class _MetadataRowState extends State<_MetadataRow> {
             onChanged: (bool flag) => cubit.updateEntry(entry.copyWith(flag: flag)),
           )
         : AppTextField(
+            key: _valueField,
             label: formStrings.value,
             controller: _value,
+            validator: (String? text) => entryErrorText(ItemFormCubit.valueError(_current(text: text ?? ''))),
             keyboardType: entry.type == MetadataValueType.number
                 ? const TextInputType.numberWithOptions(decimal: true, signed: true)
                 : TextInputType.text,
             onChanged: (String text) => cubit.updateEntry(entry.copyWith(text: text)),
           );
-    return Padding(
+    return BlocListener<ItemFormCubit, ItemFormState>(
+      listenWhen: (ItemFormState previous, ItemFormState current) => previous.entries != current.entries,
+      listener: _onEntriesChanged,
+      child: Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s300),
       child: AppCard(
         child: Column(
@@ -226,9 +273,13 @@ class _MetadataRowState extends State<_MetadataRow> {
               children: <Widget>[
                 Expanded(
                   child: AppTextField(
+                    key: _keyField,
                     label: formStrings.key,
                     controller: _key,
                     errorText: widget.error,
+                    validator: (String? key) => entryErrorText(
+                      ItemFormCubit.keyError(_current(key: key ?? ''), context.read<ItemFormCubit>().state.entries),
+                    ),
                     onChanged: (String key) => cubit.updateEntry(entry.copyWith(key: key)),
                   ),
                 ),
@@ -249,6 +300,7 @@ class _MetadataRowState extends State<_MetadataRow> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

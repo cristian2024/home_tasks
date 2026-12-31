@@ -18,6 +18,7 @@ class AddEventScreen extends StatefulWidget {
 class _AddEventScreenState extends State<AddEventScreen> {
   final TextEditingController _title = TextEditingController();
   final TextEditingController _description = TextEditingController();
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
 
   @override
   void dispose() {
@@ -45,8 +46,14 @@ class _AddEventScreenState extends State<AddEventScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Expanded(
-                child: ListView(
+                child: Form(
+                  key: _form,
+                  // Una columna y no un ListView: el Form valida solo los
+                  // campos construidos, y así lo están todos.
+                  child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+                  child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
               if (error != null && error is! ItemValidationException)
                 Text(errorMessage(error), style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -57,6 +64,8 @@ class _AddEventScreenState extends State<AddEventScreen> {
                 maxLength: ItemValidator.maxEventTitleLength,
                 textInputAction: TextInputAction.next,
                 errorText: fieldError(ValidationField.eventTitle),
+                validator: (String? value) => validateWith(value, ItemValidator.eventTitle),
+                onChanged: (String _) => context.read<AddEventCubit>().edited(),
               ),
               const SizedBox(height: AppSpacing.s300),
               AppTextField(
@@ -65,8 +74,12 @@ class _AddEventScreenState extends State<AddEventScreen> {
                 maxLines: 4,
                 maxLength: ItemValidator.maxDescriptionLength,
                 errorText: fieldError(ValidationField.eventDescription),
+                validator: (String? value) => validateWith(value, ItemValidator.eventDescription),
+                onChanged: (String _) => context.read<AddEventCubit>().edited(),
               ),
                   ],
+                  ),
+                  ),
                 ),
               ),
               AppFooterActions(
@@ -76,8 +89,11 @@ class _AddEventScreenState extends State<AddEventScreen> {
                     icon: AppIcons.check,
                     expand: true,
                     isLoading: state.status == AddEventStatus.submitting,
-                    onPressed: () =>
-                        context.read<AddEventCubit>().submit(title: _title.text, description: _description.text),
+                    onPressed: () {
+                      if (_form.currentState?.validate() ?? false) {
+                        context.read<AddEventCubit>().submit(title: _title.text, description: _description.text);
+                      }
+                    },
                   ),
                 ],
               ),
