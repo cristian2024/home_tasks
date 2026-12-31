@@ -11,6 +11,8 @@ HouseholdItem item({
   DateTime? updatedAt,
   String? parentId,
   bool isContainer = false,
+  int? quantity,
+  String unit = '',
 }) =>
     HouseholdItem(
       id: id,
@@ -21,6 +23,8 @@ HouseholdItem item({
       updatedAt: updatedAt ?? t0,
       parentId: parentId,
       isContainer: isContainer,
+      quantity: quantity,
+      unit: unit,
     );
 
 PhysicalIdentifier identifier({

@@ -18,7 +18,7 @@ La configuración nativa (permisos, minSdk 24 y compileSdk 37, entitlements NFC)
 
 ## Recorrido de los criterios de aceptación
 
-1. Pulsa **Cargar datos de ejemplo**: se crean «Caja A» (QR `QR-123`), «Cama» (QR `QR-BED`) y la caja de ropa de invierno (código de barras `049000000443`, con metadatos).
+1. Pulsa **Cargar datos de ejemplo**: se crean «Caja A» (QR `QR-123`), «Cama» (QR `QR-BED`), «Pilas AA» (QR `QR-AA`, con cantidad) y la caja de ropa de invierno (código de barras `049000000443`, con metadatos).
 2. Genera códigos QR con esos textos, o escríbelos en el modo **Código** de la pantalla de escaneo.
 
 | Criterio | Pasos | Resultado esperado |

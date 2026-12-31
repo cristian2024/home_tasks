@@ -28,6 +28,10 @@ enum ItemEventKind {
   /// `description`: su ID.
   childRemoved,
 
+  /// Técnico, al ajustar la cantidad. `title`: la cantidad nueva.
+  /// `description`: vacía.
+  quantityChanged,
+
   /// Funcional, escrito por el usuario. `title` y `description` son texto libre.
   note,
 }

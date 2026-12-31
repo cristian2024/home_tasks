@@ -41,6 +41,18 @@ void main() {
     expect(ItemDataMapper.fromIsarItem(ItemDataMapper.toIsarItem(item())..isContainer = null).isContainer, isFalse);
   });
 
+  test('HouseholdItem conserva la cantidad y la unidad, también en 0; sin los campos se lee sin ellas', () {
+    for (final HouseholdItem original in <HouseholdItem>[
+      item(quantity: 12, unit: 'pilas'),
+      item(quantity: 0),
+      item(),
+    ]) {
+      expect(ItemDataMapper.fromIsarItem(ItemDataMapper.toIsarItem(original)), original);
+    }
+    expect(ItemDataMapper.toIsarItem(item()).quantity, isNull);
+    expect(ItemDataMapper.toIsarItem(item()).unit, isNull);
+  });
+
   test('PhysicalIdentifier ida y vuelta', () {
     final PhysicalIdentifier original = identifier(type: IdentifierType.barcode, rawValue: '049000000443');
 

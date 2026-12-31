@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.0 - 2026-12-31
+
+### Añadido
+
+- Cantidad y unidad opcionales al crear y editar un objeto.
+- El detalle ajusta la cantidad con − y +, sin abrir el formulario. Varios toques seguidos se guardan juntos, con una sola línea en el historial.
+- Con cantidad 0 el objeto sigue y se marca «Agotado», en el detalle y en la lista.
+- La lista y el contenido de un contenedor muestran la cantidad junto al nombre («Pilas AA · 12»). El lector de pantalla dice también la unidad.
+- `ChangeQuantity`, y `quantity` y `unit` en `CreateItem` y `UpdateItem`.
+- Textos nuevos en `item_tracker.quantity`, `item_tracker.form`, `item_tracker.events` e `item_tracker.errors`. Quien inyecta los textos debe añadirlos.
+
+### Cambiado
+
+- La etiqueta de la descripción en el formulario dice que es opcional.
+- item_tracker_domain 0.4.0.
+
 ## 3.1.0 - 2026-12-31
 
 ### Añadido

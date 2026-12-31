@@ -6,6 +6,9 @@ import 'containment_changes.dart';
 /// Edita un objeto. Si algo cambia, actualiza `updatedAt` y registra un
 /// evento técnico con los campos modificados; si no, no escribe nada.
 ///
+/// [call] recibe `quantity` como función para distinguir quitar la cantidad
+/// (`() => null`) de no tocarla (`null`).
+///
 /// Al dejar de ser contenedor (`isContainer: false`), `takeOutContents` saca
 /// su contenido al contenedor del objeto (o lo deja suelto) en la misma
 /// escritura. Sin él, un objeto con contenido sigue siendo contenedor: así no
@@ -24,6 +27,8 @@ class UpdateItem {
     Map<String, Object?>? metadata,
     bool? isContainer,
     bool takeOutContents = false,
+    int? Function()? quantity,
+    String? unit,
   }) async {
     final HouseholdItem? current = await _repository.getById(itemId);
     if (current == null) {
@@ -33,6 +38,8 @@ class UpdateItem {
     final String newName = name == null ? current.name : ItemValidator.name(name);
     final String newDescription = description == null ? current.description : ItemValidator.description(description);
     final ItemMetadata newMetadata = metadata == null ? current.metadata : ItemMetadata(metadata);
+    final int? newQuantity = quantity == null ? current.quantity : ItemValidator.quantity(quantity());
+    final String newUnit = unit == null ? current.unit : ItemValidator.unit(unit);
 
     // Solo hace falta saber qué contiene si se decide si es contenedor.
     final ItemTree? tree = isContainer == null ? null : ItemTree(await _repository.getAll());
@@ -48,6 +55,8 @@ class UpdateItem {
       if (newDescription != current.description) 'description',
       if (newMetadata != current.metadata) 'metadata',
       if (isContainer != null && newIsContainer != wasContainer) 'container',
+      if (newQuantity != current.quantity) 'quantity',
+      if (newUnit != current.unit) 'unit',
     ];
     if (changedFields.isEmpty) {
       return current;
@@ -59,6 +68,8 @@ class UpdateItem {
       description: newDescription,
       metadata: newMetadata,
       isContainer: newIsContainer,
+      quantity: () => newQuantity,
+      unit: newUnit,
       updatedAt: now,
     );
     final ItemEvent updatedEvent = ItemEvent(

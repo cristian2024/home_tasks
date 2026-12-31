@@ -24,6 +24,8 @@ class CreateItem {
     IdentifierInput? identifier,
     String? parentId,
     bool isContainer = false,
+    int? quantity,
+    String unit = '',
   }) async {
     HouseholdItem? parent;
     if (parentId != null) {
@@ -43,6 +45,8 @@ class CreateItem {
       updatedAt: _clock.nowUtc(),
       parentId: parent?.id,
       isContainer: isContainer,
+      quantity: ItemValidator.quantity(quantity),
+      unit: ItemValidator.unit(unit),
     );
 
     PhysicalIdentifier? bound;

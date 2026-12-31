@@ -3,6 +3,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import 'domain/use_cases/add_item_event.dart';
 import 'domain/use_cases/bind_identifier.dart';
+import 'domain/use_cases/change_quantity.dart';
 import 'domain/use_cases/create_item.dart';
 import 'domain/use_cases/delete_item.dart';
 import 'domain/use_cases/find_item_by_identifier.dart';
@@ -20,6 +21,7 @@ class ItemTrackerDependencies {
   const ItemTrackerDependencies({
     required this.createItem,
     required this.updateItem,
+    required this.changeQuantity,
     required this.moveItem,
     required this.deleteItem,
     required this.bindIdentifier,
@@ -41,6 +43,7 @@ class ItemTrackerDependencies {
 
   final CreateItem createItem;
   final UpdateItem updateItem;
+  final ChangeQuantity changeQuantity;
   final MoveItem moveItem;
   final DeleteItem deleteItem;
   final BindIdentifier bindIdentifier;

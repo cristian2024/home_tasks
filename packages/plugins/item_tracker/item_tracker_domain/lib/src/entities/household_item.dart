@@ -19,6 +19,14 @@ class HouseholdItem extends Equatable {
   /// para decidirlo, `ItemTree.isContainer`.
   final bool isContainer;
 
+  /// Cuántas unidades hay, de 0 a `ItemValidator.maxQuantity`; `null` si no se
+  /// lleva la cuenta. Con 0 el objeto sigue existiendo y está agotado
+  /// ([isOutOfStock]).
+  final int? quantity;
+
+  /// Qué se cuenta (p. ej. «pilas»). Vacío si no se dijo.
+  final String unit;
+
   const HouseholdItem({
     required this.id,
     required this.name,
@@ -28,7 +36,11 @@ class HouseholdItem extends Equatable {
     required this.updatedAt,
     this.parentId,
     this.isContainer = false,
+    this.quantity,
+    this.unit = '',
   });
+
+  bool get isOutOfStock => quantity == 0;
 
   HouseholdItem copyWith({
     String? name,
@@ -37,6 +49,8 @@ class HouseholdItem extends Equatable {
     DateTime? updatedAt,
     String? Function()? parentId,
     bool? isContainer,
+    int? Function()? quantity,
+    String? unit,
   }) {
     return HouseholdItem(
       id: id,
@@ -47,11 +61,24 @@ class HouseholdItem extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
       parentId: parentId == null ? this.parentId : parentId(),
       isContainer: isContainer ?? this.isContainer,
+      quantity: quantity == null ? this.quantity : quantity(),
+      unit: unit ?? this.unit,
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[id, name, description, metadata, createdAt, updatedAt, parentId, isContainer];
+  List<Object?> get props => <Object?>[
+        id,
+        name,
+        description,
+        metadata,
+        createdAt,
+        updatedAt,
+        parentId,
+        isContainer,
+        quantity,
+        unit,
+      ];
 
   @override
   bool get stringify => true;

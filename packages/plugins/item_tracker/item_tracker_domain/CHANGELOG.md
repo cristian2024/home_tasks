@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-31
+
+### Añadido
+
+- `HouseholdItem.quantity` (opcional, de 0 a 999999) y `HouseholdItem.unit` (p. ej. «pilas»). `isOutOfStock` dice si está agotado: con cantidad 0, no sin cantidad.
+- `ItemValidator.quantity`, `parseQuantity` (para un campo de texto) y `unit`.
+- La cantidad y la unidad se sincronizan, cada una por su lado. Si dos dispositivos cambian la cantidad a la vez, gana el último cambio.
+- Los tests de contrato del repositorio y de la sincronización comprueban la cantidad, también en 0.
+
+### Cambiado
+
+- **Incompatible:** valores nuevos en `ItemEventKind` (`quantityChanged`), `ValidationField` (`quantity`, `unit`) y `ValidationReason` (`outOfRange`). Un `switch` sin caso por defecto debe añadirlos.
+
 ## 0.3.0 - 2026-12-31
 
 ### Añadido

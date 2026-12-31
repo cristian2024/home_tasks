@@ -12,6 +12,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import 'src/domain/use_cases/add_item_event.dart';
 import 'src/domain/use_cases/bind_identifier.dart';
+import 'src/domain/use_cases/change_quantity.dart';
 import 'src/domain/use_cases/create_item.dart';
 import 'src/domain/use_cases/delete_item.dart';
 import 'src/domain/use_cases/find_item_by_identifier.dart';
@@ -100,7 +101,7 @@ class ItemTrackerPlugin implements HomePlugin {
   IconData get icon => AppIcons.scanLine;
 
   @override
-  String get version => '3.1.0';
+  String get version => '3.2.0';
 
   /// Siempre disponible: sin cámara ni NFC queda la entrada manual. Cada modo
   /// de escaneo comprueba su propio hardware.
@@ -156,6 +157,7 @@ class ItemTrackerPlugin implements HomePlugin {
           ItemTrackerDependencies(
             createItem: CreateItem(repository, ids, clock, eventBus, _containmentPolicy),
             updateItem: UpdateItem(repository, ids, clock),
+            changeQuantity: ChangeQuantity(repository, ids, clock),
             moveItem: MoveItem(repository, ids, clock, _containmentPolicy),
             deleteItem: DeleteItem(repository, ids, clock),
             bindIdentifier: BindIdentifier(repository, ids, clock),
@@ -271,6 +273,7 @@ class ItemTrackerPlugin implements HomePlugin {
                 unbindIdentifier: deps.unbindIdentifier,
                 moveItem: deps.moveItem,
                 deleteItem: deps.deleteItem,
+                changeQuantity: deps.changeQuantity,
                 containmentPolicy: deps.containmentPolicy,
               ),
               child: const ItemDetailScreen(),

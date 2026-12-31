@@ -6,6 +6,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
 import '../common/item_tracker_l10n.dart';
+import '../common/out_of_stock_badge.dart';
 import '../item_tracker_routes.dart';
 import 'item_list_cubit.dart';
 
@@ -70,6 +71,7 @@ class ItemListScreen extends StatelessWidget {
                     : ItemCardList(
                         items: visible,
                         isContainerBuilder: (HouseholdItem item) => state.tree.isContainer(item.id),
+                        showQuantity: true,
                         semanticLabelBuilder: (HouseholdItem item) =>
                             state.tree.isContainer(item.id) ? listStrings.containerLabel(name: item.name) : item.name,
                         subtitleBuilder: (HouseholdItem item) => <String>[
@@ -99,6 +101,7 @@ class ItemCardList extends StatelessWidget {
     this.subtitleBuilder,
     this.enabledBuilder,
     this.isContainerBuilder,
+    this.showQuantity = false,
   });
 
   final List<HouseholdItem> items;
@@ -113,6 +116,9 @@ class ItemCardList extends StatelessWidget {
 
   /// Si el objeto lleva el icono de contenedor; por defecto, si está marcado.
   final bool Function(HouseholdItem item)? isContainerBuilder;
+
+  /// Si se muestra la cantidad junto al nombre y si está agotado.
+  final bool showQuantity;
 
   /// Lo que en pantalla separan símbolos o líneas, con comas al leerlo.
   static final RegExp _separators = RegExp(r' [·›] |\n');
@@ -133,8 +139,17 @@ class ItemCardList extends StatelessWidget {
         final bool selectable = onSelected != null && (enabledBuilder?.call(item) ?? true);
         final String semanticLabel = semanticLabelBuilder?.call(item) ?? item.name;
         final bool isContainer = isContainerBuilder?.call(item) ?? item.isContainer;
+        final int? quantity = showQuantity ? item.quantity : null;
+        final bool outOfStock = quantity == 0;
         return AppCard(
-          semanticLabel: subtitle.isEmpty ? semanticLabel : '$semanticLabel, ${subtitle.replaceAll(_separators, ', ')}',
+          semanticLabel: <String>[
+            semanticLabel,
+            if (outOfStock)
+              itemTrackerStrings.itemTracker.quantity.outOfStock.toLowerCase()
+            else if (quantity != null)
+              formatQuantity(quantity, item.unit),
+            if (subtitle.isNotEmpty) subtitle.replaceAll(_separators, ', '),
+          ].join(', '),
           onTap: selectable ? () => onSelected!(item) : null,
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s300, AppSpacing.sm, AppSpacing.s300),
           child: ExcludeSemantics(
@@ -144,10 +159,17 @@ class ItemCardList extends StatelessWidget {
               minTileHeight: AppSizes.iconMedium,
               enabled: onSelected == null || selectable,
               leading: Icon(isContainer ? AppIcons.archive : AppIcons.box),
-              title: Text(item.name),
-              subtitle: subtitle.isEmpty
+              title: Text(showQuantity ? nameWithQuantity(item) : item.name),
+              subtitle: subtitle.isEmpty && !outOfStock
                   ? null
-                  : Text(subtitle, style: subtitleStyle, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (subtitle.isNotEmpty)
+                          Text(subtitle, style: subtitleStyle, maxLines: 3, overflow: TextOverflow.ellipsis),
+                        if (outOfStock) const OutOfStockBadge(),
+                      ],
+                    ),
               trailing: selectable ? Icon(AppIcons.chevronRight, size: AppSizes.iconCompact, color: colors.textTertiary) : null,
             ),
           ),

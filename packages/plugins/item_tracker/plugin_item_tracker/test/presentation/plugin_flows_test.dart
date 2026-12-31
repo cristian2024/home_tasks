@@ -388,6 +388,92 @@ void main() {
     });
   });
 
+  group('cantidad', () {
+    testWidgets('el detalle la ajusta, avisa al agotarse y lo deja en el historial', (WidgetTester tester) async {
+      final HouseholdItem batteries = await harness.createItem('Pilas AA', quantity: 2, unit: 'pilas');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(batteries.id));
+      expect(find.text('2 pilas'), findsOneWidget);
+      expect(find.text('Agotado'), findsNothing);
+
+      await tester.tap(find.byTooltip('Quitar una'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Quitar una'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      expect(find.text('0 pilas'), findsOneWidget);
+      expect(find.text('Agotado'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cantidad'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Cantidad')),
+        isSemantics(value: '0 pilas, agotado', hasIncreaseAction: true, hasDecreaseAction: false),
+      );
+      await tester.scrollUntilVisible(find.text('Cantidad cambiada a 0'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Cantidad cambiada a 1'), findsNothing);
+      expect((await harness.repository.getById(batteries.id))!.quantity, 0);
+    });
+
+    testWidgets('sin cantidad no muestra el control', (WidgetTester tester) async {
+      final HouseholdItem lamp = await harness.createItem('Linterna');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(lamp.id));
+
+      expect(find.byType(AppQuantityStepper), findsNothing);
+    });
+
+    testWidgets('editar justo después de ajustarla abre el formulario con la nueva', (WidgetTester tester) async {
+      final HouseholdItem batteries = await harness.createItem('Pilas AA', quantity: 2, unit: 'pilas');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(batteries.id));
+
+      await tester.tap(find.byTooltip('Añadir una'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Editar objeto'));
+      await tester.pumpAndSettle();
+
+      final Finder quantity = find.widgetWithText(AppTextField, 'Cantidad (opcional)');
+      expect(find.descendant(of: quantity, matching: find.text('3')), findsOneWidget);
+      expect(find.widgetWithText(AppTextField, 'pilas'), findsOneWidget);
+
+      await tester.enterText(quantity, '');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppQuantityStepper), findsNothing);
+      expect((await harness.repository.getById(batteries.id))!.quantity, isNull);
+    });
+
+    testWidgets('el formulario rechaza una cantidad con decimales', (WidgetTester tester) async {
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.create);
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Pilas');
+      await tester.enterText(find.widgetWithText(AppTextField, 'Cantidad (opcional)'), '1,5');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Escribe un número entero, sin decimales.'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(AppTextField, 'Cantidad (opcional)'), '1000000');
+      await tester.pumpAndSettle();
+      expect(find.text('La cantidad máxima es 999999.'), findsOneWidget);
+      expect(await harness.repository.getAll(), isEmpty);
+    });
+
+    testWidgets('la lista y el contenido la muestran junto al nombre, o «Agotado»', (WidgetTester tester) async {
+      final HouseholdItem kitchen = await harness.createItem('Cocina', isContainer: true);
+      await harness.createItem('Pilas AA', parentId: kitchen.id, quantity: 12, unit: 'pilas');
+      await harness.createItem('Bombillos', parentId: kitchen.id, quantity: 0);
+      await harness.createItem('Velas', quantity: 4);
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.items);
+
+      expect(find.text('Pilas AA · 12'), findsOneWidget);
+      expect(find.text('Bombillos'), findsOneWidget);
+      expect(find.text('Agotado'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pilas AA, 12 pilas, Cocina'), findsOneWidget);
+      expect(find.bySemanticsLabel('Bombillos, agotado, Cocina'), findsOneWidget);
+      expect(find.bySemanticsLabel('Velas, 4'), findsOneWidget);
+
+      await tester.tap(find.text('Cocina').first);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Pilas AA · 12'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Agotado'), findsOneWidget);
+    });
+  });
+
   group('contenedores', () {
     Finder scrollable() => find.byType(Scrollable).first;
 

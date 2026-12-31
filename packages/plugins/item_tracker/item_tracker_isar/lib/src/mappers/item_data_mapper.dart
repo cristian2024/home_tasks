@@ -19,7 +19,9 @@ abstract final class ItemDataMapper {
     ..createdAt = item.createdAt.toUtc()
     ..updatedAt = item.updatedAt.toUtc()
     ..parentId = item.parentId
-    ..isContainer = item.isContainer;
+    ..isContainer = item.isContainer
+    ..quantity = item.quantity
+    ..unit = item.unit.isEmpty ? null : item.unit;
 
   static HouseholdItem fromIsarItem(IsarHouseholdItem model) => HouseholdItem(
         id: model.id,
@@ -30,6 +32,8 @@ abstract final class ItemDataMapper {
         updatedAt: model.updatedAt.toUtc(),
         parentId: model.parentId,
         isContainer: model.isContainer ?? false,
+        quantity: model.quantity,
+        unit: model.unit ?? '',
       );
 
   static IsarPhysicalIdentifier toIsarIdentifier(PhysicalIdentifier identifier) => IsarPhysicalIdentifier()

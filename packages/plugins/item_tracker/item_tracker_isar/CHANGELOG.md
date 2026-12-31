@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5 - 2026-12-31
+
+### Añadido
+
+- Guarda la cantidad y la unidad (`HouseholdItem.quantity` y `unit`). Los objetos guardados antes se leen sin ellas. Al actualizar, se recuperan las que la versión anterior recibió de otros dispositivos.
+
+### Cambiado
+
+- item_tracker_domain 0.4.0.
+
 ## 0.1.4 - 2026-12-31
 
 ### Añadido

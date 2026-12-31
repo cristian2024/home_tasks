@@ -66,7 +66,7 @@ final class ItemContainmentTooDeepException extends ItemTrackerException {
   String toString() => 'ItemContainmentTooDeepException($maxDepth)';
 }
 
-enum ValidationField { name, description, metadata, identifierValue, eventTitle, eventDescription }
+enum ValidationField { name, description, metadata, identifierValue, eventTitle, eventDescription, quantity, unit }
 
 enum ValidationReason {
   /// Vacío (tras recortar espacios cuando aplica).
@@ -78,7 +78,11 @@ enum ValidationReason {
   /// Supera el número máximo de entradas (metadatos).
   tooManyEntries,
 
-  /// Formato no válido (clave de metadato, caracteres de control).
+  /// Número fuera de los límites admitidos.
+  outOfRange,
+
+  /// Formato no válido (clave de metadato, caracteres de control, cantidad que
+  /// no es un número entero).
   invalidFormat,
 
   /// Tipo de valor de metadato no admitido.

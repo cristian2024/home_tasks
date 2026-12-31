@@ -55,6 +55,7 @@ class TestUseCases {
   DeleteItem get deleteItem => DeleteItem(repository, ids, clock);
   WatchItemTree get watchItemTree => WatchItemTree(repository);
   UpdateItem get updateItem => UpdateItem(repository, ids, clock);
+  ChangeQuantity get changeQuantity => ChangeQuantity(repository, ids, clock);
   BindIdentifier get bindIdentifier => BindIdentifier(repository, ids, clock);
   UnbindIdentifier get unbindIdentifier => UnbindIdentifier(repository, ids, clock);
   FindItemByIdentifier get findItemByIdentifier => FindItemByIdentifier(repository);
@@ -128,6 +129,8 @@ class PluginHarness {
     String? nfc,
     String? parentId,
     bool isContainer = false,
+    int? quantity,
+    String unit = '',
   }) async {
     await _ensureInitialized();
     final ItemTrackerDependencies deps = locator.get<ItemTrackerDependencies>();
@@ -136,6 +139,8 @@ class PluginHarness {
       identifier: qr == null ? null : (rawValue: qr, type: IdentifierType.qr),
       parentId: parentId,
       isContainer: isContainer,
+      quantity: quantity,
+      unit: unit,
     );
     if (nfc != null) {
       await deps.bindIdentifier(item.id, rawValue: nfc, type: IdentifierType.nfc);

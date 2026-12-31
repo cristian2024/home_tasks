@@ -37,6 +37,8 @@ void householdItemRepositoryContract(
       DateTime? updatedAt,
       String? parentId,
       bool isContainer = false,
+      int? quantity,
+      String unit = '',
     }) =>
         HouseholdItem(
           id: id,
@@ -47,6 +49,8 @@ void householdItemRepositoryContract(
           updatedAt: updatedAt ?? t0,
           parentId: parentId,
           isContainer: isContainer,
+          quantity: quantity,
+          unit: unit,
         );
 
     ItemEvent event(String id, {String itemId = 'item-1', ItemEventKind kind = ItemEventKind.note, DateTime? at}) =>
@@ -154,6 +158,19 @@ void householdItemRepositoryContract(
 
         await repository.updateItem(item(), event('e1', kind: ItemEventKind.updated));
         expect((await repository.getById('item-1'))?.isContainer, isFalse);
+      });
+
+      test('guarda, cambia y quita la cantidad y su unidad', () async {
+        await repository.createItem(item(quantity: 12, unit: 'pilas'), events: const <ItemEvent>[]);
+        expect(await repository.getById('item-1'), item(quantity: 12, unit: 'pilas'));
+
+        final ItemEvent emptied = event('e1', kind: ItemEventKind.quantityChanged);
+        await repository.updateItem(item(quantity: 0, unit: 'pilas'), emptied);
+        expect((await repository.getById('item-1'))?.quantity, 0);
+        expect(await repository.watchEvents('item-1').first, <ItemEvent>[emptied]);
+
+        await repository.updateItem(item(), event('e2', kind: ItemEventKind.updated));
+        expect(await repository.getById('item-1'), item());
       });
 
       test('getAll devuelve todos los objetos', () async {

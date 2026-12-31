@@ -44,10 +44,62 @@ void main() {
 
   tearDown(() => eventBus.dispose());
 
+  group('ChangeQuantity', () {
+    final DateTime later = t0.add(const Duration(hours: 1));
+    late ChangeQuantity changeQuantity;
+
+    setUp(() => changeQuantity = ChangeQuantity(repository, ids, FixedClock(later)));
+
+    test('guarda la cantidad con su evento técnico', () async {
+      final HouseholdItem batteries = item(quantity: 1, unit: 'pilas');
+      when(() => repository.getById('item-1')).thenAnswer((_) async => batteries);
+
+      final HouseholdItem result = await changeQuantity('item-1', 0);
+
+      expect(result, batteries.copyWith(quantity: () => 0, updatedAt: later));
+      verify(
+        () => repository.updateItem(
+          result,
+          ItemEvent(
+            id: 'id-1',
+            itemId: 'item-1',
+            kind: ItemEventKind.quantityChanged,
+            title: '0',
+            description: '',
+            timestamp: later,
+          ),
+        ),
+      ).called(1);
+    });
+
+    test('la misma cantidad, una no válida o un objeto borrado no escriben nada', () async {
+      final HouseholdItem batteries = item(quantity: 3);
+      when(() => repository.getById('item-1')).thenAnswer((_) async => batteries);
+
+      expect(await changeQuantity('item-1', 3), batteries);
+      await expectLater(
+        changeQuantity('item-1', -1),
+        throwsValidation(ValidationField.quantity, ValidationReason.outOfRange),
+      );
+      await expectLater(changeQuantity('otro', 1), throwsA(isA<ItemNotFoundException>()));
+      verifyNever(() => repository.updateItem(any(), any()));
+    });
+  });
+
   group('CreateItem', () {
     late CreateItem createItem;
 
     setUp(() => createItem = CreateItem(repository, ids, clock, eventBus));
+
+    test('crea el objeto con su cantidad y su unidad, validadas', () async {
+      final HouseholdItem created = await createItem(name: 'Pilas AA', quantity: 12, unit: ' pilas ');
+
+      expect(created, item(id: 'id-1', name: 'Pilas AA', quantity: 12, unit: 'pilas'));
+      await expectLater(
+        createItem(name: 'Pilas AA', quantity: 1000000),
+        throwsValidation(ValidationField.quantity, ValidationReason.outOfRange),
+      );
+    });
 
     test('crea el objeto con evento técnico y publica ItemCreatedCrossEvent', () async {
       final Future<ItemCreatedCrossEvent> published = eventBus.on<ItemCreatedCrossEvent>().first;
@@ -341,6 +393,29 @@ void main() {
 
       final ItemEvent event = verify(() => repository.updateItem(any(), captureAny())).captured.single as ItemEvent;
       expect(event.description, 'description');
+    });
+
+    test('pone y quita la cantidad y la unidad; sin indicarlas no las toca', () async {
+      final HouseholdItem batteries = item(quantity: 12, unit: 'pilas');
+      when(() => repository.getById('item-1')).thenAnswer((_) async => batteries);
+
+      expect(await updateItem('item-1', name: 'Caja A'), batteries);
+      verifyNever(() => repository.updateItem(any(), any()));
+
+      final HouseholdItem cleared = await updateItem('item-1', quantity: () => null, unit: ' ');
+      expect(cleared.quantity, isNull);
+      expect(cleared.unit, '');
+      final ItemEvent event = verify(() => repository.updateItem(cleared, captureAny())).captured.single as ItemEvent;
+      expect(event.description, 'quantity,unit');
+
+      await expectLater(
+        updateItem('item-1', quantity: () => -1),
+        throwsValidation(ValidationField.quantity, ValidationReason.outOfRange),
+      );
+      await expectLater(
+        updateItem('item-1', unit: 'a' * 31),
+        throwsValidation(ValidationField.unit, ValidationReason.tooLong),
+      );
     });
 
     test('activar «Puede contener objetos» lo registra', () async {
