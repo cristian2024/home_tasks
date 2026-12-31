@@ -12,7 +12,21 @@ import 'field_error.dart';
 /// ([counterThreshold]), con el texto de [counterText] («84 de 100»). Con más
 /// de una línea, el campo empieza con [minLines] (por defecto
 /// [multilineMinLines]) y crece hasta [maxLines].
-class AppTextField extends StatelessWidget {
+///
+/// **Validación.** Es un [FormField]: dentro de un [Form], `validate()` del
+/// formulario lo valida con [validator]. El propio campo decide cuándo mostrar
+/// el error, para que todos los formularios se comporten igual:
+/// - Sin tocar, no muestra error mientras se escribe.
+/// - Queda tocado al salir de él (si [validateOnExit]) o al validar el
+///   formulario, p. ej. al pulsar Guardar.
+/// - Desde entonces se revalida con cada cambio: el error aparece o se va al
+///   momento.
+///
+/// Si su validez depende de otro campo, quien lo usa llama a
+/// [AppTextFieldState.revalidate] (con una `GlobalKey<AppTextFieldState>`)
+/// cuando ese otro cambia. [errorText] muestra un error que no sale de
+/// [validator] (p. ej. el que devuelve el guardado) y tiene prioridad.
+class AppTextField extends FormField<String> {
   const AppTextField({
     super.key,
     required this.label,
@@ -30,9 +44,11 @@ class AppTextField extends StatelessWidget {
     this.minLines,
     this.maxLength,
     this.counterText,
-    this.enabled = true,
+    super.enabled = true,
     this.autofocus = false,
-  });
+    super.validator,
+    this.validateOnExit = true,
+  }) : super(autovalidateMode: AutovalidateMode.disabled, builder: _build);
 
   /// Parte de [maxLength] a partir de la cual se muestra el contador.
   static const double counterThreshold = 0.8;
@@ -44,6 +60,9 @@ class AppTextField extends StatelessWidget {
   /// Para llevar el foco al campo, p. ej. al campo con error al guardar.
   final FocusNode? focusNode;
   final String? hint;
+
+  /// Error que no sale de [validator] (p. ej. el que devuelve el guardado).
+  /// Tiene prioridad sobre el de [validator].
   final String? errorText;
   final String? helperText;
   final IconData? prefixIcon;
@@ -60,12 +79,104 @@ class AppTextField extends StatelessWidget {
 
   /// Texto del contador a partir de lo escrito y el máximo. Sin él, `84/100`.
   final String Function(int current, int max)? counterText;
-  final bool enabled;
   final bool autofocus;
 
-  bool get _multiline => maxLines != 1;
+  /// Si salir del campo lo valida. Con `false`, solo lo marca como tocado
+  /// validar el formulario (p. ej. un campo que se cierra al salir de él).
+  final bool validateOnExit;
 
-  int? get _minLines => _multiline ? minLines ?? multilineMinLines : null;
+  static Widget _build(FormFieldState<String> field) => (field as AppTextFieldState)._buildField();
+
+  @override
+  AppTextFieldState createState() => AppTextFieldState();
+}
+
+/// Estado de [AppTextField]. Con una `GlobalKey<AppTextFieldState>`, quien usa
+/// el campo puede pedir [revalidate] cuando cambia otro del que depende.
+class AppTextFieldState extends FormFieldState<String> {
+  TextEditingController? _ownController;
+  FocusNode? _ownFocusNode;
+  bool _touched = false;
+
+  @override
+  AppTextField get widget => super.widget as AppTextField;
+
+  TextEditingController get _controller => widget.controller ?? (_ownController ??= TextEditingController());
+
+  FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+
+  /// Si ya muestra su validación: desde que se salió de él o se validó el
+  /// formulario.
+  bool get isTouched => _touched;
+
+  @override
+  void initState() {
+    super.initState();
+    setValue(_controller.text);
+    _controller.addListener(_onControllerChanged);
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(AppTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      (oldWidget.controller ?? _ownController)?.removeListener(_onControllerChanged);
+      _controller.addListener(_onControllerChanged);
+      setValue(_controller.text);
+    }
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocusNode)?.removeListener(_onFocusChanged);
+      _focusNode.addListener(_onFocusChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    _focusNode.removeListener(_onFocusChanged);
+    _ownController?.dispose();
+    _ownFocusNode?.dispose();
+    super.dispose();
+  }
+
+  /// Lo valida y lo marca como tocado. Es lo que hace `validate()` del [Form].
+  @override
+  bool validate() {
+    _touched = true;
+    return super.validate();
+  }
+
+  /// Vuelve a validarlo solo si ya está tocado. Para un campo cuya validez
+  /// depende de otro, cuando ese otro cambia.
+  void revalidate() {
+    if (_touched) {
+      validate();
+    }
+  }
+
+  /// Lo devuelve a «sin tocar», sin error y con el texto vacío.
+  @override
+  void reset() {
+    _touched = false;
+    _controller.clear();
+    super.reset();
+    setValue(_controller.text);
+  }
+
+  void _onControllerChanged() {
+    final String text = _controller.text;
+    if (text != value) {
+      didChange(text);
+      revalidate();
+    }
+  }
+
+  void _onFocusChanged() {
+    if (!_focusNode.hasFocus && widget.validateOnExit && mounted) {
+      validate();
+    }
+  }
 
   Widget? _counter(
     BuildContext context, {
@@ -73,51 +184,55 @@ class AppTextField extends StatelessWidget {
     required bool isFocused,
     required int? maxLength,
   }) {
-    if (maxLength == null || currentLength < maxLength * counterThreshold) {
+    if (maxLength == null || currentLength < maxLength * AppTextField.counterThreshold) {
       return null;
     }
-    final String Function(int current, int max)? counterText = this.counterText;
+    final String Function(int current, int max)? counterText = widget.counterText;
     return Text(counterText == null ? '$currentLength/$maxLength' : counterText(currentLength, maxLength));
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildField() {
+    final AppTextField field = widget;
     final ThemeData theme = Theme.of(context);
     final AppThemeColors colors = AppThemeColors.of(context);
-    final IconData? prefixIcon = this.prefixIcon;
-    final String? errorText = this.errorText;
+    final IconData? prefixIcon = field.prefixIcon;
+    final String? shownError = field.errorText ?? errorText;
+    final bool multiline = field.maxLines != 1;
+    final int? minLines = multiline ? field.minLines ?? AppTextField.multilineMinLines : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ExcludeSemantics(child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: colors.textPrimary))),
+        ExcludeSemantics(
+          child: Text(field.label, style: theme.textTheme.labelLarge?.copyWith(color: colors.textPrimary)),
+        ),
         const SizedBox(height: AppSpacing.s150),
         Semantics(
-          label: label,
+          label: field.label,
           child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            minLines: _minLines,
-            maxLines: maxLines,
-            maxLength: maxLength,
+            controller: _controller,
+            focusNode: _focusNode,
+            onChanged: field.onChanged,
+            onSubmitted: field.onSubmitted,
+            keyboardType: field.keyboardType,
+            textInputAction: field.textInputAction,
+            minLines: minLines,
+            maxLines: field.maxLines,
+            maxLength: field.maxLength,
             buildCounter: _counter,
-            enabled: enabled,
-            autofocus: autofocus,
+            enabled: field.enabled,
+            autofocus: field.autofocus,
             decoration: InputDecoration(
-              hintText: hint,
-              error: errorText == null ? null : FieldError(errorText),
-              helperText: helperText,
+              hintText: field.hint,
+              error: shownError == null ? null : FieldError(shownError),
+              helperText: field.helperText,
               helperMaxLines: 3,
               errorMaxLines: 3,
               prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, color: colors.textTertiary),
               prefixIconConstraints: const BoxConstraints(minWidth: AppSizes.minTouchTarget),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.s300,
-                vertical: (_minLines ?? 1) > 1 ? AppSpacing.md : AppSpacing.s300,
+                vertical: (minLines ?? 1) > 1 ? AppSpacing.md : AppSpacing.s300,
               ),
             ),
           ),

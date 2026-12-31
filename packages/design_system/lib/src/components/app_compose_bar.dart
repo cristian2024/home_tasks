@@ -22,6 +22,12 @@ import 'field_error.dart';
 /// despliegan las opciones sin cerrar el teclado: el campo conserva el foco
 /// real y el chip se marca como activo. Al elegir, se cierran y el foco vuelve
 /// al campo. Con [errorText], el error sustituye a esa línea.
+///
+/// **Validación.** Con [validator], Enviar no llama a [onSubmitted] si hay
+/// error: lo muestra y, desde entonces, lo revalida con cada cambio, así que
+/// se va al corregirlo. Tras un envío válido, la barra vuelve a «sin tocar».
+/// Salir del campo no valida: la barra se cierra al salir. [errorText] muestra
+/// un error externo (p. ej. del guardado) y tiene prioridad.
 class AppComposeBar<T> extends StatefulWidget {
   const AppComposeBar({
     super.key,
@@ -34,6 +40,7 @@ class AppComposeBar<T> extends StatefulWidget {
     this.focusNode,
     this.hint,
     this.errorText,
+    this.validator,
     this.destinationLabel,
     this.destinations = const <Never>[],
     this.selectedDestination,
@@ -56,6 +63,9 @@ class AppComposeBar<T> extends StatefulWidget {
   final String? hint;
   final String? errorText;
 
+  /// Devuelve el error del texto, o `null` si es válido.
+  final FormFieldValidator<String>? validator;
+
   /// Texto delante del chip de destino (p. ej. «Se añadirá a»).
   final String? destinationLabel;
 
@@ -76,11 +86,16 @@ class _AppComposeBarState<T> extends State<AppComposeBar<T>> {
   FocusNode? _ownFocusNode;
   bool _choosing = false;
 
+  /// Desde que un envío falla la validación, se revalida con cada cambio.
+  bool _touched = false;
+  String? _validationError;
+
   FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode(debugLabel: 'AppComposeBar'));
 
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_onTextChanged);
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
       if (mounted) {
         _focusNode.requestFocus();
@@ -89,13 +104,37 @@ class _AppComposeBarState<T> extends State<AppComposeBar<T>> {
   }
 
   @override
+  void didUpdateWidget(AppComposeBar<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onTextChanged);
+      widget.controller.addListener(_onTextChanged);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.controller.removeListener(_onTextChanged);
     _ownFocusNode?.dispose();
     super.dispose();
   }
 
+  void _onTextChanged() {
+    if (_touched) {
+      setState(() => _validationError = widget.validator?.call(widget.controller.text));
+    }
+  }
+
   void _submit() {
-    widget.onSubmitted(widget.controller.text);
+    final String text = widget.controller.text;
+    final String? error = widget.validator?.call(text);
+    setState(() {
+      _touched = error != null;
+      _validationError = error;
+    });
+    if (error == null) {
+      widget.onSubmitted(text);
+    }
     _focusNode.requestFocus();
   }
 
@@ -111,7 +150,7 @@ class _AppComposeBarState<T> extends State<AppComposeBar<T>> {
     final TextTheme textTheme = theme.textTheme;
     final AppThemeColors colors = AppThemeColors.of(context);
     final List<BoxShadow> shadow = theme.brightness == Brightness.dark ? AppElevation.dark2 : AppElevation.light2;
-    final String? errorText = widget.errorText;
+    final String? errorText = widget.errorText ?? _validationError;
     final List<AppChoice<T>> destinations = widget.destinations;
     final bool showDestination = destinations.isNotEmpty && errorText == null;
     final TextStyle? captionStyle = textTheme.bodySmall?.copyWith(color: colors.textSecondary);

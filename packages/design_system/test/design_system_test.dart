@@ -1054,6 +1054,137 @@ void main() {
     });
   });
 
+  group('AppTextField · validación', () {
+    const String required = 'Escribe un nombre.';
+    String? validateName(String? value) => (value ?? '').trim().isEmpty ? required : null;
+
+    /// Un formulario con el campo validado y otro campo al que mover el foco.
+    Widget form(
+      GlobalKey<FormState> formKey, {
+      Key? fieldKey,
+      bool validateOnExit = true,
+      String? errorText,
+    }) =>
+        host(
+          Form(
+            key: formKey,
+            child: Column(
+              children: <Widget>[
+                AppTextField(
+                  key: fieldKey,
+                  label: 'Nombre',
+                  validator: validateName,
+                  validateOnExit: validateOnExit,
+                  errorText: errorText,
+                ),
+                const AppTextField(label: 'Otro'),
+              ],
+            ),
+          ),
+        );
+
+    Future<void> leaveField(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(AppTextField, 'Otro'));
+      await tester.pump();
+    }
+
+    testWidgets('sin tocar no muestra error al escribir', (WidgetTester tester) async {
+      await tester.pumpWidget(form(GlobalKey<FormState>()));
+
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'a');
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), '');
+      await tester.pump();
+
+      expect(find.text(required), findsNothing);
+    });
+
+    testWidgets('al salir del campo lo valida', (WidgetTester tester) async {
+      await tester.pumpWidget(form(GlobalKey<FormState>()));
+
+      await tester.tap(find.widgetWithText(AppTextField, 'Nombre'));
+      await tester.pump();
+      await leaveField(tester);
+
+      expect(find.text(required), findsOneWidget);
+    });
+
+    testWidgets('con validateOnExit en false, salir no lo valida', (WidgetTester tester) async {
+      await tester.pumpWidget(form(GlobalKey<FormState>(), validateOnExit: false));
+
+      await tester.tap(find.widgetWithText(AppTextField, 'Nombre'));
+      await tester.pump();
+      await leaveField(tester);
+
+      expect(find.text(required), findsNothing);
+    });
+
+    testWidgets('tras validar el formulario, el error aparece y se va al escribir', (WidgetTester tester) async {
+      final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(form(formKey));
+
+      expect(formKey.currentState!.validate(), isFalse);
+      await tester.pump();
+      expect(find.text(required), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Leche');
+      await tester.pump();
+      expect(find.text(required), findsNothing);
+
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), ' ');
+      await tester.pump();
+      expect(find.text(required), findsOneWidget);
+    });
+
+    testWidgets('revalidate solo actúa con el campo tocado', (WidgetTester tester) async {
+      final GlobalKey<AppTextFieldState> field = GlobalKey<AppTextFieldState>();
+      await tester.pumpWidget(form(GlobalKey<FormState>(), fieldKey: field));
+
+      field.currentState!.revalidate();
+      await tester.pump();
+      expect(find.text(required), findsNothing);
+      expect(field.currentState!.isTouched, isFalse);
+
+      field.currentState!.validate();
+      await tester.pump();
+      expect(field.currentState!.isTouched, isTrue);
+      expect(find.text(required), findsOneWidget);
+    });
+
+    testWidgets('errorText se muestra aunque el campo sea válido', (WidgetTester tester) async {
+      await tester.pumpWidget(form(GlobalKey<FormState>(), errorText: 'Ya existe.'));
+
+      expect(find.text('Ya existe.'), findsOneWidget);
+    });
+
+    testWidgets('reset lo deja sin tocar, sin error y vacío', (WidgetTester tester) async {
+      final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(form(formKey));
+      formKey.currentState!.validate();
+      await tester.pump();
+
+      formKey.currentState!.reset();
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), '');
+      await tester.pump();
+
+      expect(find.text(required), findsNothing);
+    });
+
+    testWidgets('validar no añade destinos de foco vacíos', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await tester.pumpWidget(form(GlobalKey<FormState>()));
+
+      final SemanticsFinder unlabeledFocusable = find.semantics.byPredicate((SemanticsNode node) {
+        final SemanticsData data = node.getSemanticsData();
+        return data.hasAction(SemanticsAction.focus) &&
+            data.label.isEmpty &&
+            data.tooltip.isEmpty &&
+            data.value.isEmpty;
+      });
+      expect(unlabeledFocusable, findsNothing);
+      semantics.dispose();
+    });
+  });
+
   group('AppTopBar', () {
     testWidgets('sin flecha, el título empieza en el margen', (WidgetTester tester) async {
       await tester.pumpWidget(
