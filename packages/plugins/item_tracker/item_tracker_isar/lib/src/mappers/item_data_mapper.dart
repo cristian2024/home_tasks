@@ -15,7 +15,8 @@ abstract final class ItemDataMapper {
     ..id = item.id
     ..name = item.name
     ..description = item.description
-    ..metadataJson = jsonEncode(item.metadata.values)
+    ..metadataJson = jsonEncode(ItemPropertyCodec.encodeLegacy(item.properties))
+    ..propertiesJson = encodeProperties(item.properties)
     ..createdAt = item.createdAt.toUtc()
     ..updatedAt = item.updatedAt.toUtc()
     ..parentId = item.parentId
@@ -27,7 +28,10 @@ abstract final class ItemDataMapper {
         id: model.id,
         name: model.name,
         description: model.description,
-        metadata: ItemMetadata((jsonDecode(model.metadataJson) as Map<String, Object?>)),
+        properties: ItemPropertyCodec.decode(
+          jsonDecode(model.propertiesJson ?? '{}') as Map<String, Object?>,
+          legacy: jsonDecode(model.metadataJson),
+        ),
         createdAt: model.createdAt.toUtc(),
         updatedAt: model.updatedAt.toUtc(),
         parentId: model.parentId,
@@ -42,6 +46,12 @@ abstract final class ItemDataMapper {
     ..type = identifier.type
     ..itemId = identifier.itemId
     ..boundAt = identifier.boundAt.toUtc();
+
+  /// Las propiedades en JSON, o `null` si no hay ninguna que guardar.
+  static String? encodeProperties(ItemProperties properties) {
+    final Map<String, Object?> values = ItemPropertyCodec.encode(properties);
+    return values.isEmpty ? null : jsonEncode(values);
+  }
 
   static PhysicalIdentifier fromIsarIdentifier(IsarPhysicalIdentifier model) => PhysicalIdentifier(
         id: model.id,

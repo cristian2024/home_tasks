@@ -8,7 +8,8 @@ import '../entities/item_event.dart';
 import '../entities/physical_identifier.dart';
 import '../errors/item_tracker_exception.dart';
 import '../repositories/household_item_repository.dart';
-import '../value_objects/item_metadata.dart';
+import '../value_objects/item_properties.dart';
+import '../value_objects/item_property.dart';
 
 /// Tests de contrato de [HouseholdItemRepository]. Toda implementación (en
 /// memoria o de cualquier motor de base de datos) debe pasarlos.
@@ -33,7 +34,7 @@ void householdItemRepositoryContract(
     HouseholdItem item({
       String id = 'item-1',
       String name = 'Caja A',
-      ItemMetadata metadata = const ItemMetadata.empty(),
+      ItemProperties properties = const ItemProperties.empty(),
       DateTime? updatedAt,
       String? parentId,
       bool isContainer = false,
@@ -44,7 +45,7 @@ void householdItemRepositoryContract(
           id: id,
           name: name,
           description: '',
-          metadata: metadata,
+          properties: properties,
           createdAt: t0,
           updatedAt: updatedAt ?? t0,
           parentId: parentId,
@@ -64,7 +65,16 @@ void householdItemRepositoryContract(
 
     group('objetos', () {
       test('createItem guarda el objeto, su identificador y sus eventos', () async {
-        final HouseholdItem original = item(metadata: ItemMetadata(<String, Object?>{'peso_kg': 12.5, 'fragil': true}));
+        final HouseholdItem original = item(
+          properties: ItemProperties(<ItemProperty>[
+            const SizeProperty(ItemSize.medium),
+            const DimensionsProperty(height: 20, depth: 10.5),
+            const ColorNameProperty('Rojo'),
+            PurchaseDateProperty(DateTime.utc(2026, 3, 3)),
+            const CustomProperty(id: 'uuid-1', name: 'Garantía hasta', value: 'Marzo de 2028'),
+            CustomProperty.legacy('fragil', true),
+          ]),
+        );
         await repository.createItem(
           original,
           identifier: ident('i1', 'QR-123', IdentifierType.qr),
@@ -109,7 +119,7 @@ void householdItemRepositoryContract(
         await repository.createItem(item(), events: const <ItemEvent>[]);
         final HouseholdItem updated = item(
           name: 'Caja B',
-          metadata: ItemMetadata(<String, Object?>{'unidades': 3}),
+          properties: ItemProperties(const <ItemProperty>[CapacityProperty(1.5)]),
           updatedAt: t0.add(const Duration(hours: 1)),
         );
 

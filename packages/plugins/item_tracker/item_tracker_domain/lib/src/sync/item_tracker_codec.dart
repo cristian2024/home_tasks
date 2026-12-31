@@ -3,8 +3,8 @@ import 'package:core_sync/core_sync.dart';
 import '../entities/household_item.dart';
 import '../entities/item_event.dart';
 import '../entities/physical_identifier.dart';
-import '../errors/item_tracker_exception.dart';
-import '../value_objects/item_metadata.dart';
+import '../value_objects/item_properties.dart';
+import 'item_property_codec.dart';
 
 /// Colecciones de item_tracker en la sincronización.
 abstract final class ItemTrackerCollections {
@@ -32,10 +32,29 @@ abstract final class ItemTrackerCodec {
   static const String quantity = 'quantity';
   static const String unit = 'unit';
 
-  static Map<String, Object?> itemFields(HouseholdItem item, {DateTime? deletedAt}) => <String, Object?>{
+  /// Cada propiedad es un campo aparte, [propertyPrefix] y su id: así dos
+  /// dispositivos cambian propiedades distintas a la vez sin pisarse. Las que
+  /// vienen de un metadato siguen juntas en [metadata].
+  static const String propertyPrefix = 'property.';
+  static const String metadata = 'metadata';
+
+  /// Campos de [item]. [current] son los de su copia sincronizada, si la
+  /// tiene: una propiedad que estaba en ella y ya no está en [item] va como
+  /// `null`, que es lo que la quita en los demás dispositivos. Las que esta
+  /// versión no entiende se dejan como están.
+  static Map<String, Object?> itemFields(
+    HouseholdItem item, {
+    DateTime? deletedAt,
+    Map<String, Object?> current = const <String, Object?>{},
+  }) => <String, Object?>{
+        for (final String id in ItemPropertyCodec.encode(ItemPropertyCodec.decode(_propertyValues(current))).keys)
+          '$propertyPrefix$id': null,
+        for (final MapEntry<String, Object?>(:String key, :Object? value)
+            in ItemPropertyCodec.encode(item.properties).entries)
+          '$propertyPrefix$key': value,
         'name': item.name,
         'description': item.description,
-        'metadata': item.metadata.values,
+        metadata: ItemPropertyCodec.encodeLegacy(item.properties),
         'createdAt': _date(item.createdAt),
         'updatedAt': _date(item.updatedAt),
         parentId: item.parentId,
@@ -46,7 +65,7 @@ abstract final class ItemTrackerCodec {
       };
 
   /// El objeto, o `null` si a [entity] aún le faltan el nombre o la fecha de
-  /// creación. Unos metadatos inválidos se leen vacíos.
+  /// creación. Una propiedad que no se entiende se ignora.
   static HouseholdItem? itemOf(SyncedEntity entity) {
     final Map<String, Object?> fields = entity.fields;
     final Object? name = fields['name'];
@@ -61,7 +80,7 @@ abstract final class ItemTrackerCodec {
       id: entity.id,
       name: name,
       description: fields['description'] as String? ?? '',
-      metadata: _metadataOf(fields['metadata']),
+      properties: _propertiesOf(fields),
       createdAt: DateTime.parse(createdAt),
       updatedAt: updatedAt is String ? DateTime.parse(updatedAt) : DateTime.parse(createdAt),
       parentId: fields[parentId] as String?,
@@ -141,14 +160,11 @@ abstract final class ItemTrackerCodec {
   static T? _enumOf<T extends Enum>(List<T> values, Object? name) =>
       values.where((T value) => value.name == name).firstOrNull;
 
-  static ItemMetadata _metadataOf(Object? value) {
-    if (value is! Map) {
-      return const ItemMetadata.empty();
-    }
-    try {
-      return ItemMetadata(Map<String, Object?>.from(value));
-    } on ItemValidationException {
-      return const ItemMetadata.empty();
-    }
-  }
+  static ItemProperties _propertiesOf(Map<String, Object?> fields) =>
+      ItemPropertyCodec.decode(_propertyValues(fields), legacy: fields[metadata]);
+
+  static Map<String, Object?> _propertyValues(Map<String, Object?> fields) => <String, Object?>{
+        for (final MapEntry<String, Object?>(:String key, :Object? value) in fields.entries)
+          if (key.startsWith(propertyPrefix)) key.substring(propertyPrefix.length): value,
+      };
 }

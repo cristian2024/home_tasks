@@ -1,79 +1,39 @@
 import 'package:bloc/bloc.dart';
+import 'package:core_utils/core_utils.dart';
 import 'package:equatable/equatable.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../domain/use_cases/create_item.dart';
 import '../../domain/use_cases/item_queries.dart';
 import '../../domain/use_cases/update_item.dart';
-
-enum MetadataValueType { text, number, boolean }
-
-/// Fila del editor de metadatos. [id] es local y estable para la UI.
-class MetadataEntry extends Equatable {
-  const MetadataEntry({
-    required this.id,
-    this.key = '',
-    this.type = MetadataValueType.text,
-    this.text = '',
-    this.flag = false,
-  });
-
-  final int id;
-  final String key;
-  final MetadataValueType type;
-  final String text;
-  final bool flag;
-
-  MetadataEntry copyWith({String? key, MetadataValueType? type, String? text, bool? flag}) => MetadataEntry(
-        id: id,
-        key: key ?? this.key,
-        type: type ?? this.type,
-        text: text ?? this.text,
-        flag: flag ?? this.flag,
-      );
-
-  @override
-  List<Object?> get props => <Object?>[id, key, type, text, flag];
-}
+import 'property_entry.dart';
 
 enum ItemFormStatus { loading, editing, submitting, saved }
 
-/// Error asociado a un campo o a una fila de metadatos.
 sealed class ItemFormError extends Equatable {
   const ItemFormError();
 }
 
+/// Error de un campo del objeto.
 final class ItemFormValidationError extends ItemFormError {
-  const ItemFormValidationError(this.error, {this.entryId});
+  const ItemFormValidationError(this.error);
 
   final ItemValidationException error;
 
-  /// Fila de metadatos afectada, si se pudo identificar.
-  final int? entryId;
-
   @override
-  List<Object?> get props => <Object?>[error.field, error.reason, error.detail, entryId];
+  List<Object?> get props => <Object?>[error.field, error.reason, error.detail];
 }
 
-/// Clave repetida en dos filas.
-final class ItemFormDuplicatedKey extends ItemFormError {
-  const ItemFormDuplicatedKey(this.key, this.entryId);
-
-  final String key;
-  final int entryId;
-
-  @override
-  List<Object?> get props => <Object?>[key, entryId];
-}
-
-/// Número que no se puede interpretar.
-final class ItemFormInvalidNumber extends ItemFormError {
-  const ItemFormInvalidNumber(this.entryId);
+/// Error de un campo de una tarjeta de propiedad.
+final class ItemFormPropertyError extends ItemFormError {
+  const ItemFormPropertyError(this.entryId, this.field, this.error);
 
   final int entryId;
+  final PropertyField field;
+  final PropertyError error;
 
   @override
-  List<Object?> get props => <Object?>[entryId];
+  List<Object?> get props => <Object?>[entryId, field, error];
 }
 
 /// Error no ligado a un campo (identificador ya asociado, objeto borrado…).
@@ -91,7 +51,7 @@ class ItemFormState extends Equatable {
     required this.status,
     this.name = '',
     this.description = '',
-    this.entries = const <MetadataEntry>[],
+    this.properties = const <PropertyEntry>[],
     this.initialIdentifier,
     this.parentId,
     this.parentPath = const <HouseholdItem>[],
@@ -110,7 +70,7 @@ class ItemFormState extends Equatable {
   /// Valores iniciales (al editar, los del objeto cargado).
   final String name;
   final String description;
-  final List<MetadataEntry> entries;
+  final List<PropertyEntry> properties;
 
   /// Identificador que se asociará al crear (desde "Crear nuevo objeto").
   final ({String rawValue, IdentifierType type})? initialIdentifier;
@@ -137,11 +97,20 @@ class ItemFormState extends Equatable {
   final ItemFormError? error;
   final String? savedItemId;
 
+  /// Las sugeridas que aún no tiene, y las personalizadas, que siempre se
+  /// pueden añadir.
+  List<PropertyKind> get availableKinds => <PropertyKind>[
+        for (final PropertyKind kind in PropertyKind.values)
+          if (kind == PropertyKind.custom || properties.every((PropertyEntry entry) => entry.kind != kind)) kind,
+      ];
+
+  bool get canAddProperty => properties.length < ItemValidator.maxProperties;
+
   ItemFormState copyWith({
     ItemFormStatus? status,
     String? name,
     String? description,
-    List<MetadataEntry>? entries,
+    List<PropertyEntry>? properties,
     List<HouseholdItem>? parentPath,
     bool? isContainer,
     int? contentsCount,
@@ -156,7 +125,7 @@ class ItemFormState extends Equatable {
       status: status ?? this.status,
       name: name ?? this.name,
       description: description ?? this.description,
-      entries: entries ?? this.entries,
+      properties: properties ?? this.properties,
       initialIdentifier: initialIdentifier,
       parentId: parentId,
       parentPath: parentPath ?? this.parentPath,
@@ -176,7 +145,7 @@ class ItemFormState extends Equatable {
         status,
         name,
         description,
-        entries,
+        properties,
         initialIdentifier,
         parentId,
         parentPath,
@@ -198,11 +167,13 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   /// [isContainer] es el valor inicial de «Puede contener objetos».
   ItemFormCubit.create({
     required CreateItem createItem,
+    required IdGenerator ids,
     ({String rawValue, IdentifierType type})? identifier,
     String? parentId,
     bool isContainer = false,
     WatchItemTree? watchItemTree,
   })  : _createItem = createItem,
+        _ids = ids,
         _updateItem = null,
         _itemId = null,
         super(
@@ -224,8 +195,10 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     String itemId, {
     required GetItem getItem,
     required UpdateItem updateItem,
+    required IdGenerator ids,
     required WatchItemTree watchItemTree,
   })  : _createItem = null,
+        _ids = ids,
         _updateItem = updateItem,
         _itemId = itemId,
         super(const ItemFormState(status: ItemFormStatus.loading)) {
@@ -235,6 +208,10 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   final CreateItem? _createItem;
   final UpdateItem? _updateItem;
   final String? _itemId;
+
+  /// Para las propiedades personalizadas nuevas.
+  final IdGenerator _ids;
+  ItemProperties _loadedProperties = const ItemProperties.empty();
   int _nextEntryId = 0;
 
   bool get isEditing => _itemId != null;
@@ -259,6 +236,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
       if (isClosed) {
         return;
       }
+      _loadedProperties = item.properties;
       emit(
         state.copyWith(
           status: ItemFormStatus.editing,
@@ -269,19 +247,8 @@ class ItemFormCubit extends Cubit<ItemFormState> {
           container: tree.pathOf(item.id).lastOrNull,
           quantity: item.quantity,
           unit: item.unit,
-          entries: <MetadataEntry>[
-            for (final MapEntry<String, Object>(:String key, :Object value) in item.metadata.values.entries)
-              MetadataEntry(
-                id: _nextEntryId++,
-                key: key,
-                type: switch (value) {
-                  bool() => MetadataValueType.boolean,
-                  num() => MetadataValueType.number,
-                  _ => MetadataValueType.text,
-                },
-                text: value is bool ? '' : '$value',
-                flag: value is bool && value,
-              ),
+          properties: <PropertyEntry>[
+            for (final ItemProperty property in item.properties.values) PropertyEntry.of(_nextEntryId++, property),
           ],
         ),
       );
@@ -303,75 +270,33 @@ class ItemFormCubit extends Cubit<ItemFormState> {
   void setContainer(bool value, {bool takeOutContents = false}) =>
       emit(state.copyWith(isContainer: value, takeOutContents: takeOutContents, error: () => null));
 
-  void addEntry() => emit(
-        state.copyWith(
-          entries: <MetadataEntry>[...state.entries, MetadataEntry(id: _nextEntryId++)],
-          error: () => null,
-        ),
-      );
-
-  void removeEntry(int entryId) => emit(
-        state.copyWith(
-          entries: state.entries.where((MetadataEntry entry) => entry.id != entryId).toList(),
-          error: () => null,
-        ),
-      );
-
-  void updateEntry(MetadataEntry entry) => emit(
-        state.copyWith(
-          entries: <MetadataEntry>[for (final MetadataEntry e in state.entries) e.id == entry.id ? entry : e],
-          error: () => null,
-        ),
-      );
-
-  /// Una fila sin clave ni valor se ignora al guardar.
-  static bool isBlank(MetadataEntry entry) =>
-      entry.key.trim().isEmpty && entry.text.trim().isEmpty && entry.type != MetadataValueType.boolean;
-
-  /// Problema de la clave de [entry] entre las filas [entries], o `null`:
-  /// formato o longitud (reglas de `ItemMetadata`) y clave repetida en una
-  /// fila anterior. Guardar y el campo de la clave usan esta misma regla.
-  static ItemFormError? keyError(MetadataEntry entry, List<MetadataEntry> entries) {
-    if (isBlank(entry)) {
-      return null;
-    }
-    final String key = entry.key.trim();
-    try {
-      ItemMetadata(<String, Object?>{key: ''});
-    } on ItemValidationException catch (error) {
-      return ItemFormValidationError(error, entryId: entry.id);
-    }
-    for (final MetadataEntry other in entries) {
-      if (other.id == entry.id) {
-        return null;
-      }
-      if (!isBlank(other) && other.key.trim() == key) {
-        return ItemFormDuplicatedKey(key, entry.id);
-      }
-    }
-    return null;
+  /// Añade una tarjeta vacía de [kind] y devuelve su id local.
+  int addProperty(PropertyKind kind) {
+    final PropertyEntry entry = PropertyEntry(
+      id: _nextEntryId++,
+      kind: kind,
+      propertyId: kind == PropertyKind.custom ? _ids.newId() : '',
+    );
+    _setProperties(<PropertyEntry>[...state.properties, entry]);
+    return entry.id;
   }
 
-  /// Problema del valor de [entry], o `null`: un número que no se puede leer
-  /// o un texto demasiado largo. Guardar y el campo del valor usan esta regla.
-  static ItemFormError? valueError(MetadataEntry entry) {
-    if (isBlank(entry)) {
-      return null;
-    }
-    switch (entry.type) {
-      case MetadataValueType.boolean:
-        return null;
-      case MetadataValueType.number:
-        return _parseNumber(entry.text) == null ? ItemFormInvalidNumber(entry.id) : null;
-      case MetadataValueType.text:
-        return entry.text.length > ItemMetadata.maxStringLength
-            ? ItemFormValidationError(
-                ItemValidationException(ValidationField.metadata, ValidationReason.tooLong, detail: entry.key.trim()),
-                entryId: entry.id,
-              )
-            : null;
-    }
-  }
+  void removeProperty(int entryId) =>
+      _setProperties(state.properties.where((PropertyEntry entry) => entry.id != entryId).toList());
+
+  void updateProperty(PropertyEntry entry) => _setProperties(
+        <PropertyEntry>[for (final PropertyEntry other in state.properties) other.id == entry.id ? entry : other],
+      );
+
+  /// El día elegido para la tarjeta [entryId], que pudo cambiar o quitarse
+  /// mientras se elegía.
+  void setPropertyDay(int entryId, DateTime date) => _setProperties(<PropertyEntry>[
+        for (final PropertyEntry entry in state.properties)
+          entry.id == entryId ? entry.copyWith(day: CalendarDay.of(date)) : entry,
+      ]);
+
+  void _setProperties(List<PropertyEntry> properties) =>
+      emit(state.copyWith(properties: properties, error: () => null));
 
   /// [quantity] es el texto de su campo; vacío es sin cantidad.
   Future<void> submit({
@@ -383,23 +308,26 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     if (state.status != ItemFormStatus.editing) {
       return;
     }
-    final Map<String, Object?> metadata;
-    try {
-      metadata = _buildMetadata();
-    } on ItemFormError catch (error) {
-      emit(state.copyWith(error: () => error));
+    final ItemFormPropertyError? propertyError = _propertyError();
+    if (propertyError != null) {
+      emit(state.copyWith(error: () => propertyError));
       return;
     }
 
     emit(state.copyWith(status: ItemFormStatus.submitting, error: () => null));
     try {
       final int? parsedQuantity = ItemValidator.parseQuantity(quantity);
+      final ItemProperties properties = ItemProperties(<ItemProperty>[
+        for (final PropertyEntry entry in state.properties)
+          if (!entry.isBlank) entry.toProperty(newId: _ids.newId),
+      ]);
       final String itemId = isEditing
           ? (await _updateItem!(
               _itemId!,
               name: name,
               description: description,
-              metadata: metadata,
+              // Sin tocarlas no pisa las que llegaron con el formulario abierto.
+              properties: properties == _loadedProperties ? null : properties,
               isContainer: state.isContainer,
               takeOutContents: state.takeOutContents,
               // Si no se tocó, no pisa un ajuste llegado con el formulario
@@ -411,7 +339,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
           : (await _createItem!(
               name: name,
               description: description,
-              metadata: metadata,
+              properties: properties,
               identifier: state.initialIdentifier,
               parentId: state.parentId,
               isContainer: state.isContainer,
@@ -421,37 +349,22 @@ class ItemFormCubit extends Cubit<ItemFormState> {
               .id;
       emit(state.copyWith(status: ItemFormStatus.saved, savedItemId: itemId));
     } on ItemValidationException catch (error) {
-      final int? entryId = error.field == ValidationField.metadata
-          ? state.entries.where((MetadataEntry entry) => entry.key.trim() == error.detail).firstOrNull?.id
-          : null;
-      emit(state.copyWith(status: ItemFormStatus.editing, error: () => ItemFormValidationError(error, entryId: entryId)));
+      emit(state.copyWith(status: ItemFormStatus.editing, error: () => ItemFormValidationError(error)));
     } catch (error) {
       emit(state.copyWith(status: ItemFormStatus.editing, error: () => ItemFormGeneralError(error)));
     }
   }
 
-  Map<String, Object?> _buildMetadata() {
-    final Map<String, Object?> metadata = <String, Object?>{};
-    for (final MetadataEntry entry in state.entries) {
-      if (isBlank(entry)) {
-        continue;
+  /// El primer problema de las tarjetas, o `null`.
+  ItemFormPropertyError? _propertyError() {
+    for (final PropertyEntry entry in state.properties) {
+      for (final PropertyField field in PropertyField.values) {
+        final PropertyError? error = entry.errorOf(field, state.properties);
+        if (error != null) {
+          return ItemFormPropertyError(entry.id, field, error);
+        }
       }
-      final ItemFormError? error = keyError(entry, state.entries) ?? valueError(entry);
-      if (error != null) {
-        throw error;
-      }
-      metadata[entry.key.trim()] = switch (entry.type) {
-        MetadataValueType.text => entry.text,
-        MetadataValueType.boolean => entry.flag,
-        MetadataValueType.number => _parseNumber(entry.text),
-      };
     }
-    return metadata;
-  }
-
-  /// Acepta coma o punto decimal. Sin decimales devuelve un `int`.
-  static num? _parseNumber(String text) {
-    final String normalized = text.trim().replaceAll(',', '.');
-    return int.tryParse(normalized) ?? double.tryParse(normalized);
+    return null;
   }
 }

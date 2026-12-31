@@ -13,7 +13,10 @@ class IsarHouseholdItem {
   late String name;
 
   late String description;
-  late String metadataJson; // Serialización JSON de ItemMetadata.values
+
+  /// Metadatos anteriores a las propiedades, en JSON
+  /// (`ItemPropertyCodec.encodeLegacy`).
+  late String metadataJson;
 
   @Index()
   late DateTime createdAt;
@@ -34,6 +37,10 @@ class IsarHouseholdItem {
   /// a estos campos se leen como `null` (sin cantidad ni unidad).
   int? quantity;
   String? unit;
+
+  /// Propiedades por id, en JSON (`ItemPropertyCodec.encode`). Los registros
+  /// anteriores a este campo se leen como `null` (solo los metadatos).
+  String? propertiesJson;
 
   /// Borrado lógico (spec §10.3): momento en que se borró (UTC), o `null` si
   /// está activo. Los registros anteriores a este campo se leen como activos.

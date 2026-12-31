@@ -32,7 +32,8 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
                 (String field) => switch (field) {
                   'name' => events.fieldName,
                   'description' => events.fieldDescription,
-                  'metadata' => events.fieldMetadata,
+                  // `metadata`: eventos anteriores a las propiedades.
+                  'properties' || 'metadata' => events.fieldProperties,
                   'container' => events.fieldContainer,
                   'quantity' => events.fieldQuantity,
                   'unit' => events.fieldUnit,
@@ -95,12 +96,9 @@ String? validateWith(String? value, Object? Function(String value) rule) {
 /// Mensaje de un error de validación para mostrar junto al campo.
 String validationMessage(ItemValidationException error) {
   final ItemTrackerTranslations$itemTracker$errors$es errors = _t.itemTracker.errors;
-  final String key = error.detail ?? '';
   return switch ((error.field, error.reason)) {
     (_, ValidationReason.empty) => errors.required,
-    (_, ValidationReason.tooManyEntries) => errors.metadataTooMany,
-    (ValidationField.metadata, ValidationReason.invalidFormat) => errors.metadataKeyInvalid(key: key),
-    (ValidationField.metadata, _) => errors.metadataValueInvalid(key: key),
+    (_, ValidationReason.tooManyEntries) => _t.itemTracker.properties.tooMany,
     (ValidationField.quantity, ValidationReason.invalidFormat) => errors.quantityInvalid,
     (ValidationField.quantity, ValidationReason.outOfRange) => errors.quantityTooLarge(max: ItemValidator.maxQuantity),
     (ValidationField.identifierValue, ValidationReason.invalidFormat) => errors.identifierInvalid,

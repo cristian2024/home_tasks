@@ -101,7 +101,7 @@ class ItemTrackerPlugin implements HomePlugin {
   IconData get icon => AppIcons.scanLine;
 
   @override
-  String get version => '3.2.0';
+  String get version => '4.0.0';
 
   /// Siempre disponible: sin cámara ni NFC queda la entrada manual. Cada modo
   /// de escaneo comprueba su propio hardware.
@@ -175,6 +175,8 @@ class ItemTrackerPlugin implements HomePlugin {
             nfcScannerFactory: nfcScannerFactory,
             permissions: permissions,
             containmentPolicy: _containmentPolicy,
+            ids: ids,
+            clock: clock,
           ),
         );
       },
@@ -238,12 +240,13 @@ class ItemTrackerPlugin implements HomePlugin {
           builder: (BuildContext context, GoRouterState state) => BlocProvider<ItemFormCubit>(
             create: (_) => ItemFormCubit.create(
               createItem: _dependencies.createItem,
+              ids: _dependencies.ids,
               identifier: ItemTrackerRoutes.identifierFrom(state.uri.queryParameters),
               parentId: state.uri.queryParameters['parent'],
               isContainer: state.uri.queryParameters['container'] == 'true',
               watchItemTree: _dependencies.watchItemTree,
             ),
-            child: const ItemFormScreen(),
+            child: ItemFormScreen(today: _dependencies.clock.today),
           ),
         ),
         GoRoute(
@@ -287,9 +290,10 @@ class ItemTrackerPlugin implements HomePlugin {
               state.pathParameters['id']!,
               getItem: _dependencies.getItem,
               updateItem: _dependencies.updateItem,
+              ids: _dependencies.ids,
               watchItemTree: _dependencies.watchItemTree,
             ),
-            child: const ItemFormScreen(),
+            child: ItemFormScreen(today: _dependencies.clock.today),
           ),
         ),
         GoRoute(

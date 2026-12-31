@@ -5,6 +5,7 @@ import 'package:plugin_item_tracker/src/presentation/add_event/add_event_cubit.d
 import 'package:plugin_item_tracker/src/presentation/associate/associate_cubit.dart';
 import 'package:plugin_item_tracker/src/presentation/detail/item_detail_cubit.dart';
 import 'package:plugin_item_tracker/src/presentation/form/item_form_cubit.dart';
+import 'package:plugin_item_tracker/src/presentation/form/property_entry.dart';
 import 'package:plugin_item_tracker/src/presentation/list/item_list_cubit.dart';
 import 'package:plugin_item_tracker/src/presentation/move/move_item_cubit.dart';
 import 'package:plugin_item_tracker/testing.dart';
@@ -283,53 +284,87 @@ void main() {
 
   group('ItemFormCubit', () {
     ItemFormCubit create({({String rawValue, IdentifierType type})? identifier}) =>
-        ItemFormCubit.create(createItem: useCases.createItem, identifier: identifier);
+        ItemFormCubit.create(createItem: useCases.createItem, ids: useCases.ids, identifier: identifier);
 
-    test('crea el objeto con metadatos tipados y el identificador inicial', () async {
+    /// Añade una propiedad y escribe en ella.
+    PropertyEntry add(ItemFormCubit cubit, PropertyKind kind, [Map<PropertyField, String> texts = const <PropertyField, String>{}]) {
+      final int id = cubit.addProperty(kind);
+      for (final MapEntry<PropertyField, String>(:PropertyField key, :String value) in texts.entries) {
+        cubit.updateProperty(
+          cubit.state.properties.firstWhere((PropertyEntry entry) => entry.id == id).withText(key, value),
+        );
+      }
+      return cubit.state.properties.firstWhere((PropertyEntry entry) => entry.id == id);
+    }
+
+    test('crea el objeto con todas las propiedades y el identificador inicial', () async {
       final ItemFormCubit cubit = create(identifier: (rawValue: 'UNKNOWN-99', type: IdentifierType.qr));
       addTearDown(cubit.close);
-      cubit
-        ..addEntry()
-        ..addEntry()
-        ..addEntry()
-        ..addEntry();
-      final [MetadataEntry color, MetadataEntry weight, MetadataEntry fragile, MetadataEntry empty] =
-          cubit.state.entries;
-      cubit
-        ..updateEntry(color.copyWith(key: 'color_etiqueta', text: 'Azul'))
-        ..updateEntry(weight.copyWith(key: 'peso_kg', type: MetadataValueType.number, text: '12,5'))
-        ..updateEntry(fragile.copyWith(key: 'fragil', type: MetadataValueType.boolean, flag: true))
-        ..updateEntry(empty); // Fila vacía: se ignora.
+      expect(cubit.state.availableKinds, PropertyKind.values);
+      cubit.updateProperty(add(cubit, PropertyKind.size).copyWith(size: ItemSize.large));
+      add(cubit, PropertyKind.dimensions, const <PropertyField, String>{PropertyField.height: '20', PropertyField.depth: '10,5'});
+      add(cubit, PropertyKind.capacity, const <PropertyField, String>{PropertyField.value: '1.5'});
+      add(cubit, PropertyKind.color, const <PropertyField, String>{PropertyField.value: ' Rojo '});
+      cubit.setPropertyDay(add(cubit, PropertyKind.purchaseDate).id, DateTime(2026, 3, 3));
+      add(cubit, PropertyKind.custom, const <PropertyField, String>{
+        PropertyField.name: ' Garantía hasta ',
+        PropertyField.value: 'Marzo',
+      });
+      cubit.updateProperty(
+        add(cubit, PropertyKind.custom, const <PropertyField, String>{PropertyField.name: 'Frágil'})
+            .copyWith(type: CustomValueType.boolean, flag: true),
+      );
+      add(cubit, PropertyKind.custom); // En blanco: se ignora.
+      expect(cubit.state.availableKinds, <PropertyKind>[PropertyKind.custom]);
 
       await cubit.submit(name: 'Caja A', description: '');
 
       expect(cubit.state.status, ItemFormStatus.saved);
       final HouseholdItem saved = (await useCases.repository.getById(cubit.state.savedItemId!))!;
-      expect(saved.metadata.values, <String, Object>{'color_etiqueta': 'Azul', 'peso_kg': 12.5, 'fragil': true});
+      final List<ItemProperty> properties = saved.properties.values;
+      expect(properties.take(5), <ItemProperty>[
+        const SizeProperty(ItemSize.large),
+        const DimensionsProperty(height: 20, depth: 10.5),
+        const CapacityProperty(1.5),
+        const ColorNameProperty('Rojo'),
+        PurchaseDateProperty(DateTime.utc(2026, 3, 3)),
+      ]);
+      expect(
+        properties.skip(5).cast<CustomProperty>().map((CustomProperty property) => (property.name, property.value)),
+        <(String, Object)>[('Frágil', true), ('Garantía hasta', 'Marzo')],
+      );
       expect(await useCases.findItemByIdentifier(rawValue: 'UNKNOWN-99', type: IdentifierType.qr), saved);
     });
 
-    test('señala claves repetidas y números inválidos en su fila', () async {
+    test('sugeridas en blanco no se guardan', () async {
       final ItemFormCubit cubit = create();
       addTearDown(cubit.close);
-      cubit
-        ..addEntry()
-        ..addEntry();
-      final [MetadataEntry first, MetadataEntry second] = cubit.state.entries;
-      cubit
-        ..updateEntry(first.copyWith(key: 'a', text: '1'))
-        ..updateEntry(second.copyWith(key: 'a', text: '2'));
+      PropertyKind.values.forEach(cubit.addProperty);
 
-      await cubit.submit(name: 'X', description: '');
-      expect(cubit.state.error, ItemFormDuplicatedKey('a', second.id));
+      await cubit.submit(name: 'Caja', description: '');
 
-      cubit.updateEntry(second.copyWith(key: 'b', type: MetadataValueType.number, text: 'doce'));
-      await cubit.submit(name: 'X', description: '');
-      expect(cubit.state.error, ItemFormInvalidNumber(second.id));
-      expect(cubit.state.status, ItemFormStatus.editing);
+      expect((await useCases.repository.getById(cubit.state.savedItemId!))!.properties.isEmpty, isTrue);
     });
 
-    test('mapea los errores de validación al campo o a la fila', () async {
+    test('con un error en una tarjeta no guarda, y al corregirlo sí', () async {
+      final ItemFormCubit cubit = create();
+      addTearDown(cubit.close);
+      final PropertyEntry capacity = add(cubit, PropertyKind.capacity, const <PropertyField, String>{PropertyField.value: 'x'});
+
+      await cubit.submit(name: 'X', description: '');
+      expect(
+        cubit.state.error,
+        ItemFormPropertyError(capacity.id, PropertyField.value, PropertyError.invalidNumber),
+      );
+      expect(cubit.state.status, ItemFormStatus.editing);
+
+      cubit.removeProperty(capacity.id);
+      expect(cubit.state.error, isNull);
+      await cubit.submit(name: 'X', description: '');
+      expect(cubit.state.status, ItemFormStatus.saved);
+    });
+
+    test('un nombre vacío es un error de su campo', () async {
       final ItemFormCubit cubit = create();
       addTearDown(cubit.close);
       await cubit.submit(name: ' ', description: '');
@@ -337,17 +372,6 @@ void main() {
         cubit.state.error,
         const ItemFormValidationError(ItemValidationException(ValidationField.name, ValidationReason.empty)),
       );
-
-      cubit.addEntry();
-      final MetadataEntry entry = cubit.state.entries.single;
-      cubit.updateEntry(entry.copyWith(key: 'Mal', text: 'x'));
-      await cubit.submit(name: 'Caja', description: '');
-      final ItemFormValidationError error = cubit.state.error! as ItemFormValidationError;
-      expect(error.entryId, entry.id);
-      expect(error.error.reason, ValidationReason.invalidFormat);
-
-      cubit.removeEntry(entry.id);
-      expect(cubit.state.entries, isEmpty);
     });
 
     test('un identificador ya asociado es un error general', () async {
@@ -360,16 +384,20 @@ void main() {
       expect((cubit.state.error! as ItemFormGeneralError).error, isA<IdentifierAlreadyBoundException>());
     });
 
-    test('edición: carga el objeto con sus metadatos y guarda los cambios', () async {
+    test('edición: los metadatos de antes se cargan, y solo el que cambia de nombre pasa a ser nuevo', () async {
       final HouseholdItem item = await useCases.createItem(
         name: 'Caja',
-        metadata: <String,
-        Object?>{'peso_kg': 3, 'fragil': false, 'color': 'Azul'},
+        properties: ItemProperties(<ItemProperty>[
+          const DimensionsProperty(width: 30.5),
+          CustomProperty.legacy('peso_kg', 3.5),
+          CustomProperty.legacy('fragil', false),
+        ]),
       );
       final ItemFormCubit cubit = ItemFormCubit.edit(
         item.id,
         getItem: GetItem(useCases.repository),
         updateItem: UpdateItem(useCases.repository, useCases.ids, useCases.clock),
+        ids: useCases.ids,
         watchItemTree: useCases.watchItemTree,
       );
       addTearDown(cubit.close);
@@ -377,20 +405,43 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(cubit.isEditing, isTrue);
-      expect(cubit.state.name, 'Caja');
-      expect(
-        cubit.state.entries.map((MetadataEntry e) => (e.key, e.type, e.text, e.flag)),
-        <(String, MetadataValueType, String, bool)>[
-          ('peso_kg', MetadataValueType.number, '3', false),
-          ('fragil', MetadataValueType.boolean, '', false),
-          ('color', MetadataValueType.text, 'Azul', false),
-        ],
-      );
+      final [PropertyEntry dimensions, PropertyEntry fragile, PropertyEntry weight] = cubit.state.properties;
+      expect(dimensions.text(PropertyField.width), '30,5');
+      expect(dimensions.text(PropertyField.height), '');
+      expect((fragile.name, fragile.type, fragile.flag), ('Fragil', CustomValueType.boolean, false));
+      expect((weight.name, weight.type, weight.text(PropertyField.value)), ('Peso kg', CustomValueType.number, '3,5'));
 
+      cubit
+        ..updateProperty(fragile.withText(PropertyField.name, 'Frágil'))
+        ..updateProperty(weight.withText(PropertyField.value, '4'));
       await cubit.submit(name: 'Caja grande', description: 'Garaje');
 
       expect(cubit.state.status, ItemFormStatus.saved);
-      expect((await useCases.repository.getById(item.id))!.name, 'Caja grande');
+      final HouseholdItem saved = (await useCases.repository.getById(item.id))!;
+      expect(saved.name, 'Caja grande');
+      final [ItemProperty _, ItemProperty savedFragile, ItemProperty savedWeight] = saved.properties.values;
+      expect((savedFragile as CustomProperty).legacyKey, isNull);
+      expect(savedFragile.name, 'Frágil');
+      expect(savedWeight, CustomProperty.legacy('peso_kg', 4));
+    });
+
+    test('edición: sin tocar las propiedades no pisa las que llegaron con el formulario abierto', () async {
+      final HouseholdItem item = await useCases.createItem(name: 'Caja');
+      final ItemFormCubit cubit = ItemFormCubit.edit(
+        item.id,
+        getItem: GetItem(useCases.repository),
+        updateItem: useCases.updateItem,
+        ids: useCases.ids,
+        watchItemTree: useCases.watchItemTree,
+      );
+      addTearDown(cubit.close);
+      await Future<void>.delayed(Duration.zero);
+      final ItemProperties received = ItemProperties(const <ItemProperty>[ColorNameProperty('Rojo')]);
+      await useCases.updateItem(item.id, properties: received);
+
+      await cubit.submit(name: 'Caja grande', description: '');
+
+      expect((await useCases.repository.getById(item.id))!.properties, received);
     });
 
     test('edición de un objeto inexistente muestra un error general', () async {
@@ -398,6 +449,7 @@ void main() {
         'missing',
         getItem: GetItem(useCases.repository),
         updateItem: UpdateItem(useCases.repository, useCases.ids, useCases.clock),
+        ids: useCases.ids,
         watchItemTree: useCases.watchItemTree,
       );
       addTearDown(cubit.close);
@@ -411,6 +463,7 @@ void main() {
       final ItemFormCubit cubit = ItemFormCubit.edit(
         item.id,
         getItem: GetItem(useCases.repository),
+        ids: useCases.ids,
         updateItem: useCases.updateItem,
         watchItemTree: useCases.watchItemTree,
       );
@@ -426,7 +479,7 @@ void main() {
     });
 
     test('una cantidad que no es un número entero no se guarda', () async {
-      final ItemFormCubit cubit = ItemFormCubit.create(createItem: useCases.createItem);
+      final ItemFormCubit cubit = ItemFormCubit.create(ids: useCases.ids, createItem: useCases.createItem);
       addTearDown(cubit.close);
 
       await cubit.submit(name: 'Pilas', description: '', quantity: '1,5');
@@ -443,6 +496,7 @@ void main() {
       final ItemFormCubit cubit = ItemFormCubit.edit(
         box.id,
         getItem: GetItem(useCases.repository),
+        ids: useCases.ids,
         updateItem: useCases.updateItem,
         watchItemTree: useCases.watchItemTree,
       );
@@ -471,7 +525,7 @@ void main() {
       final HouseholdItem furniture = await useCases.createItem(name: 'Mueble');
       final HouseholdItem organizer = await useCases.createItem(name: 'Organizador', parentId: furniture.id);
       final ItemFormCubit cubit = ItemFormCubit.create(
-        createItem: useCases.createItem,
+        ids: useCases.ids, createItem: useCases.createItem,
         parentId: organizer.id,
         watchItemTree: useCases.watchItemTree,
       );
@@ -488,7 +542,7 @@ void main() {
 
     test('si el contenedor ya no existe, no muestra ruta y el error llega al guardar', () async {
       final ItemFormCubit cubit = ItemFormCubit.create(
-        createItem: useCases.createItem,
+        ids: useCases.ids, createItem: useCases.createItem,
         parentId: 'missing',
         watchItemTree: useCases.watchItemTree,
       );

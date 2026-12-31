@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 - 2026-12-31
+
+### Añadido
+
+- `HouseholdItem.properties` (`ItemProperties`): propiedades con su tipo. Las sugeridas son `SizeProperty`, `DimensionsProperty`, `CapacityProperty`, `ColorNameProperty` y `PurchaseDateProperty`; `CustomProperty` lleva el nombre que se quiera y un texto, un número o un sí/no.
+- Cada propiedad se sincroniza por su lado: si dos dispositivos cambian propiedades distintas a la vez, se conservan las dos.
+- `ItemValidator.properties`, con sus límites, y `ItemProperties.nameKey`, que compara nombres sin distinguir mayúsculas, tildes ni espacios de más.
+- Los tests de contrato del repositorio y de la sincronización comprueban las propiedades.
+
+### Cambiado
+
+- **Incompatible:** `properties` sustituye a `HouseholdItem.metadata`. Los metadatos ya guardados se leen como propiedades personalizadas (`color_etiqueta` es «Color etiqueta») y siguen guardados igual mientras no se cambie su nombre.
+- **Incompatible:** `ValidationField.properties` sustituye a `metadata`, y `ValidationReason` añade `duplicated`.
+
+### Eliminado
+
+- **Incompatible:** `ItemMetadata`.
+
 ## 0.4.0 - 2026-12-31
 
 ### Añadido

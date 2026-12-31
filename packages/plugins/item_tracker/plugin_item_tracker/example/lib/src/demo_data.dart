@@ -22,7 +22,7 @@ class DemoData {
     Future<void> create(
       String name, {
       String description = '',
-      Map<String, Object?> metadata = const <String, Object?>{},
+      ItemProperties properties = const ItemProperties.empty(),
       bool isContainer = false,
       int? quantity,
       String unit = '',
@@ -32,7 +32,7 @@ class DemoData {
         await _dependencies.createItem(
           name: name,
           description: description,
-          metadata: metadata,
+          properties: properties,
           isContainer: isContainer,
           quantity: quantity,
           unit: unit,
@@ -50,7 +50,12 @@ class DemoData {
     await create(
       'Caja de Almacenamiento Ropa Invierno',
       description: 'Ubicada en el estante superior del armario principal.',
-      metadata: <String, Object?>{'color_etiqueta': 'Azul', 'peso_kg': 12.5, 'fragil': false},
+      properties: ItemProperties(const <ItemProperty>[
+        SizeProperty(ItemSize.large),
+        DimensionsProperty(height: 40, width: 60, depth: 35.5),
+        CustomProperty(id: 'e0a5c0de-0000-4000-8000-000000000001', name: 'Color de la etiqueta', value: 'Azul'),
+        CustomProperty(id: 'e0a5c0de-0000-4000-8000-000000000002', name: 'Frágil', value: false),
+      ]),
       isContainer: true,
       identifier: (rawValue: '049000000443', type: IdentifierType.barcode),
     );

@@ -103,13 +103,15 @@ void main() {
 
     test('crea el objeto con evento técnico y publica ItemCreatedCrossEvent', () async {
       final Future<ItemCreatedCrossEvent> published = eventBus.on<ItemCreatedCrossEvent>().first;
+      final ItemProperties fragile =
+          ItemProperties(const <ItemProperty>[CustomProperty(id: 'p-1', name: 'Frágil', value: true)]);
 
       final HouseholdItem created =
-          await createItem(name: '  Caja A ', description: 'Garaje', metadata: <String, Object?>{'fragil': true});
+          await createItem(name: '  Caja A ', description: 'Garaje', properties: fragile);
 
       expect(
         created,
-        item(id: 'id-1', description: 'Garaje', metadata: ItemMetadata(<String, Object?>{'fragil': true})),
+        item(id: 'id-1', description: 'Garaje', properties: fragile),
       );
       final List<dynamic> captured = verify(
         () => repository.createItem(captureAny(), identifier: captureAny(named: 'identifier'), events: captureAny(named: 'events')),
@@ -157,11 +159,11 @@ void main() {
       verifyNever(() => repository.createItem(any(), identifier: any(named: 'identifier'), events: any(named: 'events')));
     });
 
-    test('valida nombre, metadatos e identificador antes de escribir', () async {
+    test('valida nombre, propiedades e identificador antes de escribir', () async {
       await expectLater(createItem(name: ' '), throwsValidation(ValidationField.name, ValidationReason.empty));
       await expectLater(
-        createItem(name: 'A', metadata: <String, Object?>{'Mal': 1}),
-        throwsValidation(ValidationField.metadata, ValidationReason.invalidFormat),
+        createItem(name: 'A', properties: ItemProperties(const <ItemProperty>[CapacityProperty(0)])),
+        throwsValidation(ValidationField.properties, ValidationReason.outOfRange),
       );
       await expectLater(
         createItem(name: 'A', identifier: (rawValue: '', type: IdentifierType.nfc)),
@@ -356,7 +358,7 @@ void main() {
       when(() => repository.getById('item-1')).thenAnswer((_) async => item());
 
       final HouseholdItem result =
-          await updateItem('item-1', name: ' Caja A ', description: '', metadata: <String, Object?>{});
+          await updateItem('item-1', name: ' Caja A ', description: '', properties: const ItemProperties.empty());
 
       expect(result, item());
       verifyNever(() => repository.updateItem(any(), any()));
@@ -365,12 +367,13 @@ void main() {
     test('actualiza updatedAt y registra los campos cambiados', () async {
       when(() => repository.getById('item-1')).thenAnswer((_) async => item());
       clock.advance(const Duration(hours: 1));
+      final ItemProperties large = ItemProperties(const <ItemProperty>[SizeProperty(ItemSize.large)]);
 
       final HouseholdItem result =
-          await updateItem('item-1', name: 'Caja B', metadata: <String, Object?>{'peso_kg': 2});
+          await updateItem('item-1', name: 'Caja B', properties: large);
 
       final DateTime later = t0.add(const Duration(hours: 1));
-      expect(result, item(name: 'Caja B', metadata: ItemMetadata(<String, Object?>{'peso_kg': 2}), updatedAt: later));
+      expect(result, item(name: 'Caja B', properties: large, updatedAt: later));
       verify(
         () => repository.updateItem(
           result,
@@ -379,7 +382,7 @@ void main() {
             itemId: 'item-1',
             kind: ItemEventKind.updated,
             title: '',
-            description: 'name,metadata',
+            description: 'name,properties',
             timestamp: later,
           ),
         ),

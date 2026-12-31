@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../tokens/app_sizes.dart';
@@ -36,6 +38,8 @@ class AppTextField extends FormField<String> {
     this.errorText,
     this.helperText,
     this.prefixIcon,
+    this.suffixText,
+    this.semanticLabel,
     this.onChanged,
     this.onSubmitted,
     this.keyboardType,
@@ -66,6 +70,14 @@ class AppTextField extends FormField<String> {
   final String? errorText;
   final String? helperText;
   final IconData? prefixIcon;
+
+  /// Unidad dentro del campo, siempre visible (p. ej. «cm»). Los lectores de
+  /// pantalla no la leen: va en [semanticLabel].
+  final String? suffixText;
+
+  /// Lo que leen los lectores de pantalla en lugar de [label] (p. ej. «Alto, en
+  /// centímetros»).
+  final String? semanticLabel;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboardType;
@@ -155,6 +167,13 @@ class AppTextFieldState extends FormFieldState<String> {
     }
   }
 
+  /// Lleva el foco al campo y lo deja a la vista, p. ej. al primero con error
+  /// al guardar.
+  void focus() {
+    _focusNode.requestFocus();
+    unawaited(Scrollable.ensureVisible(context, alignment: 0.5));
+  }
+
   /// Lo devuelve a «sin tocar», sin error y con el texto vacío.
   @override
   void reset() {
@@ -196,6 +215,7 @@ class AppTextFieldState extends FormFieldState<String> {
     final ThemeData theme = Theme.of(context);
     final AppThemeColors colors = AppThemeColors.of(context);
     final IconData? prefixIcon = field.prefixIcon;
+    final String? suffixText = field.suffixText;
     final String? shownError = field.errorText ?? errorText;
     final bool multiline = field.maxLines != 1;
     final int? minLines = multiline ? field.minLines ?? AppTextField.multilineMinLines : null;
@@ -208,7 +228,7 @@ class AppTextFieldState extends FormFieldState<String> {
         ),
         const SizedBox(height: AppSpacing.s150),
         Semantics(
-          label: field.label,
+          label: field.semanticLabel ?? field.label,
           child: TextField(
             controller: _controller,
             focusNode: _focusNode,
@@ -230,6 +250,15 @@ class AppTextFieldState extends FormFieldState<String> {
               errorMaxLines: 3,
               prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, color: colors.textTertiary),
               prefixIconConstraints: const BoxConstraints(minWidth: AppSizes.minTouchTarget),
+              suffixIcon: suffixText == null
+                  ? null
+                  : ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s300),
+                        child: Text(suffixText, style: theme.textTheme.bodyLarge?.copyWith(color: colors.textSecondary)),
+                      ),
+                    ),
+              suffixIconConstraints: const BoxConstraints(),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.s300,
                 vertical: (minLines ?? 1) > 1 ? AppSpacing.md : AppSpacing.s300,

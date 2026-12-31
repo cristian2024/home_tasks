@@ -13,7 +13,7 @@ class IsarItemTrackerSynced {
 
   /// Versión de los campos de `IsarHouseholdItem` que se sincronizan. Subirla
   /// al añadir uno, y copiarlo en `SyncedEntityMapper.copyAddedFields`.
-  static const int rowFieldsVersion = 2;
+  static const int rowFieldsVersion = 3;
 
   Id isarId = Isar.autoIncrement;
 

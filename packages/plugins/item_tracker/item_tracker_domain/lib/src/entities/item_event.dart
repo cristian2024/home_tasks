@@ -7,7 +7,8 @@ enum ItemEventKind {
   created,
 
   /// Técnico. `title`: vacío. `description`: campos cambiados separados por
-  /// comas (`name`, `description`, `metadata`).
+  /// comas (`name`, `description`, `properties`…). Los eventos antiguos dicen
+  /// `metadata` en lugar de `properties`.
   updated,
 
   /// Técnico. `title`: `IdentifierType.name`. `description`: el `rawValue`.
