@@ -14,7 +14,7 @@ App de utilidades del hogar hecha con Flutter y organizada por plugins: cada fun
 | `packages/adapters/` | Tecnologías reemplazables: `spaces_isar` y `spaces_shared_preferences` (espacios de datos), `share_native` (compartir), `hardware_mobile_scanner`, `hardware_nfc_manager` y `hardware_permission_handler` (cámara, NFC y permisos) y, para la sincronización, `sync_isar` (estado y log de cambios), `sync_lan` (red local), `sync_crypto_cryptography` (cifrado) y `secret_store_secure_storage` (clave del hogar). |
 | `packages/plugins/<funcionalidad>/` | Una funcionalidad con datos, en tres paquetes: `<funcionalidad>_domain` (Dart puro), `plugin_<funcionalidad>` (casos de uso, UI y su app de `example/`) y su adaptador (p. ej. `item_tracker_isar`). |
 
-Los paquetes comunes a otros proyectos (`core_contracts`, `core_di`, `core_events`, `core_utils`, `core_ui`, `qr_display` y el adaptador `storage_isar`) vienen del repositorio [flutter_shared](https://github.com/cristian2024/flutter_shared), por dependencia git con etiqueta y rango; se cambian allí (ver `CLAUDE.md`).
+Los paquetes comunes a otros proyectos (`core_contracts`, `core_di`, `core_events`, `core_utils`, `core_ui`, `qr_display`, `barcode_display`, `ean13` y el adaptador `storage_isar`) vienen del repositorio [flutter_shared](https://github.com/cristian2024/flutter_shared), por dependencia git con etiqueta y rango; se cambian allí (ver `CLAUDE.md`).
 
 Los paquetes dependen de contratos, no de implementaciones. Cambiar de tecnología (p. ej. de Isar a SQLite) solo requiere adaptadores nuevos que pasen la batería de tests de contrato, y cambiar la lista de adaptadores de la app.
 

@@ -25,7 +25,8 @@ El documento actúa como contrato formal de arquitectura y **fuente única de ve
   - Registro, edición y consulta de objetos físicos (`HouseholdItem`).
   - Asociación de **múltiples identificadores físicos** (`PhysicalIdentifier`) a un mismo objeto de dominio.
   - Gestión de historial de eventos técnicos y funcionales (`ItemEvent`) con estampas de tiempo en UTC.
-  - Inserción y validación de metadatos dinámicos estructurados.
+  - Propiedades con su tipo (tamaño, medidas, capacidad, color, fecha de compra y personalizadas), cantidad opcional y contenedores.
+  - Generación de códigos QR y de barras para etiquetar lo que no tiene código.
   - Manejo integral de estados límite: identificadores desconocidos, denegación de permisos de cámara/NFC y ausencia de hardware nativo.
 - **Persistencia Local**: Base de datos NoSQL/Documental reactiva de alto rendimiento (**Isar DB**, vía el fork mantenido `isar_community`) aislada tras la capa de repositorios.
 - **UI/UX, Accesibilidad e Internacionalización**:
@@ -124,7 +125,7 @@ La sincronización entre dispositivos (P2P en la WiFi de casa, con resolución d
 | **get_it (>=8.0.0)** | Service Locator | Inyección de dependencias liviana y rápida para resolver contratos de plugins y repositorios. | `packages/core/core_di` | [pub.dev/packages/get_it](https://pub.dev/packages/get_it) |
 | **equatable (>=3.0.0)** | Igualdad por valor | Evita sobrescribir `==`/`hashCode` a mano en entidades, value objects y estados. | `packages/core/*`, `packages/plugins/*` | [pub.dev/packages/equatable](https://pub.dev/packages/equatable) |
 | **uuid (>=4.4.0)** | Generación UUID | Creación de identificadores de dominio RFC4122 v4 independientes de la infraestructura. | `packages/shared/core_utils` | [pub.dev/packages/uuid](https://pub.dev/packages/uuid) |
-| **share_plus (>=13.3.0)** | Compartir | Hoja de compartir del sistema para texto y archivos (exportar la lista de compras). | `packages/adapters/share_native` | [pub.dev/packages/share_plus](https://pub.dev/packages/share_plus) |
+| **share_plus (>=13.3.0)** | Compartir | Hoja de compartir del sistema para texto y archivos (exportar la lista de compras, imagen de un código). | `packages/adapters/share_native` | [pub.dev/packages/share_plus](https://pub.dev/packages/share_plus) |
 | **url_launcher (>=6.3.3)** | Abrir otras apps | Abre WhatsApp con `whatsapp://send` y comprueba si está instalado. | `packages/adapters/share_native` | [pub.dev/packages/url_launcher](https://pub.dev/packages/url_launcher) |
 | **file_picker (>=13.1.0)** | Guardar archivos | Diálogo del sistema para elegir dónde guardar un archivo (`saveFile`). | `packages/adapters/share_native` | [pub.dev/packages/file_picker](https://pub.dev/packages/file_picker) |
 
@@ -180,7 +181,7 @@ home_utility_monorepo/
 │   │   │   ├── tokens/               # Colores, Tipografía, Espaciados
 │   │   │   ├── theme/                # ThemeData Claro / Oscuro
 │   │   │   └── components/           # Botones, Cards, Inputs, Modales
-│   ├── shared/                       # Código Compartido Neutral (core_ui, core_utils y qr_display vienen de flutter_shared)
+│   ├── shared/                       # Código Compartido Neutral (core_ui, core_utils, qr_display, barcode_display y ean13 vienen de flutter_shared)
 │   │   ├── hlc/                      # Reloj lógico híbrido (§10.4)
 │   │   ├── list_export/              # Formateadores de listas para WhatsApp y Markdown
 │   │   ├── recurrence/               # Recurrencia aproximada (entre X e Y días)
@@ -641,19 +642,25 @@ class HouseholdItem extends Equatable {
   final String id; // UUID v4, inmutable
   final String name;
   final String description;
-  final ItemMetadata metadata; // Value object validado (§9.4)
+  final ItemProperties properties; // Propiedades con su tipo (§9.4)
   final DateTime createdAt; // UTC, inmutable
   final DateTime updatedAt; // UTC
   final String? parentId; // Objeto que lo contiene (§9.4); null si está suelto
+  final bool isContainer; // Marcado como contenedor (§9.4)
+  final int? quantity; // null: no se lleva la cuenta; 0: agotado
+  final String unit; // Qué se cuenta (p. ej. «pilas»); vacío si no se dijo
 
   const HouseholdItem({
     required this.id,
     required this.name,
     required this.description,
-    required this.metadata,
     required this.createdAt,
     required this.updatedAt,
+    this.properties = const ItemProperties.empty(),
     this.parentId,
+    this.isContainer = false,
+    this.quantity,
+    this.unit = '',
   });
 }
 ```
@@ -683,10 +690,11 @@ class PhysicalIdentifier {
 
 #### `ItemEvent`
 ```dart
-/// Técnicos (los genera el sistema): created, updated, identifierBound,
-/// identifierUnbound, moved, childAdded, childRemoved.
+/// Técnicos (los genera el sistema): todos menos note.
 /// Funcional (lo escribe el usuario): note.
-enum ItemEventKind { created, updated, identifierBound, identifierUnbound, moved, childAdded, childRemoved, note }
+enum ItemEventKind {
+  created, updated, identifierBound, identifierUnbound, moved, childAdded, childRemoved, quantityChanged, note
+}
 
 class ItemEvent extends Equatable {
   final String id; // UUID v4
@@ -725,7 +733,7 @@ class IsarHouseholdItem {
   late String name;
 
   late String description;
-  late String metadataJson; // Serialización JSON de ItemMetadata.values
+  late String metadataJson; // Metadatos anteriores a las propiedades, con sus claves de siempre
 
   @Index()
   late DateTime createdAt;
@@ -735,6 +743,12 @@ class IsarHouseholdItem {
 
   @Index() // Contenido de un objeto. Los registros anteriores se leen como null
   String? parentId;
+
+  // Los registros anteriores a estos campos se leen como null
+  bool? isContainer;
+  int? quantity;
+  String? unit;
+  String? propertiesJson; // Propiedades por id (ItemPropertyCodec.encode)
 
   DateTime? deletedAt; // Borrado lógico (§10.3), UTC; null si está activo
 }
@@ -797,10 +811,12 @@ Isar devuelve las fechas en hora local: `ItemDataMapper` las convierte a UTC al 
     "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
     "name": "Caja de Almacenamiento Ropa Invierno",
     "description": "Ubicada en el estante superior del armario principal.",
-    "metadata": {
-      "color_etiqueta": "Azul",
-      "peso_kg": 12.5,
-      "fragil": false
+    "is_container": true,
+    "quantity": null,
+    "properties": {
+      "size": "large",
+      "dimensions": { "height": 40, "width": 60, "depth": 35 },
+      "3f1c9a52-7d0e-4c1b-9a63-2b8e5f0d7c14": { "name": "Frágil", "value": false }
     },
     "created_at": "2026-10-21T14:30:00.000Z",
     "updated_at": "2026-10-21T15:00:00.000Z",
@@ -834,19 +850,36 @@ Isar devuelve las fechas en hora local: `ItemDataMapper` las convierte a UTC al 
 
 ### 9.4. Reglas de Negocio del Plugin
 
-**Validación** (`ItemValidator`, `ItemMetadata`; errores `ItemValidationException` con `field` y `reason`):
+**Validación** (`ItemValidator`; errores `ItemValidationException` con `field` y `reason`):
 
 | Campo | Regla |
 | :--- | :--- |
 | `name` | Obligatorio tras recortar espacios; máx. 120 caracteres. |
 | `description` | Opcional; máx. 2000 caracteres. |
-| `metadata` | Máx. 50 entradas. Claves `snake_case` (`^[a-z][a-z0-9_]*$`, máx. 64). Valores escalares JSON: `String` (máx. 500), `int`, `double` finito, `bool`. Sin `null`: para quitar un dato se elimina la clave. |
+| `quantity` | Opcional; entero de 0 a 999999. |
+| `unit` | Opcional; máx. 30 caracteres. |
+| `properties` | Máx. 50. Medidas (cm) y capacidad (litros): mayores que 0 y hasta 999999; en las medidas basta con una. Color: obligatorio, máx. 500. Personalizadas: nombre obligatorio (máx. 64), único en el objeto sin distinguir mayúsculas, tildes ni espacios de más, y un texto (máx. 500), un número finito o un sí/no. |
 | `rawValue` | 1..2048 caracteres, sin caracteres de control. No se recorta (los espacios pueden ser parte del código). |
 | Nota (`ItemEvent`) | Título obligatorio (máx. 120); descripción opcional (máx. 2000). |
 
 **Identificadores**: un identificador (`rawValue` + `type`) ya ligado a **cualquier** objeto se **rechaza** con `IdentifierAlreadyBoundException(boundItemId)`; nunca se mueve directamente de un objeto a otro. El mismo valor con distinto tipo (p. ej. QR y código de barras) son identificadores distintos.
-- **Añadir** desde el detalle o la edición del objeto: escaneo en modo asociar (`ScanBloc` con `bindToItemId`). Un código ya asociado se rechaza con el nombre de su objeto y la cámara no lo reintenta mientras siga en el encuadre.
+- **Añadir** desde el detalle o la edición del objeto, escaneándolo o generándolo. Escanear usa el modo asociar (`ScanBloc` con `bindToItemId`). Un código ya asociado se rechaza con el nombre de su objeto y la cámara no lo reintenta mientras siga en el encuadre.
+- **Al crear un objeto** se eligen uno o varios (escaneados, con `ScanBloc` en modo `picking`, o generados) y se asocian al guardarlo.
+- **Varios a la vez** (`createItem` con `identifiers`, `bindIdentifiers`): en una transacción, todos o ninguno.
 - **Quitar** (`UnbindIdentifier`): borrado lógico (§10.3) con confirmación. Si el objeto no tiene ese identificador activo, `IdentifierNotFoundException`. Un valor quitado queda libre y se puede asociar a cualquier objeto.
+
+**Códigos generados** (`GenerateItemCode`): para etiquetar lo que no tiene código.
+- **Número:** un EAN-13 al azar que empieza por 2 (rango de uso interno, para que no coincida con el de un producto). Si ya está asociado como QR o como código de barras, se saca otro.
+- **Formato:** QR, código de barras o los dos, que son dos identificadores con el mismo número. No se asocia nada hasta guardar.
+- **Ver en grande y compartir:** cualquier QR que quepa y los códigos de barras EAN-13 y UPC-A (`ItemCode`); NFC no se puede dibujar. La imagen es un PNG con fondo blanco y el número debajo, y se dibuja aparte de la pantalla: no depende de la densidad del teléfono ni del tamaño del texto. Usa el `ShareService` que registre la app; sin él no se ofrece compartir.
+- El dibujo y el número salen de `qr_display`, `barcode_display` y `ean13` (`flutter_shared`).
+
+**Propiedades** (`ItemProperties`): datos opcionales del objeto, cada uno con su tipo.
+- **Sugeridas**, como mucho una de cada: tamaño (pequeño, mediano, grande), medidas (alto, ancho y fondo, en cm), capacidad (en litros), color y fecha de compra (un día, sin hora). Tienen un id fijo.
+- **Personalizadas**: el nombre que se quiera y un texto, un número o un sí/no. Su id es un UUID.
+- **Metadatos anteriores**: se leen como personalizadas (`color_etiqueta` es «Color etiqueta») y se siguen guardando igual mientras no se les cambie el nombre.
+
+**Cantidad**: opcional, con su unidad. Sin cantidad no se lleva la cuenta; con 0 el objeto sigue existiendo y se marca «Agotado». Se ajusta desde el detalle con − y + (`ChangeQuantity`): varios toques seguidos se guardan como un solo cambio.
 
 **Borrar un objeto** (`DeleteItem`, desde el detalle): borrado lógico (§10.3) con confirmación. El objeto deja de aparecer en listados, búsquedas y escaneos, y sus identificadores activos quedan libres. Si contiene otros, el diálogo pregunta qué hacer con ellos (`DeletedContents`):
 - `moveToParent`: su contenido directo pasa al contenedor del objeto borrado (o queda suelto si no estaba dentro de ninguno), con todo lo que contiene. Al subir de nivel nunca supera el máximo.
@@ -855,6 +888,7 @@ Isar devuelve las fechas en hora local: `ItemDataMapper` las convierte a UTC al 
 Todo va en una sola transacción (`HouseholdItemRepository.deleteItems`). El contenedor del objeto borrado registra `childRemoved`; con `moveToParent`, cada objeto que sale registra `moved` y el contenedor que lo recibe, `childAdded`. Al terminar, el detalle vuelve a la pantalla anterior (o al listado).
 
 **Contenedores**: un objeto puede estar dentro de otro (`parentId`), p. ej. Mueble › Organizador › Cajón 2. Lo que contiene un objeto se mueve con él.
+- **Qué es un contenedor** (`ItemTree.isContainer`): el objeto con «Puede contener objetos» activado (`isContainer`, apagado por defecto) o que ya tiene algo dentro. Al desactivarlo con contenido, este pasa al contenedor del objeto o queda suelto, en la misma transacción y tras confirmarlo.
 - **Niveles**: un objeto suelto está en el nivel 1. El máximo (`ContainmentPolicy.maxDepth`) es 5 y se configura con `--dart-define=ITEM_TRACKER_MAX_DEPTH=n` (un valor menor que 1 usa 5). Al mover se cuenta todo el subárbol: un organizador con cajones ocupa 2 niveles.
 - **Errores**: meter un objeto en sí mismo o en algo que contiene lanza `ItemContainmentCycleException`; superar el máximo, `ItemContainmentTooDeepException(maxDepth)`.
 - **Si se baja el límite** no se mueve nada: el contenedor que queda en el nivel máximo o por debajo y aún contiene objetos se marca como desbordado (`ContainmentPolicy.isOverflowing`) y el detalle lo avisa.
@@ -866,15 +900,16 @@ Todo va en una sola transacción (`HouseholdItemRepository.deleteItems`). El con
 | `kind` | Cuándo | `title` | `description` |
 | :--- | :--- | :--- | :--- |
 | `created` | Al crear el objeto | Nombre inicial | vacío |
-| `updated` | Al editar, solo si algo cambió | vacío | Campos cambiados: `name,description,metadata` |
+| `updated` | Al editar, solo si algo cambió | vacío | Campos cambiados: `name`, `description`, `properties`, `quantity`, `unit` o `container`, separados por comas. Los eventos antiguos dicen `metadata` en lugar de `properties` |
 | `identifierBound` | Al asociar un identificador (también al crear) | `IdentifierType.name` | `rawValue` |
 | `identifierUnbound` | Al quitar un identificador | `IdentifierType.name` | `rawValue` |
 | `moved` | En el objeto, al cambiar de contenedor | Nombre del contenedor nuevo (vacío si sale de todos) | Su ID (vacío si sale de todos) |
 | `childAdded` | En el contenedor, al entrar un objeto (también al crearlo dentro) | Nombre del objeto | Su ID |
 | `childRemoved` | En el contenedor anterior, al salir un objeto o al borrarlo | Nombre del objeto | Su ID |
+| `quantityChanged` | Al ajustar la cantidad desde el detalle | Cantidad nueva | vacío |
 | `note` | El usuario añade una nota | Texto libre | Texto libre |
 
-**Casos de uso** (`lib/src/domain/use_cases`): `CreateItem` (publica `ItemCreatedCrossEvent`; acepta `parentId`), `UpdateItem`, `MoveItem` (con `parentId: null` saca el objeto; si el contenedor no cambia no escribe nada), `DeleteItem`, `BindIdentifier`, `UnbindIdentifier`, `AddItemEvent`, `FindItemByIdentifier`, `GetItem`, `WatchItem`, `WatchItems`, `WatchItemTree`, `SearchItems`, `WatchItemIdentifiers`, `WatchItemEvents`. Reciben `IdGenerator` y `Clock` de `core_utils` por inyección, y `ContainmentPolicy` los que colocan objetos.
+**Casos de uso** (`lib/src/domain/use_cases`): `CreateItem` (publica `ItemCreatedCrossEvent`; acepta `parentId`), `UpdateItem`, `MoveItem` (con `parentId: null` saca el objeto; si el contenedor no cambia no escribe nada), `DeleteItem`, `ChangeQuantity`, `GenerateItemCode`, `BindIdentifier`, `UnbindIdentifier`, `AddItemEvent`, `FindItemByIdentifier`, `GetItem`, `WatchItem`, `WatchItems`, `WatchItemTree`, `SearchItems`, `WatchItemIdentifiers`, `WatchItemEvents`. Reciben `IdGenerator` y `Clock` de `core_utils` por inyección, y `ContainmentPolicy` los que colocan objetos.
 
 **Errores de dominio** (`sealed ItemTrackerException`): `ItemNotFoundException`, `IdentifierNotFoundException`, `IdentifierAlreadyBoundException`, `ItemContainmentCycleException`, `ItemContainmentTooDeepException` e `ItemValidationException`.
 
@@ -1091,6 +1126,10 @@ Cuando la fusión rompería un invariante, el participante de la funcionalidad a
 | Movimientos concurrentes que forman un ciclo o superan `ContainmentPolicy` | Se revierte el movimiento de HLC mayor | Sí |
 | Meter algo en un contenedor borrado, o borrarlo mientras otro mete algo | Gana el borrado; el contenido pasa al contenedor del borrado o queda suelto | Sí |
 | Asociar un identificador a un objeto borrado | Gana el borrado; el identificador queda libre | No |
+| Cambiar propiedades distintas de un objeto | Se conservan las dos: cada propiedad es un campo (`property.<id>`) | No |
+| Cambiar la cantidad en dos dispositivos | Gana el HLC mayor; los ajustes no se suman | No |
+
+**Campos añadidos en una versión nueva:** un dispositivo sin actualizar guarda en la copia sincronizada los campos que no conoce, aunque no los muestre. Al actualizarse los pasa a sus filas antes de la primera edición (`IsarItemTrackerSync.completeRows`); si no, esa edición los borraría en los demás. Un valor vacío (sin marca de contenedor, sin cantidad) viaja como `null`, que equivale a no tener el campo.
 
 **shopping_list:**
 
@@ -1257,6 +1296,11 @@ graph TD
     Detail --> Edit[/item-tracker/item/:id/edit - ItemFormScreen\]
     Detail --> AddIdentifier[/item-tracker/item/:id/identifier/add - ScanScreen modo asociar\]
     Edit --> AddIdentifier
+    Detail --> GenerateCode[/item-tracker/item/:id/code/new - GenerateCodeScreen\]
+    Edit --> GenerateCode
+    Detail -->|Ver en grande| Code[/item-tracker/item/:id/code - CodeScreen\]
+    Create --> PickScan[/item-tracker/pick/scan - ScanScreen modo elegir\]
+    Create --> PickCode[/item-tracker/pick/code - GenerateCodeScreen\]
     Detail --> Move[/item-tracker/item/:id/move - MoveItemScreen\]
     Detail -->|Añadir objeto aquí| Create
     Detail -->|Ruta y contenido| Detail
@@ -1269,13 +1313,14 @@ graph TD
 - **Resultado por `pop`**: crear y asociar hacen `pop` con el ID del objeto, "no encontrado" lo reenvía, y `ScanScreen` abre el detalle. Al volver del detalle se pulsa atrás y se regresa a escanear, sin pantallas intermedias.
 - **Añadidos respecto a la versión inicial**: listado de objetos (consulta del §2.1 y selección al asociar), edición de objetos (§2.1), añadir y quitar identificadores desde el objeto, y contenedores (§9.4).
 - **Rutas de contenedores**: `create?parent=<id>` crea el objeto dentro de `<id>` y muestra su ruta; `item/:id/move` hace `pop` con el ID del contenedor elegido. `item/:id/identifier/add` hace `pop` con el ID del objeto.
+- **Rutas de códigos**: `item/:id/code/new` genera un código y lo asocia al objeto; `item/:id/code?value=…&type=qr` lo muestra en grande (si no se puede dibujar, redirige al detalle). `pick/scan` y `pick/code` sirven para un objeto que aún se está creando: no asocian nada, hacen `pop` con los identificadores elegidos.
 
 - **`ScanBloc`**: solo existe el escáner del modo activo, y al cambiar de modo el anterior se libera sin bloquear la UI. Las lecturas de **cámara** iguales se ignoran durante 2 s (la cámara las repite mientras el código sigue en el encuadre, también al volver de otra pantalla). Las de **NFC** no se deduplican, porque cada una es una acción explícita del usuario. Mientras se busca o se navega, se ignoran las lecturas nuevas.
 - **Entrada manual en `ScanScreen`**: un selector alterna entre **Escanear** y **Escribir código**. En modo escritura se oculta (y se libera) la cámara y se muestra un campo de texto con el selector de tipo (QR, código de barras, NFC); en modo escaneo se oculta el campo. Es la alternativa cuando se deniega la cámara o no hay NFC (§3.1, AC-06).
 
 ### 12.2. Definición del Plugin (`plugin_item_tracker/lib/plugin_definition.dart`)
 `ItemTrackerPlugin implements HomePlugin`:
-- **Del scope base de `core_di` toma**: `HouseholdItemRepository` (obligatorio; lo registra el adaptador que elige la app, p. ej. `ItemTrackerIsar`), `CameraIdentifierScanner` y `NfcIdentifierScanner` (factorías) y `HardwarePermissions` (obligatorios; los registran los adaptadores `hardware_*`; si falta alguno, `initialize()` falla), y `EventBus`, `IdGenerator` y `Clock` (opcionales; si faltan usa los suyos). No conoce el motor de base de datos ni los SDK de hardware.
+- **Del scope base de `core_di` toma**: `HouseholdItemRepository` (obligatorio; lo registra el adaptador que elige la app, p. ej. `ItemTrackerIsar`), `CameraIdentifierScanner` y `NfcIdentifierScanner` (factorías) y `HardwarePermissions` (obligatorios; los registran los adaptadores `hardware_*`; si falta alguno, `initialize()` falla), `EventBus`, `IdGenerator` y `Clock` (opcionales; si faltan usa los suyos) y `ShareService` (opcional; sin él no se comparte la imagen de un código). No conoce el motor de base de datos ni los SDK de hardware.
 - **`initialize()`**: registra su idioma en `LocalizationCoordinator` y crea su scope `item_tracker` con `ItemTrackerDependencies` (casos de uso, factorías de escáner y permisos). **`dispose()`** descarta ese scope.
 - **Sustitutos por constructor**: factorías de escáner y `HardwarePermissions`, que reemplazan a los del locator, p. ej. por los fakes de `core_hardware/testing.dart`. En los tests se registra en el locator el `InMemoryHouseholdItemRepository` de `item_tracker_domain/testing.dart`, que `plugin_item_tracker/testing.dart` reexporta.
 - `nameKey` / `descriptionKey` son rutas de slang (`itemTracker.title`). En la Fase 4 hay que decidir cómo resuelve el catálogo esas claves entre paquetes.
