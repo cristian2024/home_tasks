@@ -15,6 +15,8 @@
 	<array>
 		<string>_hometasks._tcp</string>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Fotos se usa para guardar las imágenes que compartes, como el código de un objeto.</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>NFC se usa para leer y escribir las etiquetas de tus objetos.</string>
 	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
