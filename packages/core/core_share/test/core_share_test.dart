@@ -25,7 +25,8 @@ void main() {
     test('png añade la extensión .png y el tipo image/png, y compara el contenido', () {
       final ShareFile image = ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 255]));
 
-      expect((image.fileName, image.mimeType, image.bytes), ('codigo.png', 'image/png', <int>[1, 255]));
+      expect((image.fileName, image.mimeType), ('codigo.png', 'image/png'));
+      expect(image.bytes, <int>[1, 255]);
       expect(image, ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 255])));
       expect(image, isNot(ShareFile.png(baseName: 'codigo', bytes: Uint8List.fromList(<int>[1, 254]))));
     });
