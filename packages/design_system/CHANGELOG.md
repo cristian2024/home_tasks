@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.5 - 2026-12-31
+
+### Añadido
+
+- `AppQuantityStepper`: control − / valor / + para cambiar una cantidad entera sin abrir un formulario. No baja del mínimo y los lectores de pantalla lo ajustan y anuncian el valor nuevo.
+- `AppSwitchTile`: fila con interruptor y ayuda opcional. Toda la fila responde y se lee como un solo control.
+- `AppCodeView`: recuadro para mostrar en grande un código escaneable con su número debajo. Es oscuro sobre blanco en los dos temas y recibe el dibujo del código como `child`.
+- `AppIcons`: `archive`, `beaker`, `maximize2`, `minus` y `ruler`.
+
 ## 0.3.4 - 2026-12-17
 
 ### Añadido

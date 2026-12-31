@@ -12,12 +12,14 @@ abstract final class AppIcons {
   static const String _family = 'Lucide';
   static const String _package = 'design_system';
 
+  static const IconData archive = IconData(0xe041, fontFamily: _family, fontPackage: _package);
   static const IconData arrowDown = IconData(0xe042, fontFamily: _family, fontPackage: _package);
   static const IconData arrowLeft = IconData(0xe048, fontFamily: _family, fontPackage: _package);
   static const IconData arrowUp = IconData(0xe04a, fontFamily: _family, fontPackage: _package);
   static const IconData arrowUpDown = IconData(0xe37d, fontFamily: _family, fontPackage: _package);
   static const IconData ban = IconData(0xe051, fontFamily: _family, fontPackage: _package);
   static const IconData barcode = IconData(0xe533, fontFamily: _family, fontPackage: _package);
+  static const IconData beaker = IconData(0xe058, fontFamily: _family, fontPackage: _package);
   static const IconData box = IconData(0xe061, fontFamily: _family, fontPackage: _package);
   static const IconData calendar = IconData(0xe063, fontFamily: _family, fontPackage: _package);
   static const IconData cameraOff = IconData(0xe065, fontFamily: _family, fontPackage: _package);
@@ -43,7 +45,9 @@ abstract final class AppIcons {
   static const IconData list = IconData(0xe106, fontFamily: _family, fontPackage: _package);
   static const IconData listChecks = IconData(0xe1d0, fontFamily: _family, fontPackage: _package);
   static const IconData logOut = IconData(0xe10e, fontFamily: _family, fontPackage: _package);
+  static const IconData maximize2 = IconData(0xe113, fontFamily: _family, fontPackage: _package);
   static const IconData messageCircle = IconData(0xe116, fontFamily: _family, fontPackage: _package);
+  static const IconData minus = IconData(0xe11c, fontFamily: _family, fontPackage: _package);
   static const IconData nfc = IconData(0xe3c3, fontFamily: _family, fontPackage: _package);
   static const IconData palette = IconData(0xe1dd, fontFamily: _family, fontPackage: _package);
   static const IconData pause = IconData(0xe12e, fontFamily: _family, fontPackage: _package);
@@ -53,6 +57,7 @@ abstract final class AppIcons {
   static const IconData qrCode = IconData(0xe1df, fontFamily: _family, fontPackage: _package);
   static const IconData refreshCw = IconData(0xe145, fontFamily: _family, fontPackage: _package);
   static const IconData refreshCwOff = IconData(0xe498, fontFamily: _family, fontPackage: _package);
+  static const IconData ruler = IconData(0xe14b, fontFamily: _family, fontPackage: _package);
   static const IconData scanLine = IconData(0xe258, fontFamily: _family, fontPackage: _package);
   static const IconData search = IconData(0xe151, fontFamily: _family, fontPackage: _package);
   static const IconData send = IconData(0xe152, fontFamily: _family, fontPackage: _package);

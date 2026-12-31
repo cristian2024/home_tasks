@@ -230,6 +230,8 @@ class _GalleryPage extends StatelessWidget {
           ),
           const AppSectionHeader('Listas'),
           const _ListsDemo(),
+          const AppSectionHeader('Objetos'),
+          const _ItemsDemo(),
           const AppSectionHeader('Diálogos'),
           Builder(
             builder: (BuildContext context) => AppButton(
@@ -489,6 +491,52 @@ class _ListsDemoState extends State<_ListsDemo> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _ItemsDemo extends StatefulWidget {
+  const _ItemsDemo();
+
+  @override
+  State<_ItemsDemo> createState() => _ItemsDemoState();
+}
+
+class _ItemsDemoState extends State<_ItemsDemo> {
+  static const double _sampleHeight = 93.0;
+
+  bool _container = false;
+  int _quantity = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.md,
+      children: <Widget>[
+        AppSwitchTile(
+          title: 'Puede contener objetos',
+          subtitle: 'Cajas, cajones, estantes…',
+          value: _container,
+          onChanged: (bool container) => setState(() => _container = container),
+        ),
+        AppQuantityStepper(
+          value: _quantity,
+          onChanged: (int quantity) => setState(() => _quantity = quantity),
+          semanticLabel: 'Cantidad',
+          decreaseTooltip: 'Quitar una',
+          increaseTooltip: 'Añadir una',
+          format: (int count) => '$count pilas',
+        ),
+        const AppCodeView(
+          caption: '2 034819 273650',
+          child: SizedBox(
+            width: AppCodeView.contentWidth,
+            height: _sampleHeight,
+            child: ColoredBox(color: AppCodeView.foregroundColor),
+          ),
+        ),
+      ],
     );
   }
 }

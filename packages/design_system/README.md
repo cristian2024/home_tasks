@@ -49,6 +49,9 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppPinnedPanel` | Panel fijo bajo la barra superior (p. ej. filtros): como mucho la mitad de la pantalla, con su propio desplazamiento y el `footer` siempre a la vista. |
 | `AppBadge` | Etiqueta corta con tono `critical`, `warning`, `neutral`, `brand` o `success`. |
 | `AppCheckTile` | Fila que se marca como hecha con su casilla, con una línea de datos y etiquetas. Hecha, el título se tacha en color secundario. Con `action` (`AppTileAction`) termina en un botón de icono discreto (p. ej. el lápiz); con `semanticLabel` se lee como un solo botón, y `semanticActions` añade acciones al menú del lector (p. ej. «Borrar»). `highlighted` la resalta. |
+| `AppSwitchTile` | Fila que activa o desactiva algo, con ayuda opcional. Toda la fila responde y se lee como un solo interruptor. |
+| `AppQuantityStepper` | Cantidad entera que se cambia con − y +. `format` escribe el valor con su unidad y `semanticFormat`, lo que leen los lectores de pantalla. Avisa en cada toque: quien lo usa decide cuándo guardar. |
+| `AppCodeView` | Recuadro de 280 para un código escaneable y su número, oscuro sobre blanco en los dos temas. El dibujo se pasa como `child` y ocupa `contentWidth`. |
 | `AppSwipeToDelete` | Fila que se borra deslizándola a la izquierda, sin confirmación: quien la usa ofrece «Deshacer» y deja la acción de borrar también en la fila. |
 | `AppComposeBar<T>` | Barra para crear elementos seguidos sobre el teclado: Intro o Enviar crean y el foco se queda en el campo. El chip de destino despliega sus opciones sin cerrar el teclado. Con `validator`, no envía con error y lo revalida con cada cambio hasta corregirlo. |
 | `AppSyncStatusCard` | Estado de una sincronización (`AppSyncTone`: `off`, `idle`, `syncing`, `error`), con detalles, mensaje de error y acción. El título se anuncia al cambiar. |
