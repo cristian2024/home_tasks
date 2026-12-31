@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0+20 - 2026-12-31
+
+### Añadido
+
+- Icono propio, una ventana con una hoja encendida, en lugar del de Flutter. En iOS cambia con el modo oscuro y el teñido. En Android es adaptativo y admite los iconos con tema.
+
 ## 1.10.2+19 - 2026-12-12
 
 ### Cambiado
