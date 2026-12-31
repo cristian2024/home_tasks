@@ -1,6 +1,6 @@
 name: design_system
 description: Sistema de diseño centralizado - tokens, temas claro/oscuro y componentes accesibles.
-version: 0.3.5
+version: 0.3.6
 publish_to: none
 
 environment:

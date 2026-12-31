@@ -33,10 +33,10 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppNote` | Nota destacada con icono. |
 | `AppCameraFrame` | Panel oscuro con guía para la vista previa de una cámara. |
 | `showAppBottomSheet` | Hoja inferior que mide lo que su contenido. |
-| `showAppActionSheet<T>` | Hoja inferior con acciones agrupadas (`AppSheetAction<T>`, con `destructive`), p. ej. el menú ⋮. Devuelve la elegida. |
+| `showAppActionSheet<T>` | Hoja inferior con acciones agrupadas (`AppSheetAction<T>`, con `destructive`, ayuda en `subtitle` y flecha con `opensScreen`), p. ej. el menú ⋮. Con `showLabel` lleva título. Devuelve la elegida. |
 | `showAppDateSheet` | Hoja para elegir un día: accesos rápidos (`AppDateOption`), campo en el formato del idioma y calendario del sistema. Devuelve `AppDateChoice`, sin fecha si se quita. El error de fecha sale al guardar o al salir del campo y desde ahí se actualiza al escribir. |
 | `AppIconButton` | Botón de icono con `tooltip` obligatorio. |
-| `AppTextField` | Campo de texto con la etiqueta encima, error e icono opcional. El contador aparece cerca del límite, con el texto de `counterText`. Con `minLines: 1`, un campo de varias líneas empieza en una y crece. Es un `FormField`: con `validator` dentro de un `Form`, no muestra error hasta que se sale del campo o se valida el formulario, y desde entonces lo revalida con cada cambio. |
+| `AppTextField` | Campo de texto con la etiqueta encima, error, icono y unidad (`suffixText`) opcionales. `semanticLabel` cambia lo que se lee de la etiqueta y `AppTextFieldState.focus()` lleva el foco al campo. El contador aparece cerca del límite, con el texto de `counterText`. Con `minLines: 1`, un campo de varias líneas empieza en una y crece. Es un `FormField`: con `validator` dentro de un `Form`, no muestra error hasta que se sale del campo o se valida el formulario, y desde entonces lo revalida con cada cambio. |
 | `AppPickerField` | Campo que no se escribe: muestra un valor y abre un selector al tocarlo (p. ej. la fecha). Se anuncia como botón. |
 | `AppCard` | Tarjeta, pulsable si recibe `onTap` (con `semanticLabel`). |
 | `AppIconBox` | Icono en un recuadro de 56, de marca o de error. |
@@ -44,7 +44,7 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppSectionHeader` | Título de sección con acción opcional a la derecha, que pasa debajo si no cabe. |
 | `AppStatusView`, `AppLoadingView` | Estados vacío, de error y de carga. El icono va en un círculo de marca. |
 | `AppShortcutTile`, `AppShortcutGrid` | Accesos rápidos en una grilla con tantas columnas como quepan (`columnsFor`). |
-| `AppSettingsSection`, `AppSettingsTile`, `AppChoiceSelector<T>` | Pantallas de configuración (`destructive` para acciones peligrosas) y elección entre pocas opciones con un control segmentado (`AppChoiceSegment`), que quita la marca y luego apila las opciones si no caben. `padding: EdgeInsets.zero` para usarlo suelto en una pantalla. |
+| `AppSettingsSection`, `AppSettingsTile`, `AppChoiceSelector<T>` | Pantallas de configuración (`destructive` para acciones peligrosas) y elección entre pocas opciones con un control segmentado (`AppChoiceSegment`), que quita la marca y luego apila las opciones si no caben. `AppChoice.semanticLabel` dice completa una opción abreviada. `padding: EdgeInsets.zero` para usarlo suelto en una pantalla. |
 | `AppFilterChips<T>` | Elegir varias opciones a la vez (filtros). Con `maxVisible` y `moreLabel`, muestra las primeras y un chip «N más». |
 | `AppPinnedPanel` | Panel fijo bajo la barra superior (p. ej. filtros): como mucho la mitad de la pantalla, con su propio desplazamiento y el `footer` siempre a la vista. |
 | `AppBadge` | Etiqueta corta con tono `critical`, `warning`, `neutral`, `brand` o `success`. |

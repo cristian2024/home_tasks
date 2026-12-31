@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.6 - 2026-12-31
+
+### Añadido
+
+- `AppTextField.suffixText`: unidad dentro del campo («cm»), siempre visible. Con `semanticLabel`, los lectores de pantalla la dicen con palabras («Alto, en centímetros»).
+- `AppTextFieldState.focus()`: lleva el foco al campo y lo deja a la vista, p. ej. al primero con error al guardar.
+- `AppSheetAction` acepta `subtitle` (ayuda debajo) y `opensScreen` (flecha al final), y `showAppActionSheet` muestra su nombre como título con `showLabel`.
+- `AppChoice.semanticLabel`: lo que se lee de una opción abreviada («Mediano» para «M»).
+
+### Cambiado
+
+- Al abrir `showAppActionSheet`, el foco va a la primera acción.
+
+### Corregido
+
+- Los lectores de pantalla anuncian como botones las acciones de `showAppActionSheet`.
+
 ## 0.3.5 - 2026-12-31
 
 ### Añadido
