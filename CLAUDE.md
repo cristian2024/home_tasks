@@ -65,7 +65,7 @@
 ---
 
 ## Paquetes compartidos (flutter_shared)
-- `core_di`, `core_events`, `core_contracts`, `core_utils`, `core_ui`, `qr_display` y `storage_isar` no están en este repo: vienen de https://github.com/cristian2024/flutter_shared (copia local en `/Users/daniel/Documents/projects/flutter_shared`), que también usa Alba. Cada paquete que los usa los declara por git, con la etiqueta de la versión y un rango:
+- `core_di`, `core_events`, `core_contracts`, `core_utils`, `core_ui`, `qr_display`, `barcode_display`, `ean13` y `storage_isar` no están en este repo: vienen de https://github.com/cristian2024/flutter_shared (copia local en `/Users/daniel/Documents/projects/flutter_shared`), que también usa Alba. Cada paquete que los usa los declara por git, con la etiqueta de la versión y un rango:
 
   ```yaml
   core_di:
@@ -119,7 +119,9 @@
 - **Isar nativo:** una violación de índice único llega como `IsarError` con "Unique index violated", no como `IsarUniqueViolationError` (ese es solo para web).
 - **mocktail:** `captureAny` captura los argumentos con nombre en orden alfabético.
 - **Cobertura:** deben quedar al 100 % (`flutter test --coverage`) los casos de uso (plugin), el paquete `<funcionalidad>_domain` (incluida la jerarquía) y los mappers (adaptador, p. ej. `item_tracker_isar`).
-- **Contenedores (item_tracker):** `HouseholdItem.parentId`; la jerarquía se calcula con `ItemTree` y los límites con `ContainmentPolicy` (máx. 5 niveles, `--dart-define=ITEM_TRACKER_MAX_DEPTH`). Ambos viven en `item_tracker_domain`. Detalle en el §9.4 de la spec.
+- **Contenedores (item_tracker):** `HouseholdItem.parentId`; la jerarquía se calcula con `ItemTree` y los límites con `ContainmentPolicy` (máx. 5 niveles, `--dart-define=ITEM_TRACKER_MAX_DEPTH`). Ambos viven en `item_tracker_domain`. Para saber si un objeto es contenedor, `ItemTree.isContainer`, no la marca `HouseholdItem.isContainer`: uno con algo dentro lo es aunque no esté marcado. Detalle en el §9.4 de la spec.
+- **Propiedades (item_tracker):** `ItemProperties`, con un tipo por propiedad (`sealed ItemProperty`). Una sugerida nueva es una clase más con su `propertyId` fijo, su caso en `ItemPropertyCodec` e `ItemValidator`, y su tarjeta y sus textos en el plugin.
+- **Códigos (item_tracker):** `GenerateItemCode` saca el número e `ItemCode.of` dice qué identificadores se pueden dibujar. Varios identificadores se asocian con `BindIdentifier.all` o `CreateItem(identifiers:)`, todos o ninguno. En los tests, `PluginHarness` fija los números y trae un `FakeShareService` (`harness.share`).
 - **Plugin item_tracker (presentación):** `ScanBloc` para el escaneo y Cubits para el resto. Las pantallas devuelven resultados con `context.pop(itemId)` (ver §12.1). En los tests de widgets usar `PluginHarness` (`test/helpers/presentation_fixtures.dart`), que monta el plugin real con hardware falso y repositorio en memoria.
 
 ## Trampas conocidas en tests
@@ -171,7 +173,7 @@
   - Los eventos no se guardan: lo publicado mientras un plugin está desactivado se pierde. Para el estado actual, una capacidad.
   - En los tests de la app, `AppHarness(includeShoppingList: true)` monta la lista de compras real. Ejemplo de consumidor: `apps/app/test/cross_plugin_communication_test.dart`.
 - **Paquetes comunes en `packages/shared/`:** `urgency` (niveles), `recurrence` (ventana mínimo–máximo de días y sus estados), `list_export` (formateadores para WhatsApp y Markdown) y `categories` (categorías de una lista: validación y orden). Son Dart puro y van al 100 % de cobertura.
-- **Compartir:** contrato `ShareService` (`core_share`, con `FakeShareService` y `shareServiceContract` en `testing.dart`) y adaptador `NativeShare` (`share_native`). Para detectar WhatsApp, la app declara el esquema `whatsapp` en `<queries>` (Android) y en `LSApplicationQueriesSchemes` (iOS).
+- **Compartir:** contrato `ShareService` (`core_share`, con `FakeShareService` y `shareServiceContract` en `testing.dart`) y adaptador `NativeShare` (`share_native`). Un archivo de texto es `ShareFile.markdown`; una imagen, `ShareFile.png` con sus bytes. Para detectar WhatsApp, la app declara el esquema `whatsapp` en `<queries>` (Android) y en `LSApplicationQueriesSchemes` (iOS).
 - **Plugin lista de compras (§9.5):** ID `shopping_list`, rutas bajo `/shopping-list`. Reglas de negocio, estado derivado (`ShoppingItem.stateAt`) y agrupación (`ShoppingListView`) en `shopping_list_domain`. Las categorías son propias del plugin. En los tests de widgets, `PluginHarness` (`test/helpers/presentation_fixtures.dart`) con repositorio en memoria, `RecordingEventBus` y `FakeShareService`.
 - **Apps de ejemplo de plugins:** el workspace las cubre con el glob `packages/plugins/*/plugin_*/example`.
 - **Workspace y globs:** pub rechaza un glob de `workspace:` que no coincide con ningún paquete. La rama que crea el primer paquete de una carpeta nueva añade su glob.
@@ -191,6 +193,7 @@
   - Los borrados son lógicos (`deletedAt`): sin eso, un borrado no gana a una edición hecha a la vez en otro dispositivo.
   - Las reglas de conflicto son una función pura del estado en `<funcionalidad>_domain` (`ItemTrackerResolver`, `ShoppingListResolver`). Las resoluciones provisionales se calculan, no se escriben, así que todos los dispositivos llegan al mismo resultado. Los ids de conflicto son deterministas.
   - El participante (`<Funcionalidad>SyncParticipant`) vive en el `_domain` y lo registra `<funcionalidad>_isar` en el scope raíz: sigue recibiendo cambios con el plugin desactivado.
+  - **Añadir un campo a algo que ya se sincroniza:** el valor vacío va como `null` (si no, un dispositivo recién actualizado borra con cualquier edición lo que otro puso). En item_tracker hay que subir además `IsarItemTrackerSynced.rowFieldsVersion` y copiar el campo en `SyncedEntityMapper.copyAddedFields`: así se recuperan los valores que la versión anterior recibió sin conocerlos. Un dato con varias partes que se editan por separado (las propiedades) va en un campo por parte.
   - Un repositorio en memoria se sincroniza si recibe `hlcClock:` y `changeLog:`.
   - Un tipo de conflicto nuevo necesita sus textos en la bandeja de la app (`apps/app/lib/sync/conflict_description.dart` y `app.sync.conflicts` en sus JSON).
 - **Nativo:** Android con `INTERNET`, `ACCESS_NETWORK_STATE`, `CHANGE_WIFI_MULTICAST_STATE` y `allowBackup="false"`: una copia restaurada traería una clave que el Keystore de otro teléfono no descifra y la identidad de este dispositivo. iOS con `NSLocalNetworkUsageDescription` y `NSBonjourServices` (`_hometasks._tcp`). En el emulador de Android solo se ve a sí mismo: la red se prueba con teléfonos.
