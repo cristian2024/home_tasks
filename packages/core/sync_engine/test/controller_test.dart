@@ -25,11 +25,75 @@ class _FailingEngine implements SyncEngine {
   }
 
   @override
+  Future<void> closeSessions() async {}
+
+  @override
   int get batchSize => 0;
 
   @override
   Duration get timeout => Duration.zero;
 }
+
+/// Registro de cambios que se queda esperando en [missingFor] hasta
+/// [release], como una base de datos lenta en mitad de una sesión.
+class _SlowChangeLog implements ChangeLog {
+  _SlowChangeLog(this._log);
+
+  final ChangeLog _log;
+  final Completer<void> missingRequested = Completer<void>();
+  final Completer<void> release = Completer<void>();
+  int calls = 0;
+
+  @override
+  Future<List<ChangeRecord>> missingFor(VersionVector remote, {int? limit}) async {
+    calls++;
+    if (!missingRequested.isCompleted) {
+      missingRequested.complete();
+    }
+    await release.future;
+    return _log.missingFor(remote, limit: limit);
+  }
+
+  @override
+  Future<VersionVector> vector() {
+    calls++;
+    return _log.vector();
+  }
+
+  @override
+  Stream<VersionVector> watchVector() => _log.watchVector();
+
+  @override
+  Future<void> append(List<ChangeRecord> records) => _log.append(records);
+}
+
+/// Controlador de [device] con otro registro de cambios.
+SyncController _controllerOf(SimulatedDevice device, {required ChangeLog log}) => SyncController(
+      engine: SyncEngine(
+        households: device.households,
+        state: device.state,
+        log: log,
+        applier: RecordApplier(
+          log: log,
+          participants: SyncParticipants.of(device.services),
+          conflicts: device.services.get<ConflictRepository>(),
+          state: device.state,
+          hlcClock: device.services.get<HlcClock>(),
+        ),
+        cipher: device.services.get<SyncCipher>(),
+      ),
+      households: device.households,
+      log: log,
+      transports: SyncTransports()..add(device.transport),
+      state: device.state,
+      hlcClock: device.services.get<HlcClock>(),
+    );
+
+Future<SyncAdvertisement> _advertisementOf(SimulatedDevice device) async => SyncAdvertisement(
+      discoveryId: await (await device.households.keys())!.discoveryId(),
+      deviceId: device.deviceId,
+      deviceName: 'b',
+    );
 
 Future<SyncStatus> _statusWhere(SimulatedDevice device, bool Function(SyncStatus status) test) =>
     device.controller.watchStatus().firstWhere(test).timeout(const Duration(seconds: 5));
@@ -116,6 +180,58 @@ void main() {
 
     expect(a.controller.status.phase, SyncPhase.disabled);
     expect(await a.state.readLastHlc(), a.services.get<HlcClock>().last);
+  });
+
+  test('stop corta la sesión en curso y espera a que deje de usar los repositorios', () async {
+    final List<SimulatedDevice> devices = await household(2, advertise: false);
+    final (SimulatedDevice a, SimulatedDevice b) = (devices[0], devices[1]);
+    final _SlowChangeLog log = _SlowChangeLog(a.log);
+    final SyncController controller = _controllerOf(a, log: log);
+    await controller.start();
+    await b.controller.start();
+    await log.missingRequested.future;
+
+    bool stopped = false;
+    final Future<void> stop = controller.stop().whenComplete(() => stopped = true);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(stopped, isFalse, reason: 'la sesión sigue leyendo el registro de cambios');
+
+    log.release.complete();
+    await stop.timeout(const Duration(seconds: 5));
+    final int calls = log.calls;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(log.calls, calls, reason: 'nada usa el registro después de parar');
+    expect(controller.status.phase, SyncPhase.disabled);
+    expect(controller.status.lastError, isNull);
+  });
+
+  test('stop no espera al otro dispositivo si no responde', () async {
+    final List<SimulatedDevice> devices = await household(2, advertise: false);
+    final (SimulatedDevice a, SimulatedDevice b) = (devices[0], devices[1]);
+    // B se anuncia y acepta el canal, pero no contesta nunca.
+    await b.transport.start(await _advertisementOf(b));
+    final Future<SyncChannel> accepted = b.transport.incoming.first;
+    await a.controller.start();
+    await accepted;
+
+    await a.controller.stop().timeout(const Duration(seconds: 5));
+
+    expect(a.controller.status.phase, SyncPhase.disabled);
+  });
+
+  test('después de parar se puede volver a empezar y sincroniza', () async {
+    final List<SimulatedDevice> devices = await household(2, advertise: false);
+    final (SimulatedDevice a, SimulatedDevice b) = (devices[0], devices[1]);
+    await a.controller.start();
+    await b.controller.start();
+    await a.controller.stop();
+    await b.store.put('pan', <String, Object?>{'name': 'Pan'});
+
+    await a.controller.start();
+    await _statusWhere(a, (SyncStatus status) => status.lastSyncAt != null && status.phase == SyncPhase.idle);
+
+    expect(a.store.entities.keys, <String>['pan']);
   });
 
   group('errores', () {

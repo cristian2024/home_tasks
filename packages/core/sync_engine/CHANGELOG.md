@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 - 2026-12-31
+
+### Añadido
+
+- `SyncEngine.closeSessions()`: corta las sesiones en curso cerrando sus canales, también las que aún están conectando.
+
+### Corregido
+
+- `SyncController.stop()` corta las sesiones en curso y espera a que terminen. Antes volvía con una sesión aún leyendo y escribiendo en los repositorios: si después se cerraba la base de datos (p. ej. al cambiar de espacio), al reabrirla podía fallar con «Resource temporarily unavailable» o caerse el proceso.
+
 ## 0.1.3 - 2026-11-01
 
 ### Cambiado
