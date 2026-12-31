@@ -92,6 +92,22 @@ Widget gallery() => ListView(
           onChanged: (bool _) {},
           badges: const <Widget>[AppBadge(label: 'En espera', icon: AppIcons.hourglass)],
         ),
+        AppSwitchTile(
+          title: 'Puede contener objetos',
+          subtitle: 'Cajas, cajones, estantes…',
+          value: false,
+          onChanged: (bool _) {},
+        ),
+        AppSwitchTile(title: 'Activado', value: true, onChanged: (bool _) {}),
+        AppQuantityStepper(
+          value: 0,
+          onChanged: (int _) {},
+          semanticLabel: 'Cantidad',
+          decreaseTooltip: 'Quitar una',
+          increaseTooltip: 'Añadir una',
+          format: (int count) => '$count pilas',
+        ),
+        const AppCodeView(caption: '2 034819 273650', child: SizedBox(width: AppCodeView.contentWidth, height: 93)),
         AppModuleCard(
           icon: AppIcons.shoppingCart,
           title: 'Lista de compras',
