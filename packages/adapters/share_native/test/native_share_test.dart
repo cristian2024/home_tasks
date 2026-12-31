@@ -125,6 +125,20 @@ void main() {
     expect(mimeType, 'text/markdown');
   });
 
+  test('una imagen se comparte y se guarda sin cambiar sus bytes', () async {
+    final Uint8List bytes = Uint8List.fromList(<int>[137, 80, 255, 0]);
+    final ShareFile image = ShareFile.png(baseName: 'codigo', bytes: bytes);
+    final NativeShareService service = create();
+
+    await service.shareFile(image);
+    await service.saveFile(image);
+
+    final XFile shared = sharePlatform.shared.single.files!.single;
+    expect(shared.mimeType, 'image/png');
+    expect(await shared.readAsBytes(), bytes);
+    expect(filePicker.saved.single.$2, bytes);
+  });
+
   test('NativeShare registra ShareService en el locator', () async {
     final ServiceLocator locator = ServiceLocator();
     addTearDown(locator.reset);
