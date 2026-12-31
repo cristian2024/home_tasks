@@ -17,7 +17,7 @@
 - **Incompatible:** `CreateItem` recibe `identifiers` (una lista) en lugar de `identifier`.
 - **Incompatible:** `ItemTrackerDependencies` pide `generateItemCode` y `shareService`.
 - «Añadir identificador» pregunta si se escanea o se genera.
-- Los números EAN-13 se muestran agrupados («2 034819 273650»).
+- Los números EAN-13 se muestran agrupados («2 034819 273650»), y al escribirlos valen con espacios o sin ellos.
 - item_tracker_domain 0.6.0.
 
 ### Eliminado

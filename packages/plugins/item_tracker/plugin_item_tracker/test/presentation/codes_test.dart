@@ -153,6 +153,17 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Caja A'), findsOneWidget);
   });
 
+  testWidgets('un número escrito como se lee en la etiqueta encuentra su objeto', (WidgetTester tester) async {
+    await harness.createItem('Caja A', qr: '2034819273650');
+    await harness.pump(tester, initialLocation: ItemTrackerRoutes.scan);
+    await tapText(tester, 'Código');
+    await tester.enterText(find.widgetWithText(AppTextField, 'Código'), ' 2 034819 273650 ');
+    await tapText(tester, 'Buscar');
+
+    expect(find.widgetWithText(AppBar, 'Caja A'), findsOneWidget);
+    expect(find.text('QR asociado: 2 034819 273650'), findsOneWidget);
+  });
+
   testWidgets('sin ShareService no ofrece compartir', (WidgetTester tester) async {
     harness = PluginHarness(canShare: false);
     final HouseholdItem item = await harness.createItem('Caja A');

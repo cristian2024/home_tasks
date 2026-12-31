@@ -41,3 +41,7 @@ class ItemCode extends Equatable {
 /// Agrupa los EAN-13 como se imprimen (`2 034819 273650`). El resto de
 /// valores queda igual.
 String formatIdentifierValue(String value) => Ean13.tryParse(value)?.grouped ?? value;
+
+/// Lo que alguien escribió en un campo, sin los espacios de alrededor. Un
+/// EAN-13 puede ir agrupado, tal como se lee en su etiqueta.
+String parseIdentifierValue(String typed) => Ean13.tryParse(typed.replaceAll(' ', ''))?.digits ?? typed.trim();

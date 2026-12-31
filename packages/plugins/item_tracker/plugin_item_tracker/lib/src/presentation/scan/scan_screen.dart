@@ -8,6 +8,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../domain/use_cases/create_item.dart';
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 import 'scan_bloc.dart';
@@ -362,11 +363,11 @@ class _ManualViewState extends State<_ManualView> {
 
   /// Se recorta como al enviar, y se valida con la regla de los
   /// identificadores (vacío, largo, caracteres de control).
-  String? _validate(String? value) => validateWith((value ?? '').trim(), ItemValidator.identifierValue);
+  String? _validate(String? value) => validateWith(parseIdentifierValue(value ?? ''), ItemValidator.identifierValue);
 
   void _submit() {
     if (_field.currentState?.validate() ?? false) {
-      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: _controller.text.trim(), type: _type));
+      context.read<ScanBloc>().add(ScanManualSubmitted(rawValue: parseIdentifierValue(_controller.text), type: _type));
     }
   }
 

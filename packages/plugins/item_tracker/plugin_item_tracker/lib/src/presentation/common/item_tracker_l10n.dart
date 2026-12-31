@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
+import '../code/item_code.dart';
 
 ItemTrackerTranslations get _t => itemTrackerStrings;
 
@@ -54,14 +55,14 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
     ItemEventKind.identifierBound => (
         title: events.identifierBound(
           type: identifierTypeLabel(IdentifierType.values.asNameMap()[event.title] ?? IdentifierType.qr),
-          value: event.description,
+          value: formatIdentifierValue(event.description),
         ),
         subtitle: null,
       ),
     ItemEventKind.identifierUnbound => (
         title: events.identifierUnbound(
           type: identifierTypeLabel(IdentifierType.values.asNameMap()[event.title] ?? IdentifierType.qr),
-          value: event.description,
+          value: formatIdentifierValue(event.description),
         ),
         subtitle: null,
       ),
