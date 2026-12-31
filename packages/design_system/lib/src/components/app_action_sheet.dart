@@ -80,7 +80,8 @@ class _ActionGroup<T> extends StatelessWidget {
         children: <Widget>[
           for (final (int index, AppSheetAction<T> action) in actions.indexed) ...<Widget>[
             if (index > 0) const Divider(height: AppSizes.strokeThin),
-            _ActionRow<T>(action: action, autofocus: index == 0),
+            // El texto y el toque son un solo nodo, que se anuncia como botón.
+            MergeSemantics(child: Semantics(button: true, child: _ActionRow<T>(action: action, autofocus: index == 0))),
           ],
         ],
       ),

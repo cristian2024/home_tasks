@@ -92,6 +92,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('cada acción se anuncia como un botón, con su ayuda', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await open(tester);
+
+      expect(
+        tester.getSemantics(find.text('Capacidad')),
+        isSemantics(label: 'Capacidad\nEn litros', isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('con título, ayuda y flecha; el foco va a la primera acción', (WidgetTester tester) async {
       await open(tester);
 
