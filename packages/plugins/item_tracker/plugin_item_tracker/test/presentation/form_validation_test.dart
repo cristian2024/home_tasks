@@ -1,48 +1,81 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_item_tracker/plugin_item_tracker.dart';
-import 'package:plugin_item_tracker/src/presentation/form/item_form_cubit.dart';
+import 'package:plugin_item_tracker/src/presentation/form/property_entry.dart';
 
 import '../helpers/presentation_fixtures.dart';
+import '../helpers/property_actions.dart';
 
 /// Reglas de los formularios del plugin. Cuándo se muestra cada error (sin
 /// tocar, al salir del campo, al guardar) lo prueba `AppTextField` en
 /// design_system; aquí, que los formularios usan esas reglas.
 void main() {
-  group('reglas de los datos adicionales', () {
-    const MetadataEntry color = MetadataEntry(id: 1, key: 'color', text: 'Rojo');
+  group('reglas de las propiedades', () {
+    PropertyEntry custom(int id, String name, {String value = 'x', CustomValueType type = CustomValueType.text}) =>
+        PropertyEntry(
+          id: id,
+          kind: PropertyKind.custom,
+          type: type,
+          texts: <PropertyField, String>{PropertyField.name: name, PropertyField.value: value},
+        );
+    final PropertyEntry color = custom(1, 'Color de la tapa');
 
-    test('una fila vacía no tiene errores', () {
-      const MetadataEntry blank = MetadataEntry(id: 2);
-      expect(ItemFormCubit.keyError(blank, const <MetadataEntry>[color, blank]), isNull);
-      expect(ItemFormCubit.valueError(blank), isNull);
+    test('una tarjeta en blanco no tiene errores', () {
+      final PropertyEntry blank = custom(2, ' ', value: '');
+      for (final PropertyField field in PropertyField.values) {
+        expect(blank.errorOf(field, <PropertyEntry>[color, blank]), isNull);
+      }
     });
 
-    test('la clave repetida se marca en la segunda fila', () {
-      const MetadataEntry again = MetadataEntry(id: 2, key: ' color ', text: 'Azul');
-      const List<MetadataEntry> entries = <MetadataEntry>[color, again];
-
-      expect(ItemFormCubit.keyError(color, entries), isNull);
-      expect(ItemFormCubit.keyError(again, entries), const ItemFormDuplicatedKey('color', 2));
-    });
-
-    test('la clave sigue las reglas de ItemMetadata', () {
-      const MetadataEntry invalid = MetadataEntry(id: 2, key: 'Color Etiqueta', text: 'Azul');
-      expect(ItemFormCubit.keyError(invalid, const <MetadataEntry>[invalid]), isA<ItemFormValidationError>());
-    });
-
-    test('un número que no se puede leer y un texto demasiado largo', () {
+    test('el nombre es obligatorio y tiene límite', () {
+      expect(custom(2, ' ').errorOf(PropertyField.name, const <PropertyEntry>[]), PropertyError.nameEmpty);
       expect(
-        ItemFormCubit.valueError(const MetadataEntry(id: 3, key: 'peso', type: MetadataValueType.number, text: '1,5')),
-        isNull,
+        const PropertyEntry(id: 2, kind: PropertyKind.custom, type: CustomValueType.boolean)
+            .errorOf(PropertyField.name, const <PropertyEntry>[]),
+        PropertyError.nameEmpty,
       );
+      final PropertyEntry long = custom(2, 'x' * (ItemValidator.maxPropertyNameLength + 1));
+      expect(long.errorOf(PropertyField.name, <PropertyEntry>[long]), PropertyError.tooLong);
+    });
+
+    test('el nombre repetido se marca en la segunda, sin distinguir mayúsculas ni tildes', () {
+      final PropertyEntry again = custom(2, 'COLOR de la tápa');
+      final List<PropertyEntry> entries = <PropertyEntry>[color, again];
+
+      expect(color.errorOf(PropertyField.name, entries), isNull);
+      expect(again.errorOf(PropertyField.name, entries), PropertyError.nameDuplicated);
+    });
+
+    test('el de una sugerida solo está ocupado si el objeto la tiene', () {
+      final PropertyEntry size = custom(1, 'tamano');
+      const PropertyEntry suggested = PropertyEntry(id: 2, kind: PropertyKind.size);
+
+      expect(size.errorOf(PropertyField.name, <PropertyEntry>[size]), isNull);
+      expect(size.errorOf(PropertyField.name, <PropertyEntry>[size, suggested]), PropertyError.nameDuplicated);
+    });
+
+    test('números, medidas y textos demasiado largos', () {
+      PropertyError? number(String text) => custom(3, 'Peso', value: text, type: CustomValueType.number)
+          .errorOf(PropertyField.value, const <PropertyEntry>[]);
+      PropertyError? height(String text) => PropertyEntry(
+            id: 4,
+            kind: PropertyKind.dimensions,
+            texts: <PropertyField, String>{PropertyField.height: text, PropertyField.width: '1'},
+          ).errorOf(PropertyField.height, const <PropertyEntry>[]);
+
+      expect(number('-1,5'), isNull);
+      expect(number('mucho'), PropertyError.invalidNumber);
+      expect(number('Infinity'), PropertyError.invalidNumber);
+      expect(height(''), isNull);
+      expect(height('20,5'), isNull);
+      expect(height('alto'), PropertyError.invalidNumber);
+      expect(height('0'), PropertyError.outOfRange);
+      expect(height('${ItemValidator.maxMeasure + 1}'), PropertyError.outOfRange);
       expect(
-        ItemFormCubit.valueError(const MetadataEntry(id: 3, key: 'peso', type: MetadataValueType.number, text: 'mucho')),
-        const ItemFormInvalidNumber(3),
-      );
-      expect(
-        ItemFormCubit.valueError(MetadataEntry(id: 4, key: 'nota', text: 'x' * (ItemMetadata.maxStringLength + 1))),
-        isA<ItemFormValidationError>(),
+        custom(5, 'Nota', value: 'x' * (ItemValidator.maxPropertyTextLength + 1))
+            .errorOf(PropertyField.value, const <PropertyEntry>[]),
+        PropertyError.tooLong,
       );
     });
   });
@@ -69,27 +102,27 @@ void main() {
       expect(await harness.repository.getAll(), isEmpty);
     });
 
-    testWidgets('objeto: la clave repetida se marca y se va al cambiar la otra fila', (WidgetTester tester) async {
+    testWidgets('objeto: el nombre repetido de una propiedad se marca, recibe el foco y se corrige', (
+      WidgetTester tester,
+    ) async {
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.create);
       await tester.enterText(field('Nombre'), 'Caja');
-      for (int row = 0; row < 2; row++) {
-        await tester.ensureVisible(find.text('Añadir dato'));
-        await tester.tap(find.text('Añadir dato'));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(field('Valor').at(row));
-        await tester.enterText(field('Clave').at(row), 'color');
-        await tester.enterText(field('Valor').at(row), 'Rojo');
-      }
-
+      await addProperty(tester, 'Tamaño');
+      await addProperty(tester, 'Personalizada');
+      await tester.enterText(field('Nombre').last, 'TAMANO');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
-      expect(find.text('La clave «color» está repetida.'), findsOneWidget);
-
-      await tester.ensureVisible(field('Clave').first);
-      await tester.enterText(field('Clave').first, 'color_tapa');
-      await tester.pumpAndSettle();
-      expect(find.text('La clave «color» está repetida.'), findsNothing);
+      const String duplicated = 'Ya hay una propiedad «TAMANO». Usa otro nombre.';
+      expect(find.text(duplicated), findsOneWidget);
+      final EditableText name = tester.widget(find.descendant(of: field('Nombre').last, matching: find.byType(EditableText)));
+      expect(name.focusNode.hasFocus, isTrue);
       expect(await harness.repository.getAll(), isEmpty);
+
+      // Al quitar «Tamaño», el nombre deja de estar repetido.
+      await tester.ensureVisible(find.byTooltip('Quitar Tamaño'));
+      await tester.tap(find.byTooltip('Quitar Tamaño'));
+      await tester.pumpAndSettle();
+      expect(find.text(duplicated), findsNothing);
     });
 
     testWidgets('código escrito: los caracteres de control se marcan en el campo', (WidgetTester tester) async {

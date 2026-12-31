@@ -1,17 +1,27 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
 import '../common/item_tracker_l10n.dart';
+import '../common/property_l10n.dart';
 import '../item_tracker_routes.dart';
+import 'field_row.dart';
 import 'item_form_cubit.dart';
+import 'property_card.dart';
+import 'property_entry.dart';
 
 /// Crear o editar un objeto. Al guardar hace `pop` con el ID del objeto.
 class ItemFormScreen extends StatefulWidget {
-  const ItemFormScreen({super.key});
+  const ItemFormScreen({super.key, required this.today});
+
+  /// El día de hoy, para elegir la fecha de compra.
+  final DateTime Function() today;
 
   @override
   State<ItemFormScreen> createState() => _ItemFormScreenState();
@@ -23,6 +33,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   final TextEditingController _quantity = TextEditingController();
   final TextEditingController _unit = TextEditingController();
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  final Map<int, GlobalKey<PropertyCardState>> _cardKeys = <int, GlobalKey<PropertyCardState>>{};
+
+  /// Agrupa «Añadir dato» con su sección, para poder llevarle el foco.
+  final FocusNode _addPropertyGroup = FocusNode(canRequestFocus: false, skipTraversal: true);
   bool _initialized = false;
 
   @override
@@ -31,6 +45,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     _description.dispose();
     _quantity.dispose();
     _unit.dispose();
+    _addPropertyGroup.dispose();
     super.dispose();
   }
 
@@ -42,6 +57,79 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       _quantity.text = '${state.quantity ?? ''}';
       _unit.text = state.unit;
     }
+  }
+
+  Future<void> _addProperty(ItemFormCubit cubit) async {
+    final ItemTrackerTranslations$itemTracker$properties$es strings = itemTrackerStrings.itemTracker.properties;
+    final PropertyKind? kind = await showAppActionSheet<PropertyKind>(
+      context,
+      label: strings.add,
+      showLabel: true,
+      actions: <AppSheetAction<PropertyKind>>[
+        for (final PropertyKind kind in cubit.state.availableKinds)
+          AppSheetAction<PropertyKind>(
+            value: kind,
+            label: propertyKindName(kind),
+            icon: switch (kind) {
+              PropertyKind.size => AppIcons.maximize2,
+              PropertyKind.dimensions => AppIcons.ruler,
+              PropertyKind.capacity => AppIcons.beaker,
+              PropertyKind.color => AppIcons.palette,
+              PropertyKind.purchaseDate => AppIcons.calendar,
+              PropertyKind.custom => AppIcons.pencil,
+            },
+            subtitle: switch (kind) {
+              PropertyKind.dimensions => strings.dimensionsHelp,
+              PropertyKind.capacity => strings.capacityHelp,
+              PropertyKind.custom => strings.customHelp,
+              _ => null,
+            },
+          ),
+      ],
+    );
+    if (kind == null || !mounted) {
+      return;
+    }
+    final int entryId = cubit.addProperty(kind);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? card = _cardKeys[entryId]?.currentContext;
+      if (card != null) {
+        unawaited(Scrollable.ensureVisible(card, alignment: 0.5));
+      }
+    });
+  }
+
+  /// Quita la tarjeta, lo anuncia y pasa el foco a la siguiente o, si era la
+  /// última, a «Añadir dato».
+  void _removeProperty(ItemFormCubit cubit, PropertyEntry entry) {
+    final List<PropertyEntry> properties = cubit.state.properties;
+    final PropertyEntry? next = properties.skipWhile((PropertyEntry other) => other.id != entry.id).skip(1).firstOrNull;
+    final String name = entry.name;
+    cubit.removeProperty(entry.id);
+    _cardKeys.remove(entry.id);
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        itemTrackerStrings.itemTracker.properties.removed(property: name.isEmpty ? propertyKindName(entry.kind) : name),
+        Directionality.of(context),
+      ),
+    );
+    if (next == null) {
+      _addPropertyGroup.traversalDescendants.firstOrNull?.requestFocus();
+    } else {
+      _cardKeys[next.id]?.currentState?.focus();
+    }
+  }
+
+  /// Valida todos los campos y lleva el foco al primero con error.
+  bool _validate() {
+    final Set<FormFieldState<Object?>> invalid = _form.currentState?.validateGranularly() ?? <FormFieldState<Object?>>{};
+    double topOf(AppTextFieldState field) => (field.context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+    (invalid.whereType<AppTextFieldState>().toList()
+          ..sort((AppTextFieldState a, AppTextFieldState b) => topOf(a).compareTo(topOf(b))))
+        .firstOrNull
+        ?.focus();
+    return invalid.isEmpty;
   }
 
   /// Desactivarlo con objetos dentro pregunta antes; al cancelar no cambia.
@@ -90,6 +178,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   @override
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
+    final ItemTrackerTranslations$itemTracker$properties$es propertyStrings = itemTrackerStrings.itemTracker.properties;
     final ItemFormCubit cubit = context.read<ItemFormCubit>();
     return BlocConsumer<ItemFormCubit, ItemFormState>(
       listener: (BuildContext context, ItemFormState state) {
@@ -168,27 +257,29 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    _FieldPair(
-                      first: AppTextField(
-                        label: formStrings.quantity,
-                        controller: _quantity,
-                        hint: formStrings.quantityHint,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
-                        errorText: fieldError(ValidationField.quantity),
-                        validator: (String? value) => validateWith(value, ItemValidator.parseQuantity),
-                        onChanged: (String _) => cubit.edited(),
-                      ),
-                      second: AppTextField(
-                        label: formStrings.unit,
-                        controller: _unit,
-                        hint: formStrings.unitHint,
-                        maxLength: ItemValidator.maxUnitLength,
-                        textInputAction: TextInputAction.done,
-                        errorText: fieldError(ValidationField.unit),
-                        validator: (String? value) => validateWith(value, ItemValidator.unit),
-                        onChanged: (String _) => cubit.edited(),
-                      ),
+                    FieldRow(
+                      children: <Widget>[
+                        AppTextField(
+                          label: formStrings.quantity,
+                          controller: _quantity,
+                          hint: formStrings.quantityHint,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          errorText: fieldError(ValidationField.quantity),
+                          validator: (String? value) => validateWith(value, ItemValidator.parseQuantity),
+                          onChanged: (String _) => cubit.edited(),
+                        ),
+                        AppTextField(
+                          label: formStrings.unit,
+                          controller: _unit,
+                          hint: formStrings.unitHint,
+                          maxLength: ItemValidator.maxUnitLength,
+                          textInputAction: TextInputAction.done,
+                          errorText: fieldError(ValidationField.unit),
+                          validator: (String? value) => validateWith(value, ItemValidator.unit),
+                          onChanged: (String _) => cubit.edited(),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppCard(
@@ -212,33 +303,43 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       ),
                       Text(formStrings.identifiersHelp, style: Theme.of(context).textTheme.bodySmall),
                     ],
-                    AppSectionHeader(
-                      formStrings.metadata,
-                      trailing: AppButton(
-                        label: formStrings.addField,
-                        icon: AppIcons.plus,
-                        variant: AppButtonVariant.text,
-                        onPressed: cubit.addEntry,
+                    Focus(
+                      focusNode: _addPropertyGroup,
+                      includeSemantics: false,
+                      child: AppSectionHeader(
+                        propertyStrings.title,
+                        trailing: AppButton(
+                          label: propertyStrings.add,
+                          icon: AppIcons.plus,
+                          variant: AppButtonVariant.text,
+                          onPressed: state.canAddProperty ? () => unawaited(_addProperty(cubit)) : null,
+                        ),
                       ),
                     ),
-                    if (error is ItemFormValidationError &&
-                        error.error.field == ValidationField.metadata &&
-                        error.entryId == null)
+                    if (error is ItemFormValidationError && error.error.field == ValidationField.properties)
                       Text(
                         validationMessage(error.error),
                         style: TextStyle(color: Theme.of(context).colorScheme.error),
                       ),
-                    for (final MetadataEntry entry in state.entries)
-                      _MetadataRow(
-                        key: ValueKey<int>(entry.id),
-                        entry: entry,
-                        error: error != null && error is! ItemFormGeneralError ? _entryError(error, entry) : null,
+                    if (state.properties.isEmpty)
+                      Text(
+                        propertyStrings.emptyHint,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppThemeColors.of(context).textSecondary),
+                      )
+                    else
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.md,
+                        children: <Widget>[
+                          for (final PropertyEntry entry in state.properties)
+                            PropertyCard(
+                              key: _cardKeys.putIfAbsent(entry.id, GlobalKey<PropertyCardState>.new),
+                              entry: entry,
+                              today: widget.today,
+                              onRemove: () => _removeProperty(cubit, entry),
+                            ),
+                        ],
                       ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      formStrings.metadataHelp,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppThemeColors.of(context).textSecondary),
-                    ),
                   ],
                   ),
                         ),
@@ -251,7 +352,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           expand: true,
                           isLoading: state.status == ItemFormStatus.submitting,
                           onPressed: () {
-                            if (_form.currentState?.validate() ?? false) {
+                            if (_validate()) {
                               cubit.submit(
                                 name: _name.text,
                                 description: _description.text,
@@ -267,202 +368,6 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                 ),
         );
       },
-    );
-  }
-
-  String? _entryError(ItemFormError error, MetadataEntry entry) => switch (error) {
-        ItemFormDuplicatedKey(:final int entryId) ||
-        ItemFormInvalidNumber(:final int entryId) ||
-        ItemFormValidationError(entryId: final int entryId) when entryId == entry.id =>
-          entryErrorText(error),
-        _ => null,
-      };
-}
-
-/// Dos campos cortos en la misma línea. Con texto grande, uno debajo del otro:
-/// en media pantalla se partirían las palabras de sus etiquetas.
-class _FieldPair extends StatelessWidget {
-  const _FieldPair({required this.first, required this.second});
-
-  final Widget first;
-  final Widget second;
-
-  static const double _maxScaleSideBySide = 1.3;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > _maxScaleSideBySide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[first, const SizedBox(height: AppSpacing.md), second],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Expanded(child: first),
-        const SizedBox(width: AppSpacing.s300),
-        Expanded(child: second),
-      ],
-    );
-  }
-}
-
-/// Texto de un error de una fila de datos adicionales.
-String? entryErrorText(ItemFormError? error) {
-  final ItemTrackerTranslations$itemTracker$errors$es errors = itemTrackerStrings.itemTracker.errors;
-  return switch (error) {
-    ItemFormDuplicatedKey(:final String key) => errors.metadataKeyDuplicated(key: key),
-    ItemFormInvalidNumber() => errors.numberInvalid,
-    ItemFormValidationError(:final ItemValidationException error) => validationMessage(error),
-    ItemFormGeneralError() || null => null,
-  };
-}
-
-class _MetadataRow extends StatefulWidget {
-  const _MetadataRow({super.key, required this.entry, required this.error});
-
-  final MetadataEntry entry;
-  final String? error;
-
-  @override
-  State<_MetadataRow> createState() => _MetadataRowState();
-}
-
-class _MetadataRowState extends State<_MetadataRow> {
-  late final TextEditingController _key = TextEditingController(text: widget.entry.key);
-  late final TextEditingController _value = TextEditingController(text: widget.entry.text);
-  final GlobalKey<AppTextFieldState> _keyField = GlobalKey<AppTextFieldState>();
-  final GlobalKey<AppTextFieldState> _valueField = GlobalKey<AppTextFieldState>();
-
-  /// La fila con [key] o [text] tal como está en el campo, que puede ir por
-  /// delante del estado del cubit.
-  MetadataEntry _current({String? key, String? text}) =>
-      widget.entry.copyWith(key: key ?? _key.text, text: text ?? _value.text);
-
-  /// Si cambian las demás filas o el tipo de esta, la clave puede pasar a
-  /// estar repetida o el valor a no ser un número: se revalida lo tocado.
-  void _onEntriesChanged(BuildContext context, ItemFormState state) {
-    _keyField.currentState?.revalidate();
-    _valueField.currentState?.revalidate();
-  }
-
-  @override
-  void dispose() {
-    _key.dispose();
-    _value.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
-    final ItemFormCubit cubit = context.read<ItemFormCubit>();
-    final MetadataEntry entry = widget.entry;
-    final Widget valueField = entry.type == MetadataValueType.boolean
-        ? SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(formStrings.value),
-            value: entry.flag,
-            onChanged: (bool flag) => cubit.updateEntry(entry.copyWith(flag: flag)),
-          )
-        : AppTextField(
-            key: _valueField,
-            label: formStrings.value,
-            controller: _value,
-            validator: (String? text) => entryErrorText(ItemFormCubit.valueError(_current(text: text ?? ''))),
-            keyboardType: entry.type == MetadataValueType.number
-                ? const TextInputType.numberWithOptions(decimal: true, signed: true)
-                : TextInputType.text,
-            onChanged: (String text) => cubit.updateEntry(entry.copyWith(text: text)),
-          );
-    return BlocListener<ItemFormCubit, ItemFormState>(
-      listenWhen: (ItemFormState previous, ItemFormState current) => previous.entries != current.entries,
-      listener: _onEntriesChanged,
-      child: Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s300),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s300,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: AppSpacing.xs,
-              children: <Widget>[
-                Expanded(
-                  child: AppTextField(
-                    key: _keyField,
-                    label: formStrings.key,
-                    controller: _key,
-                    errorText: widget.error,
-                    validator: (String? key) => entryErrorText(
-                      ItemFormCubit.keyError(_current(key: key ?? ''), context.read<ItemFormCubit>().state.entries),
-                    ),
-                    onChanged: (String key) => cubit.updateEntry(entry.copyWith(key: key)),
-                  ),
-                ),
-                AppIconButton(
-                  icon: AppIcons.trash2,
-                  tooltip: formStrings.removeField(key: entry.key.isEmpty ? '' : entry.key),
-                  onPressed: () => cubit.removeEntry(entry.id),
-                ),
-              ],
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.sm,
-              children: <Widget>[
-                Expanded(child: _TypeField(entry: entry)),
-                Expanded(child: valueField),
-              ],
-            ),
-          ],
-        ),
-      ),
-      ),
-    );
-  }
-}
-
-/// Elegir el tipo de un dato adicional, con su etiqueta encima como un campo.
-class _TypeField extends StatelessWidget {
-  const _TypeField({required this.entry});
-
-  final MetadataEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$form$es formStrings = itemTrackerStrings.itemTracker.form;
-    final ThemeData theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s150,
-      children: <Widget>[
-        ExcludeSemantics(
-          child: Text(formStrings.valueType, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurface)),
-        ),
-        Semantics(
-          label: formStrings.valueType,
-          child: DropdownMenu<MetadataValueType>(
-            initialSelection: entry.type,
-            expandedInsets: EdgeInsets.zero,
-            trailingIcon: const Icon(AppIcons.chevronDown),
-            selectedTrailingIcon: const Icon(AppIcons.chevronDown),
-            inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s300),
-              constraints: const BoxConstraints.tightFor(height: AppSizes.controlLarge),
-            ),
-            dropdownMenuEntries: <DropdownMenuEntry<MetadataValueType>>[
-              DropdownMenuEntry<MetadataValueType>(value: MetadataValueType.text, label: formStrings.typeText),
-              DropdownMenuEntry<MetadataValueType>(value: MetadataValueType.number, label: formStrings.typeNumber),
-              DropdownMenuEntry<MetadataValueType>(value: MetadataValueType.boolean, label: formStrings.typeBoolean),
-            ],
-            onSelected: (MetadataValueType? type) =>
-                context.read<ItemFormCubit>().updateEntry(entry.copyWith(type: type)),
-          ),
-        ),
-      ],
     );
   }
 }

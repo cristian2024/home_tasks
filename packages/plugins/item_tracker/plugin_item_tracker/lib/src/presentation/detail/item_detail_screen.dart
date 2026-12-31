@@ -7,6 +7,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 import '../../domain/use_cases/delete_item.dart';
 import '../../i18n/strings.g.dart';
 import '../common/item_tracker_l10n.dart';
+import '../common/property_l10n.dart';
 import '../common/out_of_stock_badge.dart';
 import '../item_tracker_routes.dart';
 import 'item_detail_cubit.dart';
@@ -131,7 +132,7 @@ class _DetailBody extends StatelessWidget {
         if (item.quantity case final int quantity?) _QuantitySection(item: item, quantity: quantity),
         _LocationSection(state: state, item: item),
         if (state.isContainer) _ContentsSection(state: state, item: item),
-        if (!item.metadata.isEmpty) _MetadataSection(metadata: item.metadata),
+        if (!item.properties.isEmpty) _PropertiesSection(properties: item.properties),
         _IdentifiersSection(state: state, item: item),
         _HistorySection(state: state, item: item),
       ],
@@ -348,34 +349,34 @@ class _ContentsSection extends StatelessWidget {
   }
 }
 
-class _MetadataSection extends StatelessWidget {
-  const _MetadataSection({required this.metadata});
+class _PropertiesSection extends StatelessWidget {
+  const _PropertiesSection({required this.properties});
 
-  final ItemMetadata metadata;
+  final ItemProperties properties;
 
   @override
-  Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        AppSectionHeader(detailStrings.metadata),
-        _DetailGroup(
-          children: <Widget>[
-            for (final MapEntry<String, Object>(:String key, :Object value) in metadata.values.entries)
-              ListTile(
-                title: Text(key),
-                subtitle: Text(switch (value) {
-                  true => detailStrings.yes,
-                  false => detailStrings.no,
-                  _ => '$value',
-                }),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AppSectionHeader(itemTrackerStrings.itemTracker.properties.title),
+          _DetailGroup(
+            children: <Widget>[
+              for (final ItemProperty property in properties.values)
+                _PropertyTile(name: propertyName(property), value: propertyValue(context, property)),
+            ],
+          ),
+        ],
+      );
+}
+
+class _PropertyTile extends StatelessWidget {
+  const _PropertyTile({required this.name, required this.value});
+
+  final String name;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => ListTile(title: Text(name), subtitle: value.isEmpty ? null : Text(value));
 }
 
 class _IdentifiersSection extends StatelessWidget {

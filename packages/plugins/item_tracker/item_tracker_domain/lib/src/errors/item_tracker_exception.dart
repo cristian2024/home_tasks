@@ -66,7 +66,7 @@ final class ItemContainmentTooDeepException extends ItemTrackerException {
   String toString() => 'ItemContainmentTooDeepException($maxDepth)';
 }
 
-enum ValidationField { name, description, metadata, identifierValue, eventTitle, eventDescription, quantity, unit }
+enum ValidationField { name, description, properties, identifierValue, eventTitle, eventDescription, quantity, unit }
 
 enum ValidationReason {
   /// Vacío (tras recortar espacios cuando aplica).
@@ -75,17 +75,20 @@ enum ValidationReason {
   /// Supera la longitud máxima.
   tooLong,
 
-  /// Supera el número máximo de entradas (metadatos).
+  /// Supera el número máximo de entradas (propiedades).
   tooManyEntries,
+
+  /// Ya hay otra con ese nombre (propiedades).
+  duplicated,
 
   /// Número fuera de los límites admitidos.
   outOfRange,
 
-  /// Formato no válido (clave de metadato, caracteres de control, cantidad que
-  /// no es un número entero).
+  /// Formato no válido (caracteres de control, cantidad que no es un número
+  /// entero).
   invalidFormat,
 
-  /// Tipo de valor de metadato no admitido.
+  /// Tipo de valor de una propiedad no admitido.
   unsupportedValue,
 }
 
@@ -93,7 +96,7 @@ final class ItemValidationException extends ItemTrackerException {
   final ValidationField field;
   final ValidationReason reason;
 
-  /// Dato concreto que falló, p. ej. la clave de metadato.
+  /// Dato concreto que falló, p. ej. el id de la propiedad.
   final String? detail;
 
   const ItemValidationException(this.field, this.reason, {this.detail});

@@ -20,7 +20,7 @@ class CreateItem {
   Future<HouseholdItem> call({
     required String name,
     String description = '',
-    Map<String, Object?> metadata = const <String, Object?>{},
+    ItemProperties properties = const ItemProperties.empty(),
     IdentifierInput? identifier,
     String? parentId,
     bool isContainer = false,
@@ -40,7 +40,7 @@ class CreateItem {
       id: _ids.newId(),
       name: ItemValidator.name(name),
       description: ItemValidator.description(description),
-      metadata: ItemMetadata(metadata),
+      properties: ItemValidator.properties(properties),
       createdAt: _clock.nowUtc(),
       updatedAt: _clock.nowUtc(),
       parentId: parent?.id,

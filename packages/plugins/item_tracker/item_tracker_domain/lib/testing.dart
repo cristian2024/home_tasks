@@ -260,7 +260,15 @@ class InMemoryHouseholdItemRepository implements HouseholdItemRepository, ItemTr
   }
 
   LocalSyncWrite _itemWrite(HouseholdItem item, {DateTime? deletedAt}) =>
-      _write(ItemTrackerCollections.items, item.id, ItemTrackerCodec.itemFields(item, deletedAt: deletedAt));
+      _write(
+        ItemTrackerCollections.items,
+        item.id,
+        ItemTrackerCodec.itemFields(
+          item,
+          deletedAt: deletedAt,
+          current: _synced['${ItemTrackerCollections.items}|${item.id}']?.fields ?? const <String, Object?>{},
+        ),
+      );
 
   LocalSyncWrite _identifierWrite(PhysicalIdentifier identifier, {DateTime? deletedAt}) => _write(
         ItemTrackerCollections.identifiers,

@@ -58,7 +58,7 @@ dependencies:
   hardware_nfc_manager: ^0.1.0
   hardware_permission_handler: ^0.1.0
   item_tracker_isar: ^0.1.2
-  plugin_item_tracker: ^3.0.0
+  plugin_item_tracker: ^4.0.0
   plugin_shopping_list: ^0.3.0
   plugin_task_list: ^0.1.0
   qr_display:

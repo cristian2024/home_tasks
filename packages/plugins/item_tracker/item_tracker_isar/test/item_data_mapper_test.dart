@@ -8,20 +8,33 @@ import 'package:item_tracker_isar/src/models/isar_physical_identifier.dart';
 import 'helpers/isar_fixtures.dart';
 
 void main() {
-  test('HouseholdItem ida y vuelta, con metadatos JSON (ejemplo del §9.3)', () {
+  test('HouseholdItem ida y vuelta, con sus propiedades y los metadatos de antes en su sitio', () {
     final HouseholdItem original = item(
       description: 'Ubicada en el estante superior.',
-      metadata: ItemMetadata(
-        <String,
-        Object?>{'color_etiqueta': 'Azul', 'peso_kg': 12.5, 'unidades': 3, 'fragil': false},
-      ),
+      properties: ItemProperties(<ItemProperty>[
+        const SizeProperty(ItemSize.large),
+        PurchaseDateProperty(DateTime.utc(2026, 3, 3)),
+        CustomProperty.legacy('color_etiqueta', 'Azul'),
+        CustomProperty.legacy('peso_kg', 12.5),
+      ]),
       updatedAt: t0.add(const Duration(minutes: 30)),
     );
 
     final IsarHouseholdItem model = ItemDataMapper.toIsarItem(original);
 
-    expect(model.metadataJson, '{"color_etiqueta":"Azul","peso_kg":12.5,"unidades":3,"fragil":false}');
+    expect(model.metadataJson, '{"color_etiqueta":"Azul","peso_kg":12.5}');
+    expect(model.propertiesJson, '{"size":"large","purchaseDate":"2026-03-03"}');
     expect(ItemDataMapper.fromIsarItem(model), original);
+    expect(ItemDataMapper.toIsarItem(item()).propertiesJson, isNull);
+  });
+
+  test('un registro anterior a las propiedades conserva sus metadatos', () {
+    final IsarHouseholdItem model = ItemDataMapper.toIsarItem(item())..metadataJson = '{"fragil":false}';
+
+    expect(
+      ItemDataMapper.fromIsarItem(model).properties,
+      ItemProperties(<ItemProperty>[CustomProperty.legacy('fragil', false)]),
+    );
   });
 
   test('HouseholdItem conserva el contenedor (parentId) en ambos sentidos', () {

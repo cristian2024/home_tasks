@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_item_tracker/plugin_item_tracker.dart';
 
 import '../helpers/presentation_fixtures.dart';
+import '../helpers/property_actions.dart';
 
 void main() {
   cameraErrorTests();
@@ -213,9 +214,8 @@ void main() {
     await tester.tap(find.byTooltip('Editar objeto'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Caja grande');
-    await tester.tap(find.text('Añadir dato'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(AppTextField, 'Clave'), 'color_etiqueta');
+    await addProperty(tester, 'Personalizada');
+    await tester.enterText(find.widgetWithText(AppTextField, 'Nombre').last, 'Etiqueta');
     await tester.enterText(find.widgetWithText(AppTextField, 'Valor'), 'Azul');
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
@@ -223,11 +223,11 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Caja grande'), findsOneWidget);
     expect(find.text('Azul'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Se editó: nombre, datos adicionales'),
+      find.text('Se editó: nombre, propiedades'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Se editó: nombre, datos adicionales'), findsOneWidget);
+    expect(find.text('Se editó: nombre, propiedades'), findsOneWidget);
 
     await tester.tap(find.text('Añadir nota'));
     await tester.pumpAndSettle();

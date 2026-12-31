@@ -80,9 +80,17 @@ class IsarItemTrackerSync {
     }
     final List<LocalSyncWrite> writes = <LocalSyncWrite>[
       for (final IsarHouseholdItem item in items)
-        await _write(ItemTrackerCollections.items, item.id, SyncedEntityMapper.itemFields(item)),
+        await _write(
+          ItemTrackerCollections.items,
+          item.id,
+          (Map<String, Object?> current) => SyncedEntityMapper.itemFields(item, current: current),
+        ),
       for (final IsarPhysicalIdentifier identifier in identifiers)
-        await _write(ItemTrackerCollections.identifiers, identifier.id, SyncedEntityMapper.identifierFields(identifier)),
+        await _write(
+          ItemTrackerCollections.identifiers,
+          identifier.id,
+          (_) => SyncedEntityMapper.identifierFields(identifier),
+        ),
       for (final IsarItemEvent event in events)
         LocalSyncWrite(
           collection: ItemTrackerCollections.events,
@@ -130,13 +138,19 @@ class IsarItemTrackerSync {
     );
   }
 
-  Future<LocalSyncWrite> _write(String collection, String id, Map<String, Object?> fields) async {
-    final IsarItemTrackerSynced? current = await _synced.getByCollectionEntityId(collection, id);
+  /// [fields] recibe los campos de la copia sincronizada actual.
+  Future<LocalSyncWrite> _write(
+    String collection,
+    String id,
+    Map<String, Object?> Function(Map<String, Object?> current) fields,
+  ) async {
+    final IsarItemTrackerSynced? row = await _synced.getByCollectionEntityId(collection, id);
+    final SyncedEntity? current = row == null ? null : SyncedEntityMapper.fromIsar(row);
     return LocalSyncWrite(
       collection: collection,
       id: id,
-      fields: fields,
-      current: current == null ? null : SyncedEntityMapper.fromIsar(current),
+      fields: fields(current?.fields ?? const <String, Object?>{}),
+      current: current,
     );
   }
 

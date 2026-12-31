@@ -11,7 +11,8 @@ import '../repositories/household_item_repository.dart';
 import '../sync/item_tracker_codec.dart';
 import '../sync/item_tracker_resolver.dart';
 import '../sync/item_tracker_sync_participant.dart';
-import '../value_objects/item_metadata.dart';
+import '../value_objects/item_properties.dart';
+import '../value_objects/item_property.dart';
 
 /// Lo que necesita [itemTrackerSyncContract]: un repositorio que se
 /// sincroniza, su participante y el log donde registra.
@@ -212,6 +213,59 @@ void itemTrackerSyncContract(String implementation, {required ItemTrackerSyncFac
       expect((await subject.repository.getById(batteries.id))!.quantity, 11);
     });
 
+    test('dos dispositivos cambian propiedades distintas a la vez y se conservan las dos', () async {
+      ChangeRecord remote(int seq, int wallTime, Map<String, Object?> fields) => ChangeRecord(
+            opId: 'device-b-$seq',
+            deviceId: 'device-b',
+            seq: seq,
+            collection: ItemTrackerCollections.items,
+            entityId: 'Caja',
+            hlc: Hlc(wallTime: wallTime, counter: 0, deviceId: 'device-b'),
+            changes: <FieldChange>[
+              for (final MapEntry<String, Object?>(:String key, :Object? value) in fields.entries) ValueChange(key, value),
+            ],
+          );
+      const String prefix = ItemTrackerCodec.propertyPrefix;
+      const CustomProperty warranty = CustomProperty(id: 'uuid-1', name: 'Garantía hasta', value: 'Marzo');
+      final HouseholdItem box = _item('Caja', 1).copyWith(
+        properties: ItemProperties(<ItemProperty>[
+          const SizeProperty(ItemSize.small),
+          warranty,
+          CustomProperty.legacy('color_etiqueta', 'Azul'),
+        ]),
+      );
+      final Map<String, Object?> created = ItemTrackerCodec.itemFields(box)
+        ..removeWhere((String _, Object? value) => value == null)
+        ..['${prefix}future'] = 'de una versión posterior';
+      await subject.participant.applyRemote(<ChangeRecord>[remote(1, _t0, created)]);
+      expect(await subject.repository.getById(box.id), box);
+
+      // Cambia el tamaño, quita la personalizada y añade el color.
+      final HouseholdItem edited = box.copyWith(
+        properties: ItemProperties(<ItemProperty>[
+          const SizeProperty(ItemSize.large),
+          const ColorNameProperty('Rojo'),
+          CustomProperty.legacy('color_etiqueta', 'Azul'),
+        ]),
+      );
+      await subject.repository.updateItem(edited, _note('ev-1', box.id, 100));
+      final ChangeRecord local = (await subject.log.missingFor(VersionVector.empty)).first;
+      expect(local.changes, unorderedEquals(<FieldChange>[
+        ValueChange('${prefix}size', 'large'),
+        ValueChange('${prefix}color', 'Rojo'),
+        ValueChange('${prefix}uuid-1', null),
+      ]));
+
+      // Otro cambió la capacidad y, antes, el tamaño.
+      await subject.participant.applyRemote(<ChangeRecord>[
+        remote(2, local.hlc.wallTime - 1, <String, Object?>{'${prefix}capacity': 1.5, '${prefix}size': 'medium'}),
+      ]);
+      expect((await subject.repository.getById(box.id))!.properties, ItemProperties(<ItemProperty>[
+        ...edited.properties.values,
+        const CapacityProperty(1.5),
+      ]));
+    });
+
     test('elegir el otro identificador lo vuelve a asociar a su objeto', () async {
       final List<SyncConflict> conflicts = await subject.participant.applyRemote(itemTrackerSyncRecords());
       final SyncConflict conflict =
@@ -254,7 +308,6 @@ HouseholdItem _item(String name, int at, {String? parentId}) => HouseholdItem(
       id: name,
       name: name,
       description: '',
-      metadata: const ItemMetadata.empty(),
       createdAt: _at(at),
       updatedAt: _at(at),
       parentId: parentId,
