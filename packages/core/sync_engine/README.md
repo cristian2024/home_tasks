@@ -26,7 +26,7 @@ Motor de la sincronización entre dispositivos (§10.4 de la spec). Es Dart puro
   - Reparte los registros por colección entre los `SyncParticipants`. Los de una colección sin participante solo se guardan y se reenvían.
   - Guarda los conflictos nuevos y añade todo al `ChangeLog` (gossip).
 - **`ConflictInbox`**: conflictos abiertos, `resolveAutomatically` (confirma la provisional) y `resolve(conflict, optionId)`. La resolución se registra en la colección `sync.conflicts`, y los demás dispositivos marcan el conflicto como resuelto al recibirla.
-- **`SyncController`**: decide cuándo sincronizar y publica el estado.
+- **`SyncController`**: decide cuándo sincronizar y publica el estado. `stop()` corta las sesiones en curso y espera a que terminen: después se puede cerrar la base de datos.
   - Con hogar, arranca los transportes con el anuncio de la época.
   - Sincroniza al ver un dispositivo nuevo (inicia el de `deviceId` menor), tras un cambio local (con `debounce`), con `syncNow()` y con `resume()`. `pause()` detiene los transportes.
   - `watchStatus()` emite un `SyncStatus`: fase, última sincronización, cambios pendientes, dispositivos visibles y tipo del último error.
