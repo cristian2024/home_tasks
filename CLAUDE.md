@@ -65,7 +65,7 @@
 ---
 
 ## Paquetes compartidos (flutter_shared)
-- `core_di`, `core_events`, `core_contracts`, `core_utils`, `core_ui` y `storage_isar` no están en este repo: vienen de https://github.com/cristian2024/flutter_shared (copia local en `/Users/daniel/Documents/projects/flutter_shared`), que también usa Alba. Cada paquete que los usa los declara por git, con la etiqueta de la versión y un rango:
+- `core_di`, `core_events`, `core_contracts`, `core_utils`, `core_ui`, `qr_display` y `storage_isar` no están en este repo: vienen de https://github.com/cristian2024/flutter_shared (copia local en `/Users/daniel/Documents/projects/flutter_shared`), que también usa Alba. Cada paquete que los usa los declara por git, con la etiqueta de la versión y un rango:
 
   ```yaml
   core_di:
@@ -184,7 +184,7 @@
   - `core_secrets`: contrato `SecretStore`.
   - `sync_engine`: motor, bandeja, hogar, controlador y `SyncModule`. En `testing.dart`, `SyncSimulator` y `SimulatedDevice`.
   - Adaptadores: `sync_isar`, `sync_lan`, `sync_crypto_cryptography` y `secret_store_secure_storage`.
-  - `qr_display`: `AppQrCode`, con `qr` y un `CustomPainter` (no `qr_flutter`).
+  - `qr_display` (de `flutter_shared`): `AppQrCode`, con `qr` y un `CustomPainter` (no `qr_flutter`).
 - **Composición:** `SyncIsar()` va dentro de `IsarStorage`, y `SyncModule()` va **al final** de `appAdaptersFor`, porque compone el motor con lo que registraron los demás. Transportes y participantes se añaden con `SyncTransports.of(services).add(...)` y `SyncParticipants.of(services).add(...)` en el scope raíz. `bootstrapApp` llama a `SyncController.start()`; la app lo pausa en segundo plano y lo reanuda al volver. Sin `SyncModule`, `SyncServices.of(locator)` es `null` y Configuración no muestra la sección.
 - **Una funcionalidad que se sincroniza:**
   - Las entidades no llevan metadatos. El repositorio guarda una copia sincronizada por entidad (`SyncedEntity`) y, en la misma transacción que la escritura, registra el cambio con `LocalSyncRecorder` (en Isar, con `IsarChangeLogWriter`). Los casos de uso no cambian.

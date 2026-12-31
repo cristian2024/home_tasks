@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1+21 - 2026-12-31
+
+### Interno
+
+- `qr_display` 0.1.1 viene del repositorio compartido `flutter_shared` por git, con etiqueta y rango, en lugar de la copia de `packages/shared/`. El código QR de la invitación se dibuja igual.
+
 ## 1.11.0+20 - 2026-12-31
 
 ### Añadido

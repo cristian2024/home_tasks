@@ -1057,6 +1057,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.1"
+  qr_display:
+    dependency: transitive
+    description:
+      path: "packages/shared/qr_display"
+      resolved-ref: a4264212404e79892d280eb23c1440ecb0d39140
+      tag-pattern: "qr_display-v{{version}}"
+      url: "https://github.com/cristian2024/flutter_shared.git"
+    source: git
+    version: "0.1.1"
   quick_actions:
     dependency: transitive
     description:
