@@ -33,6 +33,7 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
                   'name' => events.fieldName,
                   'description' => events.fieldDescription,
                   'metadata' => events.fieldMetadata,
+                  'container' => events.fieldContainer,
                   _ => field,
                 },
               )

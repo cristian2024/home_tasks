@@ -18,7 +18,9 @@ class ItemDetailState extends Equatable {
     this.identifiers = const <PhysicalIdentifier>[],
     this.events = const <ItemEvent>[],
     this.path = const <HouseholdItem>[],
+    this.isContainer = false,
     this.children = const <HouseholdItem>[],
+    this.containerIds = const <String>{},
     this.descendantCount = 0,
     this.depth = 1,
     this.maxDepth = ContainmentPolicy.defaultMaxDepth,
@@ -32,8 +34,14 @@ class ItemDetailState extends Equatable {
   /// Contenedores del objeto, del más externo al más interno.
   final List<HouseholdItem> path;
 
+  /// Si puede contener objetos (`ItemTree.isContainer`).
+  final bool isContainer;
+
   /// Contenido directo, ordenado por nombre.
   final List<HouseholdItem> children;
+
+  /// Los de [children] que a su vez son contenedores.
+  final Set<String> containerIds;
 
   /// Cuántos objetos contiene a cualquier profundidad.
   final int descendantCount;
@@ -49,7 +57,19 @@ class ItemDetailState extends Equatable {
   bool get isOverflowing => depth >= maxDepth && children.isNotEmpty;
 
   @override
-  List<Object?> get props => <Object?>[status, item, identifiers, events, path, children, descendantCount, depth, maxDepth];
+  List<Object?> get props => <Object?>[
+        status,
+        item,
+        identifiers,
+        events,
+        path,
+        isContainer,
+        children,
+        containerIds,
+        descendantCount,
+        depth,
+        maxDepth,
+      ];
 }
 
 /// Detalle reactivo de un objeto: datos, ubicación, contenido,
@@ -106,6 +126,8 @@ class ItemDetailCubit extends Cubit<ItemDetailState> {
   ItemTree? _tree;
 
   void _emitCombined() {
+    final ItemTree? tree = _tree;
+    final List<HouseholdItem> children = tree?.childrenOf(itemId) ?? const <HouseholdItem>[];
     emit(
       ItemDetailState(
         status: !_itemLoaded
@@ -114,10 +136,15 @@ class ItemDetailCubit extends Cubit<ItemDetailState> {
         item: _item,
         identifiers: _identifiers,
         events: _events,
-        path: _tree?.pathOf(itemId) ?? const <HouseholdItem>[],
-        children: _tree?.childrenOf(itemId) ?? const <HouseholdItem>[],
-        descendantCount: _tree?.descendantsOf(itemId).length ?? 0,
-        depth: _tree?.depthOf(itemId) ?? 1,
+        path: tree?.pathOf(itemId) ?? const <HouseholdItem>[],
+        isContainer: tree?.isContainer(itemId) ?? false,
+        children: children,
+        containerIds: <String>{
+          for (final HouseholdItem child in children)
+            if (tree!.isContainer(child.id)) child.id,
+        },
+        descendantCount: tree?.descendantsOf(itemId).length ?? 0,
+        depth: tree?.depthOf(itemId) ?? 1,
         maxDepth: _policy.maxDepth,
       ),
     );

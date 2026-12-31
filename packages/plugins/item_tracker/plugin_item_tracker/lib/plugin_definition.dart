@@ -100,7 +100,7 @@ class ItemTrackerPlugin implements HomePlugin {
   IconData get icon => AppIcons.scanLine;
 
   @override
-  String get version => '3.0.4';
+  String get version => '3.1.0';
 
   /// Siempre disponible: sin cámara ni NFC queda la entrada manual. Cada modo
   /// de escaneo comprueba su propio hardware.
@@ -238,6 +238,7 @@ class ItemTrackerPlugin implements HomePlugin {
               createItem: _dependencies.createItem,
               identifier: ItemTrackerRoutes.identifierFrom(state.uri.queryParameters),
               parentId: state.uri.queryParameters['parent'],
+              isContainer: state.uri.queryParameters['container'] == 'true',
               watchItemTree: _dependencies.watchItemTree,
             ),
             child: const ItemFormScreen(),
@@ -283,6 +284,7 @@ class ItemTrackerPlugin implements HomePlugin {
               state.pathParameters['id']!,
               getItem: _dependencies.getItem,
               updateItem: _dependencies.updateItem,
+              watchItemTree: _dependencies.watchItemTree,
             ),
             child: const ItemFormScreen(),
           ),

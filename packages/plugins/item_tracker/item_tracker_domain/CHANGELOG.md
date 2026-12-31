@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - 2026-12-31
+
+### Añadido
+
+- `HouseholdItem.isContainer`: el objeto se marcó como contenedor. Por defecto, `false`.
+- `ItemTree.isContainer(id)`: si un objeto puede contener otros. Lo es si está marcado o si ya tiene algo dentro, así que los contenedores creados antes de la marca lo siguen siendo.
+- La marca se sincroniza (`ItemTrackerCodec.isContainer`). Solo viaja cuando está activa: una edición en un dispositivo que aún no la recibió no la quita.
+- `householdItemRepositoryContract` e `itemTrackerSyncContract` comprueban la marca y los objetos que cambian junto con un movimiento.
+
+### Cambiado
+
+- **Incompatible:** `HouseholdItemRepository.moveItem` acepta `others`, los demás objetos que cambian con el movimiento, y los guarda en la misma transacción. Quien lo llama no cambia; toda implementación debe añadirlo.
+
 ## 0.2.1 - 2026-10-30
 
 ### Añadido

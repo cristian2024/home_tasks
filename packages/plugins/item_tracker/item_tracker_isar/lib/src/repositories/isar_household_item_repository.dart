@@ -63,8 +63,15 @@ class IsarHouseholdItemRepository implements HouseholdItemRepository, ItemTracke
   Future<List<HouseholdItem>> getAll() async => (await _source.getItems()).map(ItemDataMapper.fromIsarItem).toList();
 
   @override
-  Future<void> moveItem(HouseholdItem item, List<ItemEvent> events) => _source.saveItemWithIdentifier(
-        ItemDataMapper.toIsarItem(item),
+  Future<void> moveItem(
+    HouseholdItem item,
+    List<ItemEvent> events, {
+    List<HouseholdItem> others = const <HouseholdItem>[],
+  }) =>
+      _source.saveItems(
+        <IsarHouseholdItem>[
+          for (final HouseholdItem changed in <HouseholdItem>[item, ...others]) ItemDataMapper.toIsarItem(changed),
+        ],
         events: <IsarItemEvent>[for (final ItemEvent event in events) ItemDataMapper.toIsarEvent(event)],
       );
 

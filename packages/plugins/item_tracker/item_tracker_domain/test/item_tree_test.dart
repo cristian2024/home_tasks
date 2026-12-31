@@ -29,6 +29,19 @@ void main() {
       );
     });
 
+    test('es contenedor lo marcado y lo que ya tiene algo dentro', () {
+      final ItemTree marked = ItemTree(<HouseholdItem>[
+        item(id: 'empty', isContainer: true),
+        item(id: 'legacy'),
+        item(id: 'pen', parentId: 'legacy'),
+      ]);
+
+      expect(marked.isContainer('empty'), isTrue);
+      expect(marked.isContainer('legacy'), isTrue);
+      expect(marked.isContainer('pen'), isFalse);
+      expect(marked.isContainer('missing'), isFalse);
+    });
+
     test('altura del subárbol y pertenencia', () {
       expect(tree.heightOf('furniture'), 3);
       expect(tree.heightOf('drawer1'), 1);

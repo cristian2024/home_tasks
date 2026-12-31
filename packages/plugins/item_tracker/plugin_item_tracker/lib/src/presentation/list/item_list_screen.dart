@@ -69,7 +69,14 @@ class ItemListScreen extends StatelessWidget {
                     ? AppStatusView(icon: AppIcons.search, title: listStrings.noResults)
                     : ItemCardList(
                         items: visible,
-                        subtitleBuilder: (HouseholdItem item) => formatItemPath(state.tree.pathOf(item.id)),
+                        isContainerBuilder: (HouseholdItem item) => state.tree.isContainer(item.id),
+                        semanticLabelBuilder: (HouseholdItem item) =>
+                            state.tree.isContainer(item.id) ? listStrings.containerLabel(name: item.name) : item.name,
+                        subtitleBuilder: (HouseholdItem item) => <String>[
+                          if (state.tree.isContainer(item.id))
+                            listStrings.contents(n: state.tree.childrenOf(item.id).length),
+                          formatItemPath(state.tree.pathOf(item.id)),
+                        ].where((String part) => part.isNotEmpty).join(' · '),
                         onSelected: (HouseholdItem item) => context.push<void>(ItemTrackerRoutes.detail(item.id)),
                       ),
               ),
@@ -91,6 +98,7 @@ class ItemCardList extends StatelessWidget {
     this.semanticLabelBuilder,
     this.subtitleBuilder,
     this.enabledBuilder,
+    this.isContainerBuilder,
   });
 
   final List<HouseholdItem> items;
@@ -102,6 +110,12 @@ class ItemCardList extends StatelessWidget {
 
   /// Si se puede elegir el objeto; por defecto, todos.
   final bool Function(HouseholdItem item)? enabledBuilder;
+
+  /// Si el objeto lleva el icono de contenedor; por defecto, si está marcado.
+  final bool Function(HouseholdItem item)? isContainerBuilder;
+
+  /// Lo que en pantalla separan símbolos o líneas, con comas al leerlo.
+  static final RegExp _separators = RegExp(r' [·›] |\n');
 
   @override
   Widget build(BuildContext context) {
@@ -118,8 +132,9 @@ class ItemCardList extends StatelessWidget {
         final String subtitle = subtitleBuilder?.call(item) ?? item.description;
         final bool selectable = onSelected != null && (enabledBuilder?.call(item) ?? true);
         final String semanticLabel = semanticLabelBuilder?.call(item) ?? item.name;
+        final bool isContainer = isContainerBuilder?.call(item) ?? item.isContainer;
         return AppCard(
-          semanticLabel: subtitle.isEmpty ? semanticLabel : '$semanticLabel. $subtitle',
+          semanticLabel: subtitle.isEmpty ? semanticLabel : '$semanticLabel, ${subtitle.replaceAll(_separators, ', ')}',
           onTap: selectable ? () => onSelected!(item) : null,
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s300, AppSpacing.sm, AppSpacing.s300),
           child: ExcludeSemantics(
@@ -128,7 +143,7 @@ class ItemCardList extends StatelessWidget {
               minVerticalPadding: AppSpacing.s0,
               minTileHeight: AppSizes.iconMedium,
               enabled: onSelected == null || selectable,
-              leading: const Icon(AppIcons.box),
+              leading: Icon(isContainer ? AppIcons.archive : AppIcons.box),
               title: Text(item.name),
               subtitle: subtitle.isEmpty
                   ? null

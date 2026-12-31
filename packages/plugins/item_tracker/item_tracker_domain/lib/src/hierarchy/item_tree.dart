@@ -31,6 +31,10 @@ class ItemTree {
   List<HouseholdItem> childrenOf(String id) =>
       List<HouseholdItem>.unmodifiable(_children[id] ?? const <HouseholdItem>[]);
 
+  /// Si [id] puede contener objetos: está marcado como contenedor o ya tiene
+  /// algo dentro.
+  bool isContainer(String id) => (_items[id]?.isContainer ?? false) || _children.containsKey(id);
+
   /// Todo lo que contiene [id] a cualquier profundidad (sin incluirlo), con
   /// cada contenedor antes que su contenido.
   List<HouseholdItem> descendantsOf(String id) {

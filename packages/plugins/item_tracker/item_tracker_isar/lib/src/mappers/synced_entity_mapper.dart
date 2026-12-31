@@ -27,6 +27,17 @@ abstract final class SyncedEntityMapper {
   static IsarHouseholdItem toIsarItem(ResolvedItem resolved) =>
       ItemDataMapper.toIsarItem(resolved.item)..deletedAt = resolved.deletedAt?.toUtc();
 
+  /// Pone en [model] los campos añadidos después de la primera versión, tal
+  /// como están en su copia sincronizada. Devuelve si algo cambió.
+  static bool copyAddedFields(SyncedEntity entity, IsarHouseholdItem model) {
+    final HouseholdItem? item = ItemTrackerCodec.itemOf(entity);
+    if (item == null || item.isContainer == (model.isContainer ?? false)) {
+      return false;
+    }
+    model.isContainer = item.isContainer;
+    return true;
+  }
+
   static IsarPhysicalIdentifier toIsarIdentifier(ResolvedIdentifier resolved) =>
       ItemDataMapper.toIsarIdentifier(resolved.identifier)
         ..deletedId = resolved.isActive ? null : resolved.identifier.id

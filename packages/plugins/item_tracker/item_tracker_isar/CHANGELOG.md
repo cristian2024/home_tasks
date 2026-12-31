@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4 - 2026-12-31
+
+### Añadido
+
+- Guarda la marca de contenedor (`HouseholdItem.isContainer`). Los objetos guardados antes se leen sin marcar.
+- Al abrir la base tras actualizar, las filas se completan con los campos nuevos que la versión anterior recibió de otros dispositivos y solo pudo guardar en la copia sincronizada. Sin esto, la siguiente edición los borraría en todos los dispositivos. Se hace una vez por versión de los campos (`IsarItemTrackerSynced.rowFieldsVersion`).
+
+### Cambiado
+
+- item_tracker_domain 0.3.0.
+
 ## 0.1.3 - 2026-11-18
 
 ### Interno

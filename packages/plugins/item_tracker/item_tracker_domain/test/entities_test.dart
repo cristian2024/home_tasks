@@ -31,6 +31,16 @@ void main() {
     expect(inside, isNot(item()));
   });
 
+  test('HouseholdItem.copyWith pone, conserva y quita la marca de contenedor', () {
+    final HouseholdItem box = item().copyWith(isContainer: true);
+
+    expect(item().isContainer, isFalse);
+    expect(box.isContainer, isTrue);
+    expect(box.copyWith(name: 'Caja B').isContainer, isTrue);
+    expect(box.copyWith(isContainer: false), item());
+    expect(box, isNot(item()));
+  });
+
   test('igualdad por valor de las entidades', () {
     expect(identifier(), identifier());
     expect(identifier(), isNot(identifier(type: IdentifierType.nfc)));

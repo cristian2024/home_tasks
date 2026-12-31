@@ -23,6 +23,7 @@ class CreateItem {
     Map<String, Object?> metadata = const <String, Object?>{},
     IdentifierInput? identifier,
     String? parentId,
+    bool isContainer = false,
   }) async {
     HouseholdItem? parent;
     if (parentId != null) {
@@ -41,6 +42,7 @@ class CreateItem {
       createdAt: _clock.nowUtc(),
       updatedAt: _clock.nowUtc(),
       parentId: parent?.id,
+      isContainer: isContainer,
     );
 
     PhysicalIdentifier? bound;

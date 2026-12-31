@@ -10,6 +10,7 @@ HouseholdItem item({
   ItemMetadata metadata = const ItemMetadata.empty(),
   DateTime? updatedAt,
   String? parentId,
+  bool isContainer = false,
 }) =>
     HouseholdItem(
       id: id,
@@ -19,6 +20,7 @@ HouseholdItem item({
       createdAt: t0,
       updatedAt: updatedAt ?? t0,
       parentId: parentId,
+      isContainer: isContainer,
     );
 
 PhysicalIdentifier identifier({

@@ -22,6 +22,11 @@ abstract final class ItemTrackerCodec {
   static const String deletedAt = 'deletedAt';
   static const String parentId = 'parentId';
 
+  /// Solo se escribe si el objeto está marcado. Sin marca va `null`, que para
+  /// la sincronización es lo mismo que no tener el campo: así un dispositivo
+  /// recién actualizado no apaga con cualquier edición la marca que otro puso.
+  static const String isContainer = 'isContainer';
+
   static Map<String, Object?> itemFields(HouseholdItem item, {DateTime? deletedAt}) => <String, Object?>{
         'name': item.name,
         'description': item.description,
@@ -29,6 +34,7 @@ abstract final class ItemTrackerCodec {
         'createdAt': _date(item.createdAt),
         'updatedAt': _date(item.updatedAt),
         parentId: item.parentId,
+        isContainer: item.isContainer ? true : null,
         ItemTrackerCodec.deletedAt: _dateOrNull(deletedAt),
       };
 
@@ -50,6 +56,7 @@ abstract final class ItemTrackerCodec {
       createdAt: DateTime.parse(createdAt),
       updatedAt: updatedAt is String ? DateTime.parse(updatedAt) : DateTime.parse(createdAt),
       parentId: fields[parentId] as String?,
+      isContainer: fields[isContainer] == true,
     );
   }
 

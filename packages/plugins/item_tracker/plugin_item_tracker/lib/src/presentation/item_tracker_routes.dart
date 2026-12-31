@@ -28,6 +28,11 @@ abstract final class ItemTrackerRoutes {
   static String createInside(String parentId) =>
       Uri(path: create, queryParameters: <String, dynamic>{'parent': parentId}).toString();
 
+  /// Crear un objeto con «Puede contener objetos» ya activado. Al guardar hace
+  /// `pop` con su ID.
+  static final String createContainer =
+      Uri(path: create, queryParameters: <String, dynamic>{'container': 'true'}).toString();
+
   /// Escaneo en modo asociar: lo leído se asocia a [itemId]. Al terminar hace
   /// `pop` con el ID del objeto.
   static String addIdentifier(String itemId) => '${detail(itemId)}/identifier/add';

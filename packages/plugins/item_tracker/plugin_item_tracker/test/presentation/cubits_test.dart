@@ -261,6 +261,7 @@ void main() {
         item.id,
         getItem: GetItem(useCases.repository),
         updateItem: UpdateItem(useCases.repository, useCases.ids, useCases.clock),
+        watchItemTree: useCases.watchItemTree,
       );
       addTearDown(cubit.close);
       expect(cubit.state.status, ItemFormStatus.loading);
@@ -288,11 +289,43 @@ void main() {
         'missing',
         getItem: GetItem(useCases.repository),
         updateItem: UpdateItem(useCases.repository, useCases.ids, useCases.clock),
+        watchItemTree: useCases.watchItemTree,
       );
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
 
       expect((cubit.state.error! as ItemFormGeneralError).error, isA<ItemNotFoundException>());
+    });
+
+    test('dejar de ser contenedor saca el contenido al guardar, no antes', () async {
+      final HouseholdItem shelf = await useCases.createItem(name: 'Estante');
+      final HouseholdItem box = await useCases.createItem(name: 'Caja', parentId: shelf.id);
+      final HouseholdItem pen = await useCases.createItem(name: 'Boli', parentId: box.id);
+      final ItemFormCubit cubit = ItemFormCubit.edit(
+        box.id,
+        getItem: GetItem(useCases.repository),
+        updateItem: useCases.updateItem,
+        watchItemTree: useCases.watchItemTree,
+      );
+      addTearDown(cubit.close);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.isContainer, isTrue);
+      expect(cubit.state.contentsCount, 1);
+      expect(cubit.state.container?.id, shelf.id);
+
+      cubit.setContainer(false, takeOutContents: true);
+      expect((await useCases.repository.getById(pen.id))!.parentId, box.id);
+
+      // Volver a activarlo antes de guardar deja todo como estaba.
+      cubit.setContainer(true);
+      expect(cubit.state.takeOutContents, isFalse);
+
+      cubit.setContainer(false, takeOutContents: true);
+      await cubit.submit(name: 'Caja', description: '');
+
+      expect((await useCases.repository.getById(pen.id))!.parentId, shelf.id);
+      expect((await useCases.repository.getById(box.id))!.isContainer, isFalse);
     });
 
     test('crea el objeto dentro del contenedor indicado y muestra su ruta', () async {
@@ -337,12 +370,14 @@ void main() {
     late HouseholdItem drawer;
     late HouseholdItem scissors;
 
-    // Mueble › Organizador › Cajón y Tijeras suelta.
+    // Mueble › Organizador › Cajón, Tijeras (contenedor vacío) y Lámpara, que
+    // no es contenedor y por eso nunca es un destino.
     setUp(() async {
       furniture = await useCases.createItem(name: 'Mueble');
       organizer = await useCases.createItem(name: 'Organizador', parentId: furniture.id);
       drawer = await useCases.createItem(name: 'Cajón', parentId: organizer.id);
-      scissors = await useCases.createItem(name: 'Tijeras');
+      scissors = await useCases.createItem(name: 'Tijeras', isContainer: true);
+      await useCases.createItem(name: 'Lámpara');
     });
 
     MoveItemCubit build(String id) => MoveItemCubit(

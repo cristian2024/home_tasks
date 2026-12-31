@@ -34,6 +34,13 @@ void main() {
     expect(ItemDataMapper.fromIsarItem(ItemDataMapper.toIsarItem(item())).parentId, isNull);
   });
 
+  test('HouseholdItem conserva la marca de contenedor; sin el campo se lee sin marcar', () {
+    final HouseholdItem box = item(isContainer: true);
+
+    expect(ItemDataMapper.fromIsarItem(ItemDataMapper.toIsarItem(box)), box);
+    expect(ItemDataMapper.fromIsarItem(ItemDataMapper.toIsarItem(item())..isContainer = null).isContainer, isFalse);
+  });
+
   test('PhysicalIdentifier ida y vuelta', () {
     final PhysicalIdentifier original = identifier(type: IdentifierType.barcode, rawValue: '049000000443');
 

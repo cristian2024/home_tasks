@@ -392,7 +392,7 @@ void main() {
     Finder scrollable() => find.byType(Scrollable).first;
 
     testWidgets('"Añadir objeto aquí" crea el objeto dentro y aparece en el contenido', (WidgetTester tester) async {
-      final HouseholdItem furniture = await harness.createItem('Mueble');
+      final HouseholdItem furniture = await harness.createItem('Mueble', isContainer: true);
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(furniture.id));
       expect(find.text('No está dentro de ningún objeto.'), findsOneWidget);
       expect(find.text('No contiene ningún objeto.'), findsOneWidget);
@@ -424,7 +424,8 @@ void main() {
       final HouseholdItem furniture = await harness.createItem('Mueble');
       final HouseholdItem organizer = await harness.createItem('Organizador', parentId: furniture.id);
       await harness.createItem('Cajón', parentId: organizer.id);
-      await harness.createItem('Caja');
+      await harness.createItem('Caja', isContainer: true);
+      await harness.createItem('Cajita');
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(organizer.id));
 
       await tester.tap(find.text('Mover a…'));
@@ -446,6 +447,7 @@ void main() {
       await tester.enterText(find.widgetWithText(AppTextField, 'Buscar contenedor por nombre'), 'caj');
       await tester.pumpAndSettle();
       expect(find.text('Mueble'), findsNothing);
+      expect(find.text('Cajita'), findsNothing); // No es un contenedor.
       await tester.tap(find.text('Caja'));
       await tester.pumpAndSettle();
 
@@ -480,7 +482,8 @@ void main() {
       final HouseholdItem furniture = await harness.createItem('Mueble');
       final HouseholdItem organizer = await harness.createItem('Organizador', parentId: furniture.id);
       final HouseholdItem drawer = await harness.createItem('Cajón');
-      await harness.createItem('Caja');
+      await harness.createItem('Caja', isContainer: true);
+      await harness.createItem('Cajita');
       // Quedó en el nivel 3 antes de bajar el límite.
       await harness.repository.moveItem(drawer.copyWith(parentId: () => organizer.id), const <ItemEvent>[]);
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(organizer.id));
@@ -505,11 +508,101 @@ void main() {
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.items);
 
       expect(find.text('Mueble › Organizador'), findsOneWidget);
-      expect(find.text('Mueble'), findsWidgets);
+      expect(find.text('1 objeto'), findsOneWidget);
+      expect(find.text('1 objeto · Mueble'), findsOneWidget);
+      expect(find.bySemanticsLabel('Organizador, contenedor, 1 objeto, Mueble'), findsOneWidget);
       await tester.enterText(find.widgetWithText(AppTextField, 'Buscar por nombre'), 'caj');
       await tester.pumpAndSettle();
       expect(find.text('Cajón'), findsOneWidget);
       expect(find.text('Mueble › Organizador'), findsOneWidget);
+    });
+
+    testWidgets('un objeto que no es contenedor no muestra Contenido', (WidgetTester tester) async {
+      final HouseholdItem lamp = await harness.createItem('Lámpara');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(lamp.id));
+
+      expect(find.text('Contenido'), findsNothing);
+      expect(find.text('Añadir objeto aquí'), findsNothing);
+      expect(find.text('Mover a…'), findsOneWidget);
+    });
+
+    testWidgets('«Puede contener objetos» empieza apagado y al activarlo crea un contenedor vacío', (
+      WidgetTester tester,
+    ) async {
+      await harness.createItem('Mesa');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.items);
+      await tester.tap(find.byTooltip('Crear objeto'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitchTile>(find.byType(AppSwitchTile)).value, isFalse);
+
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Maleta');
+      await tester.ensureVisible(find.text('Puede contener objetos'));
+      await tester.tap(find.text('Puede contener objetos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Maleta'), findsOneWidget);
+      expect(find.text('No contiene ningún objeto.'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Vacío'), findsOneWidget);
+    });
+
+    testWidgets('apagarlo con contenido pregunta; cancelar no cambia nada y aceptar lo saca al guardar', (
+      WidgetTester tester,
+    ) async {
+      final HouseholdItem shelf = await harness.createItem('Estante');
+      final HouseholdItem box = await harness.createItem('Caja', parentId: shelf.id);
+      final HouseholdItem pen = await harness.createItem('Boli', parentId: box.id);
+      await harness.createItem('Goma', parentId: box.id);
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.detail(box.id));
+      await tester.tap(find.byTooltip('Editar objeto'));
+      await tester.pumpAndSettle();
+
+      Future<void> turnOff() async {
+        await tester.ensureVisible(find.text('Puede contener objetos'));
+        await tester.tap(find.text('Puede contener objetos'));
+        await tester.pumpAndSettle();
+      }
+
+      await turnOff();
+      expect(find.text('¿Dejar de usar «Caja» como contenedor?'), findsOneWidget);
+      expect(
+        find.text('Tiene 2 objetos dentro. Si sacas el contenido, pasará a «Estante». No se borra nada.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitchTile>(find.byType(AppSwitchTile)).value, isTrue);
+
+      await turnOff();
+      await tester.tap(find.text('Sacar el contenido'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitchTile>(find.byType(AppSwitchTile)).value, isFalse);
+      expect((await harness.repository.getById(pen.id))!.parentId, box.id);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 objetos pasaron a «Estante».'), findsOneWidget);
+      expect(find.text('Contenido'), findsNothing);
+      expect((await harness.repository.getById(pen.id))!.parentId, shelf.id);
+    });
+
+    testWidgets('sin contenedores, "Mover a…" lo explica y permite crear uno', (WidgetTester tester) async {
+      final HouseholdItem lamp = await harness.createItem('Linterna');
+      await harness.pump(tester, initialLocation: ItemTrackerRoutes.move(lamp.id));
+      expect(find.text('Aún no hay contenedores'), findsOneWidget);
+
+      await tester.tap(find.text('Crear un contenedor'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppSwitchTile>(find.byType(AppSwitchTile)).value, isTrue);
+      await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Maleta');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Mover «Linterna»'), findsOneWidget);
+      expect(find.text('Maleta'), findsOneWidget);
     });
 
     testWidgets('el detalle y "Mover a…" cumplen las guías de accesibilidad', (WidgetTester tester) async {

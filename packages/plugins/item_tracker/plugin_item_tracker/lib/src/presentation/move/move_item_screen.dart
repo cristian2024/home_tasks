@@ -6,6 +6,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import '../../i18n/strings.g.dart';
 import '../common/item_tracker_l10n.dart';
+import '../item_tracker_routes.dart';
 import '../list/item_list_screen.dart';
 import 'move_item_cubit.dart';
 
@@ -46,6 +47,19 @@ class MoveItemScreen extends StatelessWidget {
                 title: itemTrackerStrings.itemTracker.detail.missingTitle,
                 message: itemTrackerStrings.itemTracker.detail.missingMessage,
               ),
+            _ when state.candidates.isEmpty => AppStatusView(
+                icon: AppIcons.archive,
+                title: moveStrings.noContainersTitle,
+                message: moveStrings.noContainersMessage,
+                action: AppButton(
+                  label: moveStrings.noContainersCreate,
+                  icon: AppIcons.plus,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.medium,
+                  // Al volver, el contenedor nuevo ya sale en la lista.
+                  onPressed: () => context.push<String>(ItemTrackerRoutes.createContainer),
+                ),
+              ),
             _ => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -71,6 +85,7 @@ class MoveItemScreen extends StatelessWidget {
                             items: <HouseholdItem>[
                               for (final MoveCandidate candidate in candidates.values) candidate.item,
                             ],
+                            isContainerBuilder: (HouseholdItem _) => true,
                             semanticLabelBuilder: (HouseholdItem container) => moveStrings.select(name: container.name),
                             subtitleBuilder: (HouseholdItem container) {
                               final MoveCandidate candidate = candidates[container.id]!;

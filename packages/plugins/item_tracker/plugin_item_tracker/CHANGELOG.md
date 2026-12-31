@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.1.0 - 2026-12-31
+
+### Añadido
+
+- «Puede contener objetos» al crear y editar un objeto, apagado por defecto. Los objetos que ya tenían algo dentro siguen siendo contenedores.
+- Al apagarlo con objetos dentro, un diálogo dice cuántos hay y adónde irán: al contenedor del objeto, o sueltos. Se sacan al guardar y no se borra nada.
+- Sin contenedores, «Mover a…» explica cómo tener uno y permite crearlo.
+- En la lista, un contenedor lleva su icono y cuántos objetos tiene («3 objetos · Garaje» o «Vacío»), y el lector de pantalla dice «contenedor».
+- `CreateItem(isContainer:)` y `UpdateItem(isContainer:, takeOutContents:)`.
+- Textos nuevos en `item_tracker.list`, `item_tracker.form`, `item_tracker.move` e `item_tracker.events`. Quien inyecta los textos debe añadirlos.
+
+### Cambiado
+
+- «Contenido» y «Añadir objeto aquí» solo salen en los contenedores, y «Mover a…» solo muestra contenedores.
+- Un contenedor que se vacía sigue siéndolo.
+- El lector de pantalla lee la ubicación de cada tarjeta con comas, sin los símbolos «›» y «·».
+- item_tracker_domain 0.3.0 y design_system 0.3.5.
+
 ## 3.0.4 - 2026-12-17
 
 ### Corregido
