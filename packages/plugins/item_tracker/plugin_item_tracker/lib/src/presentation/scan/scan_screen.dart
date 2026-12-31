@@ -100,6 +100,8 @@ class ScanScreen extends StatelessWidget {
         context.pop(outcome.itemId);
         return;
       case ScanIdentifierPicked():
+        // El aviso de un código rechazado antes taparía el pie del formulario.
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         context.pop<List<IdentifierInput>>(<IdentifierInput>[identifier]);
         return;
       case ScanBindRejected():

@@ -101,7 +101,7 @@ void main() {
 
     await tester.tap(find.text('Crear nuevo objeto'));
     await tester.pumpAndSettle();
-    expect(find.text('Se asociará el QR: NEW-1'), findsOneWidget);
+    expect(find.text('NEW-1'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(AppTextField, 'Nombre'), 'Caja nueva');
     await tester.tap(find.text('Guardar'));
@@ -247,6 +247,8 @@ void main() {
 
       await tester.tap(find.text('Añadir identificador'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Escanear un código'));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, 'Añadir identificador'), findsOneWidget);
 
       harness.hardware.camera.emit('QR-PILLOW');
@@ -267,6 +269,8 @@ void main() {
       await harness.pump(tester, initialLocation: ItemTrackerRoutes.edit(item.id));
 
       await tester.tap(find.text('Añadir identificador'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Escanear un código'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Código'));
       await tester.pumpAndSettle();

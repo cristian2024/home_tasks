@@ -17,13 +17,16 @@ class BindIdentifier {
 
   /// Asocia [inputs] a la vez: si alguno ya está ligado, no asocia ninguno.
   Future<List<PhysicalIdentifier>> all(String itemId, List<IdentifierInput> inputs) async {
+    final List<IdentifierInput> valid = <IdentifierInput>[
+      for (final IdentifierInput input in inputs)
+        (rawValue: ItemValidator.identifierValue(input.rawValue), type: input.type),
+    ];
     if (await _repository.getById(itemId) == null) {
       throw ItemNotFoundException(itemId);
     }
     final DateTime now = _clock.nowUtc();
     final List<PhysicalIdentifier> identifiers = <PhysicalIdentifier>[];
-    for (final (:String rawValue, :IdentifierType type) in inputs) {
-      final String value = ItemValidator.identifierValue(rawValue);
+    for (final (rawValue: String value, :IdentifierType type) in valid) {
       final PhysicalIdentifier? existing = await _repository.findIdentifier(value, type);
       if (existing != null) {
         throw IdentifierAlreadyBoundException(rawValue: value, type: type, boundItemId: existing.itemId);

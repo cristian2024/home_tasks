@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7 - 2026-12-31
+
+### Cambiado
+
+- Asocia varios identificadores en una sola transacción (`createItem` con `identifiers` y `bindIdentifiers`).
+- item_tracker_domain 0.6.0.
+
 ## 0.1.6 - 2026-12-31
 
 ### Añadido

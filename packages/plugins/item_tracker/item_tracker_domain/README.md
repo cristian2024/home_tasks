@@ -14,7 +14,7 @@ Dominio de la funcionalidad de seguimiento de objetos, en Dart puro: entidades, 
   - `ItemTree`: ruta, nivel, contenido, descendientes, altura y si es contenedor (marcado o con algo dentro) a partir de la lista de objetos.
   - `ContainmentPolicy`: máximo de niveles de anidamiento (5 por defecto).
 - **Errores:** `sealed ItemTrackerException` (`ItemNotFoundException`, `IdentifierAlreadyBoundException`, `ItemContainmentCycleException`…), para tratarlos de forma exhaustiva.
-- **Contrato `HouseholdItemRepository`:** las operaciones que escriben varias entidades son atómicas. Quitar un identificador y borrar objetos son borrados lógicos: lo borrado deja de aparecer en consultas y streams, y sus identificadores quedan libres.
+- **Contrato `HouseholdItemRepository`:** las operaciones que escriben varias entidades son atómicas (p. ej. `bindIdentifiers` asocia todos o ninguno). Quitar un identificador y borrar objetos son borrados lógicos: lo borrado deja de aparecer en consultas y streams, y sus identificadores quedan libres.
 
 ## Implementar el repositorio
 

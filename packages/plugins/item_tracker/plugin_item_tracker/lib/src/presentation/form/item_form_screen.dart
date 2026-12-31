@@ -6,8 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
-import '../../i18n/strings.g.dart';
 import '../../domain/use_cases/create_item.dart';
+import '../../i18n/strings.g.dart';
 import '../code/item_code.dart';
 import '../common/add_identifier.dart';
 import '../common/announce.dart';

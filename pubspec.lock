@@ -49,6 +49,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
+  barcode_display:
+    dependency: transitive
+    description:
+      path: "packages/shared/barcode_display"
+      resolved-ref: "9ede1deab7d12c45750e5056e79a37b7aae76b72"
+      tag-pattern: "barcode_display-v{{version}}"
+      url: "https://github.com/cristian2024/flutter_shared.git"
+    source: git
+    version: "0.1.0"
   bloc:
     dependency: transitive
     description:
@@ -366,6 +375,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.4.1"
+  ean13:
+    dependency: transitive
+    description:
+      path: "packages/shared/ean13"
+      resolved-ref: dbe132c38792cd9e832ebd084aa081e6f08582d6
+      tag-pattern: "ean13-v{{version}}"
+      url: "https://github.com/cristian2024/flutter_shared.git"
+    source: git
+    version: "0.1.0"
   equatable:
     dependency: transitive
     description:
