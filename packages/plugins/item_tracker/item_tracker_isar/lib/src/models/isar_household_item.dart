@@ -30,6 +30,11 @@ class IsarHouseholdItem {
   /// leen como `null` (sin marcar).
   bool? isContainer;
 
+  /// `HouseholdItem.quantity` y `HouseholdItem.unit`. Los registros anteriores
+  /// a estos campos se leen como `null` (sin cantidad ni unidad).
+  int? quantity;
+  String? unit;
+
   /// Borrado lógico (spec §10.3): momento en que se borró (UTC), o `null` si
   /// está activo. Los registros anteriores a este campo se leen como activos.
   DateTime? deletedAt;

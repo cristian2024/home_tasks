@@ -30,7 +30,7 @@ void main() {
 
     await tester.tap(find.text('Cargar datos de ejemplo'));
     await tester.pumpAndSettle();
-    expect(find.text('3 objetos registrados'), findsOneWidget);
+    expect(find.text('4 objetos registrados'), findsOneWidget);
 
     await tester.tap(find.text('Cargar datos de ejemplo'));
     await tester.pumpAndSettle();

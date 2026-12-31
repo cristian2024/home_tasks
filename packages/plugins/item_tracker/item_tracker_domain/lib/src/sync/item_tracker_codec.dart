@@ -27,6 +27,11 @@ abstract final class ItemTrackerCodec {
   /// recién actualizado no apaga con cualquier edición la marca que otro puso.
   static const String isContainer = 'isContainer';
 
+  /// Sin cantidad o sin unidad va `null`, por el mismo motivo. El 0 sí se
+  /// escribe: es un objeto agotado.
+  static const String quantity = 'quantity';
+  static const String unit = 'unit';
+
   static Map<String, Object?> itemFields(HouseholdItem item, {DateTime? deletedAt}) => <String, Object?>{
         'name': item.name,
         'description': item.description,
@@ -35,6 +40,8 @@ abstract final class ItemTrackerCodec {
         'updatedAt': _date(item.updatedAt),
         parentId: item.parentId,
         isContainer: item.isContainer ? true : null,
+        quantity: item.quantity,
+        unit: item.unit.isEmpty ? null : item.unit,
         ItemTrackerCodec.deletedAt: _dateOrNull(deletedAt),
       };
 
@@ -48,6 +55,8 @@ abstract final class ItemTrackerCodec {
       return null;
     }
     final Object? updatedAt = fields['updatedAt'];
+    final Object? storedQuantity = fields[quantity];
+    final Object? storedUnit = fields[unit];
     return HouseholdItem(
       id: entity.id,
       name: name,
@@ -57,6 +66,8 @@ abstract final class ItemTrackerCodec {
       updatedAt: updatedAt is String ? DateTime.parse(updatedAt) : DateTime.parse(createdAt),
       parentId: fields[parentId] as String?,
       isContainer: fields[isContainer] == true,
+      quantity: storedQuantity is int && storedQuantity >= 0 ? storedQuantity : null,
+      unit: storedUnit is String ? storedUnit : '',
     );
   }
 

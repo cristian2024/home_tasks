@@ -7,6 +7,7 @@ import 'package:plugin_item_tracker/src/presentation/detail/item_detail_cubit.da
 import 'package:plugin_item_tracker/src/presentation/form/item_form_cubit.dart';
 import 'package:plugin_item_tracker/src/presentation/list/item_list_cubit.dart';
 import 'package:plugin_item_tracker/src/presentation/move/move_item_cubit.dart';
+import 'package:plugin_item_tracker/testing.dart';
 
 import '../helpers/presentation_fixtures.dart';
 
@@ -52,8 +53,116 @@ void main() {
           unbindIdentifier: useCases.unbindIdentifier,
           moveItem: useCases.moveItem,
           deleteItem: useCases.deleteItem,
+          changeQuantity: useCases.changeQuantity,
           containmentPolicy: useCases.policy,
         );
+
+    group('cantidad', () {
+      Future<List<String>> history(String id) async => <String>[
+            for (final ItemEvent event in await useCases.repository.watchEvents(id).first)
+              if (event.kind == ItemEventKind.quantityChanged) event.title,
+          ];
+
+      test('varios toques seguidos se ven al momento y se guardan una vez', () async {
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12);
+        final ItemDetailCubit cubit = build(item.id);
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit
+          ..setQuantity(11)
+          ..setQuantity(10)
+          ..setQuantity(9);
+        expect(cubit.state.item?.quantity, 9);
+        expect((await useCases.repository.getById(item.id))?.quantity, 12);
+
+        await Future<void>.delayed(ItemDetailCubit.quantityDelay + const Duration(milliseconds: 100));
+        expect((await useCases.repository.getById(item.id))?.quantity, 9);
+        expect(cubit.state.item?.quantity, 9);
+        expect(await history(item.id), <String>['9']);
+      });
+
+      test('salir antes de que se guarde no pierde el ajuste', () async {
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12);
+        final ItemDetailCubit cubit = build(item.id);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit.setQuantity(11);
+        await cubit.close();
+
+        expect((await useCases.repository.getById(item.id))?.quantity, 11);
+      });
+
+      test('un toque mientras se guarda no se pierde', () async {
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12);
+        final ItemDetailCubit cubit = build(item.id);
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit.setQuantity(11);
+        final Future<void> saving = cubit.saveQuantity();
+        await Future<void>.value(); // La escritura ya empezó.
+        cubit.setQuantity(10);
+        await saving;
+        expect(cubit.state.item?.quantity, 10);
+
+        await cubit.saveQuantity();
+        expect((await useCases.repository.getById(item.id))?.quantity, 10);
+      });
+
+      test('sacarlo del contenedor conserva el ajuste pendiente', () async {
+        final HouseholdItem box = await useCases.createItem(name: 'Caja');
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12, parentId: box.id);
+        final ItemDetailCubit cubit = build(item.id);
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit.setQuantity(11);
+        expect(await cubit.moveOut(), isNull);
+
+        final HouseholdItem stored = (await useCases.repository.getById(item.id))!;
+        expect((stored.quantity, stored.parentId), (11, null));
+      });
+
+      test('no sale de los límites', () async {
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 0);
+        final ItemDetailCubit cubit = build(item.id);
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit
+          ..setQuantity(-1)
+          ..setQuantity(ItemValidator.maxQuantity + 1);
+
+        expect(cubit.state.item?.quantity, 0);
+      });
+
+      test('si no se puede guardar vuelve la anterior y dice por qué', () async {
+        final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12);
+        final ItemDetailCubit cubit = ItemDetailCubit(
+          item.id,
+          watchItem: WatchItem(useCases.repository),
+          watchItemIdentifiers: WatchItemIdentifiers(useCases.repository),
+          watchItemEvents: WatchItemEvents(useCases.repository),
+          watchItemTree: useCases.watchItemTree,
+          unbindIdentifier: useCases.unbindIdentifier,
+          moveItem: useCases.moveItem,
+          deleteItem: useCases.deleteItem,
+          changeQuantity: ChangeQuantity(InMemoryHouseholdItemRepository(), useCases.ids, useCases.clock),
+          containmentPolicy: useCases.policy,
+        );
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
+
+        cubit.setQuantity(11);
+        await cubit.saveQuantity();
+
+        expect(cubit.state.item?.quantity, 12);
+        expect(cubit.state.quantityError, isA<ItemNotFoundException>());
+        cubit.setQuantity(11);
+        expect(cubit.state.quantityError, isNull);
+      });
+    });
 
     test('combina objeto, identificadores e historial y reacciona a cambios', () async {
       final HouseholdItem item =
@@ -295,6 +404,36 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect((cubit.state.error! as ItemFormGeneralError).error, isA<ItemNotFoundException>());
+    });
+
+    test('guardar sin tocar la cantidad no pisa un ajuste llegado mientras se editaba', () async {
+      final HouseholdItem item = await useCases.createItem(name: 'Pilas', quantity: 12, unit: 'pilas');
+      final ItemFormCubit cubit = ItemFormCubit.edit(
+        item.id,
+        getItem: GetItem(useCases.repository),
+        updateItem: useCases.updateItem,
+        watchItemTree: useCases.watchItemTree,
+      );
+      addTearDown(cubit.close);
+      await Future<void>.delayed(Duration.zero);
+      expect((cubit.state.quantity, cubit.state.unit), (12, 'pilas'));
+
+      await useCases.changeQuantity(item.id, 10);
+      await cubit.submit(name: 'Pilas AA', description: '', quantity: '12', unit: 'pilas');
+
+      final HouseholdItem stored = (await useCases.repository.getById(item.id))!;
+      expect((stored.name, stored.quantity), ('Pilas AA', 10));
+    });
+
+    test('una cantidad que no es un número entero no se guarda', () async {
+      final ItemFormCubit cubit = ItemFormCubit.create(createItem: useCases.createItem);
+      addTearDown(cubit.close);
+
+      await cubit.submit(name: 'Pilas', description: '', quantity: '1,5');
+
+      expect(cubit.state.status, ItemFormStatus.editing);
+      expect((cubit.state.error! as ItemFormValidationError).error.field, ValidationField.quantity);
+      expect(await useCases.repository.getAll(), isEmpty);
     });
 
     test('dejar de ser contenedor saca el contenido al guardar, no antes', () async {

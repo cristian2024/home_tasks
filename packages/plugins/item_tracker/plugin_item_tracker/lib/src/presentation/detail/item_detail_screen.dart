@@ -7,6 +7,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 import '../../domain/use_cases/delete_item.dart';
 import '../../i18n/strings.g.dart';
 import '../common/item_tracker_l10n.dart';
+import '../common/out_of_stock_badge.dart';
 import '../item_tracker_routes.dart';
 import 'item_detail_cubit.dart';
 
@@ -16,7 +17,12 @@ class ItemDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
-    return BlocBuilder<ItemDetailCubit, ItemDetailState>(
+    return BlocConsumer<ItemDetailCubit, ItemDetailState>(
+      listenWhen: (ItemDetailState previous, ItemDetailState current) =>
+          current.quantityError != null && previous.quantityError != current.quantityError,
+      listener: (BuildContext context, ItemDetailState state) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(errorMessage(state.quantityError!)))),
       builder: (BuildContext context, ItemDetailState state) {
         final HouseholdItem? item = state.item;
         return Scaffold(
@@ -27,7 +33,7 @@ class ItemDetailScreen extends StatelessWidget {
                 AppIconButton(
                   icon: AppIcons.pencil,
                   tooltip: detailStrings.edit,
-                  onPressed: () => context.push<String>(ItemTrackerRoutes.edit(item.id)),
+                  onPressed: () => _pushSaved(context, ItemTrackerRoutes.edit(item.id)),
                 ),
               if (item != null && state.status == ItemDetailStatus.loaded)
                 AppIconButton(
@@ -99,6 +105,15 @@ class ItemDetailScreen extends StatelessWidget {
   }
 }
 
+/// Abre [location] con la cantidad ya guardada: esa pantalla lee el objeto y,
+/// si no, lo vería sin el último ajuste.
+Future<void> _pushSaved(BuildContext context, String location) async {
+  await context.read<ItemDetailCubit>().saveQuantity();
+  if (context.mounted) {
+    await context.push<String>(location);
+  }
+}
+
 class _DetailBody extends StatelessWidget {
   const _DetailBody({required this.state, required this.item});
 
@@ -113,6 +128,7 @@ class _DetailBody extends StatelessWidget {
       children: <Widget>[
         if (item.description.isNotEmpty)
           Text(item.description, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        if (item.quantity case final int quantity?) _QuantitySection(item: item, quantity: quantity),
         _LocationSection(state: state, item: item),
         if (state.isContainer) _ContentsSection(state: state, item: item),
         if (!item.metadata.isEmpty) _MetadataSection(metadata: item.metadata),
@@ -139,6 +155,54 @@ class _DetailGroup extends StatelessWidget {
             if (index > 0) const Divider(height: AppSizes.strokeThin),
             child,
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Cantidad ajustable sin abrir el formulario, con el aviso si está agotado.
+class _QuantitySection extends StatelessWidget {
+  const _QuantitySection({required this.item, required this.quantity});
+
+  final HouseholdItem item;
+  final int quantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final ItemTrackerTranslations$itemTracker$quantity$es quantityStrings = itemTrackerStrings.itemTracker.quantity;
+    final String label = quantityStrings.label;
+    final String unit = item.unit;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          // El control ya dice la etiqueta y si está agotado.
+          ExcludeSemantics(
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Text(label, style: Theme.of(context).textTheme.labelLarge),
+                if (item.isOutOfStock) const OutOfStockBadge(),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppQuantityStepper(
+            value: quantity,
+            semanticLabel: label,
+            decreaseTooltip: quantityStrings.decrease,
+            increaseTooltip: quantityStrings.increase,
+            format: (int value) => formatQuantity(value, unit),
+            semanticFormat: (int value) => <String>[
+              formatQuantity(value, unit),
+              if (value == 0) quantityStrings.outOfStock.toLowerCase(),
+            ].join(', '),
+            onChanged: context.read<ItemDetailCubit>().setQuantity,
+          ),
         ],
       ),
     );
@@ -209,7 +273,7 @@ class _LocationSection extends StatelessWidget {
           variant: AppButtonVariant.secondary,
           size: AppButtonSize.medium,
           expand: true,
-          onPressed: () => context.push<String>(ItemTrackerRoutes.move(item.id)),
+          onPressed: () => _pushSaved(context, ItemTrackerRoutes.move(item.id)),
         ),
         if (path.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
@@ -273,7 +337,8 @@ class _ContentsSection extends StatelessWidget {
               for (final HouseholdItem child in children)
                 AppSettingsTile(
                   icon: state.containerIds.contains(child.id) ? AppIcons.archive : AppIcons.box,
-                  title: child.name,
+                  title: nameWithQuantity(child),
+                  subtitle: child.isOutOfStock ? itemTrackerStrings.itemTracker.quantity.outOfStock : null,
                   onTap: () => context.push<void>(ItemTrackerRoutes.detail(child.id)),
                 ),
             ],

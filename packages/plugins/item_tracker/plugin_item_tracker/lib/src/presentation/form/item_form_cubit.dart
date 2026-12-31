@@ -99,6 +99,8 @@ class ItemFormState extends Equatable {
     this.contentsCount = 0,
     this.container,
     this.takeOutContents = false,
+    this.quantity,
+    this.unit = '',
     this.error,
     this.savedItemId,
   });
@@ -128,6 +130,10 @@ class ItemFormState extends Equatable {
 
   /// Al guardar se saca el contenido, porque deja de ser contenedor.
   final bool takeOutContents;
+
+  /// Valores iniciales de la cantidad y su unidad.
+  final int? quantity;
+  final String unit;
   final ItemFormError? error;
   final String? savedItemId;
 
@@ -141,6 +147,8 @@ class ItemFormState extends Equatable {
     int? contentsCount,
     HouseholdItem? container,
     bool? takeOutContents,
+    int? quantity,
+    String? unit,
     ItemFormError? Function()? error,
     String? savedItemId,
   }) {
@@ -156,6 +164,8 @@ class ItemFormState extends Equatable {
       contentsCount: contentsCount ?? this.contentsCount,
       container: container ?? this.container,
       takeOutContents: takeOutContents ?? this.takeOutContents,
+      quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
       error: error == null ? this.error : error(),
       savedItemId: savedItemId ?? this.savedItemId,
     );
@@ -174,6 +184,8 @@ class ItemFormState extends Equatable {
         contentsCount,
         container,
         takeOutContents,
+        quantity,
+        unit,
         error,
         savedItemId,
       ];
@@ -255,6 +267,8 @@ class ItemFormCubit extends Cubit<ItemFormState> {
           isContainer: tree.isContainer(item.id),
           contentsCount: tree.childrenOf(item.id).length,
           container: tree.pathOf(item.id).lastOrNull,
+          quantity: item.quantity,
+          unit: item.unit,
           entries: <MetadataEntry>[
             for (final MapEntry<String, Object>(:String key, :Object value) in item.metadata.values.entries)
               MetadataEntry(
@@ -359,7 +373,13 @@ class ItemFormCubit extends Cubit<ItemFormState> {
     }
   }
 
-  Future<void> submit({required String name, required String description}) async {
+  /// [quantity] es el texto de su campo; vacío es sin cantidad.
+  Future<void> submit({
+    required String name,
+    required String description,
+    String quantity = '',
+    String unit = '',
+  }) async {
     if (state.status != ItemFormStatus.editing) {
       return;
     }
@@ -373,6 +393,7 @@ class ItemFormCubit extends Cubit<ItemFormState> {
 
     emit(state.copyWith(status: ItemFormStatus.submitting, error: () => null));
     try {
+      final int? parsedQuantity = ItemValidator.parseQuantity(quantity);
       final String itemId = isEditing
           ? (await _updateItem!(
               _itemId!,
@@ -381,6 +402,10 @@ class ItemFormCubit extends Cubit<ItemFormState> {
               metadata: metadata,
               isContainer: state.isContainer,
               takeOutContents: state.takeOutContents,
+              // Si no se tocó, no pisa un ajuste llegado con el formulario
+              // abierto.
+              quantity: parsedQuantity == state.quantity ? null : () => parsedQuantity,
+              unit: unit,
             ))
               .id
           : (await _createItem!(
@@ -390,6 +415,8 @@ class ItemFormCubit extends Cubit<ItemFormState> {
               identifier: state.initialIdentifier,
               parentId: state.parentId,
               isContainer: state.isContainer,
+              quantity: parsedQuantity,
+              unit: unit,
             ))
               .id;
       emit(state.copyWith(status: ItemFormStatus.saved, savedItemId: itemId));

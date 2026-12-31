@@ -123,6 +123,12 @@
       "delete_all": "Borrar todo",
       "deleted": "«{name}» borrado."
     },
+    "quantity": {
+      "label": "Cantidad",
+      "decrease": "Quitar una",
+      "increase": "Añadir una",
+      "out_of_stock": "Agotado"
+    },
     "events": {
       "created": "Objeto creado como «{name}»",
       "updated": "Se editó: {fields}",
@@ -135,13 +141,20 @@
       "moved_out": "Sacado de su contenedor",
       "child_added": "Entró «{name}»",
       "child_removed": "Salió «{name}»",
-      "field_container": "puede contener objetos"
+      "field_container": "puede contener objetos",
+      "quantity_changed": "Cantidad cambiada a {n}",
+      "field_quantity": "cantidad",
+      "field_unit": "unidad"
     },
     "form": {
       "create_title": "Nuevo objeto",
       "edit_title": "Editar objeto",
       "name": "Nombre",
-      "description": "Descripción",
+      "description": "Descripción (opcional)",
+      "quantity": "Cantidad (opcional)",
+      "quantity_hint": "Sin cantidad",
+      "unit": "Unidad (opcional)",
+      "unit_hint": "Ej.: pilas",
       "metadata": "Datos adicionales",
       "metadata_help": "Claves en minúsculas con guiones bajos, por ejemplo color_etiqueta.",
       "add_field": "Añadir dato",
@@ -221,7 +234,9 @@
       "unexpected": "Ocurrió un error inesperado.",
       "identifier_not_found": "El identificador ya no está asociado a este objeto.",
       "containment_cycle": "No puedes meter un objeto dentro de sí mismo ni de algo que contiene.",
-      "containment_too_deep": "Se superaría el máximo de {max} niveles."
+      "containment_too_deep": "Se superaría el máximo de {max} niveles.",
+      "quantity_invalid": "Escribe un número entero, sin decimales.",
+      "quantity_too_large": "La cantidad máxima es {max}."
     }
   }
 }

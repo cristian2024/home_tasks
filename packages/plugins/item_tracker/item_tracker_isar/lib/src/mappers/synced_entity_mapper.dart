@@ -31,10 +31,19 @@ abstract final class SyncedEntityMapper {
   /// como están en su copia sincronizada. Devuelve si algo cambió.
   static bool copyAddedFields(SyncedEntity entity, IsarHouseholdItem model) {
     final HouseholdItem? item = ItemTrackerCodec.itemOf(entity);
-    if (item == null || item.isContainer == (model.isContainer ?? false)) {
+    if (item == null) {
       return false;
     }
-    model.isContainer = item.isContainer;
+    final HouseholdItem row = ItemDataMapper.fromIsarItem(model);
+    final int? quantity = item.quantity;
+    final String unit = item.unit;
+    if (row.copyWith(isContainer: item.isContainer, quantity: () => quantity, unit: unit) == row) {
+      return false;
+    }
+    model
+      ..isContainer = item.isContainer
+      ..quantity = quantity
+      ..unit = unit.isEmpty ? null : unit;
     return true;
   }
 

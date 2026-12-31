@@ -5,7 +5,7 @@ Dominio de la funcionalidad de seguimiento de objetos, en Dart puro: entidades, 
 ## Contenido
 
 - **Entidades:**
-  - `HouseholdItem`: objeto con nombre, descripción, metadatos, `parentId` si está dentro de otro e `isContainer` si se marcó como contenedor.
+  - `HouseholdItem`: objeto con nombre, descripción, metadatos, `parentId` si está dentro de otro, `isContainer` si se marcó como contenedor y, si se lleva la cuenta, `quantity` y `unit`.
   - `PhysicalIdentifier`: QR, código de barras o NFC ligado a un objeto.
   - `ItemEvent`: entrada del historial. Los eventos técnicos guardan datos, no texto traducido.
 - **Reglas:**

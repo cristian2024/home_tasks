@@ -34,6 +34,8 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
                   'description' => events.fieldDescription,
                   'metadata' => events.fieldMetadata,
                   'container' => events.fieldContainer,
+                  'quantity' => events.fieldQuantity,
+                  'unit' => events.fieldUnit,
                   _ => field,
                 },
               )
@@ -61,6 +63,7 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
       ),
     ItemEventKind.childAdded => (title: events.childAdded(name: event.title), subtitle: null),
     ItemEventKind.childRemoved => (title: events.childRemoved(name: event.title), subtitle: null),
+    ItemEventKind.quantityChanged => (title: events.quantityChanged(n: event.title), subtitle: null),
     ItemEventKind.note => (title: event.title, subtitle: event.description.isEmpty ? null : event.description),
   };
 }
@@ -68,10 +71,19 @@ IdentifierType identifierTypeFromScan(ScanType type) => switch (type) {
 /// Ruta de contenedores para mostrar, p. ej. "Mueble › Organizador".
 String formatItemPath(Iterable<HouseholdItem> path) => path.map((HouseholdItem item) => item.name).join(' › ');
 
-/// Mensaje de un error de validación para mostrar junto al campo.
+/// Cantidad con su unidad, p. ej. «12 pilas», o solo el número si no tiene.
+String formatQuantity(int quantity, String unit) => unit.isEmpty ? '$quantity' : '$quantity $unit';
+
+/// Nombre con la cantidad para una fila, p. ej. «Pilas AA · 12». Agotado o sin
+/// cantidad, solo el nombre: lo primero se dice con su etiqueta.
+String nameWithQuantity(HouseholdItem item) {
+  final int? quantity = item.quantity;
+  return quantity == null || item.isOutOfStock ? item.name : '${item.name} · $quantity';
+}
+
 /// Error de [value] según [rule] (una regla de `ItemValidator`), o `null`.
 /// Es el `validator` de los campos: así usan las mismas reglas que Guardar.
-String? validateWith(String? value, String Function(String value) rule) {
+String? validateWith(String? value, Object? Function(String value) rule) {
   try {
     rule(value ?? '');
     return null;
@@ -80,6 +92,7 @@ String? validateWith(String? value, String Function(String value) rule) {
   }
 }
 
+/// Mensaje de un error de validación para mostrar junto al campo.
 String validationMessage(ItemValidationException error) {
   final ItemTrackerTranslations$itemTracker$errors$es errors = _t.itemTracker.errors;
   final String key = error.detail ?? '';
@@ -88,6 +101,8 @@ String validationMessage(ItemValidationException error) {
     (_, ValidationReason.tooManyEntries) => errors.metadataTooMany,
     (ValidationField.metadata, ValidationReason.invalidFormat) => errors.metadataKeyInvalid(key: key),
     (ValidationField.metadata, _) => errors.metadataValueInvalid(key: key),
+    (ValidationField.quantity, ValidationReason.invalidFormat) => errors.quantityInvalid,
+    (ValidationField.quantity, ValidationReason.outOfRange) => errors.quantityTooLarge(max: ItemValidator.maxQuantity),
     (ValidationField.identifierValue, ValidationReason.invalidFormat) => errors.identifierInvalid,
     (_, ValidationReason.tooLong) => errors.tooLong,
     (_, _) => errors.unexpected,

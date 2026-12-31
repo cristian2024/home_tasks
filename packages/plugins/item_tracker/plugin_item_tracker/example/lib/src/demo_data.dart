@@ -12,6 +12,7 @@ class DemoData {
     ('QR-123', 'QR de «Caja A»: abre su detalle (AC-03).'),
     ('UNKNOWN-99', 'QR sin registrar: ofrece crear o asociar (AC-04).'),
     ('QR-BED', 'QR de «Cama». Asocia después una etiqueta NFC a «Cama» (AC-05).'),
+    ('QR-AA', 'QR de «Pilas AA»: tiene cantidad y se ajusta desde el detalle.'),
     ('049000000443', 'Código de barras de la caja de ropa de invierno.'),
   ];
 
@@ -23,6 +24,8 @@ class DemoData {
       String description = '',
       Map<String, Object?> metadata = const <String, Object?>{},
       bool isContainer = false,
+      int? quantity,
+      String unit = '',
       required ({String rawValue, IdentifierType type}) identifier,
     }) async {
       try {
@@ -31,6 +34,8 @@ class DemoData {
           description: description,
           metadata: metadata,
           isContainer: isContainer,
+          quantity: quantity,
+          unit: unit,
           identifier: identifier,
         );
         created++;
@@ -40,6 +45,7 @@ class DemoData {
     }
 
     await create('Caja A', isContainer: true, identifier: (rawValue: 'QR-123', type: IdentifierType.qr));
+    await create('Pilas AA', quantity: 12, unit: 'pilas', identifier: (rawValue: 'QR-AA', type: IdentifierType.qr));
     await create('Cama', identifier: (rawValue: 'QR-BED', type: IdentifierType.qr));
     await create(
       'Caja de Almacenamiento Ropa Invierno',

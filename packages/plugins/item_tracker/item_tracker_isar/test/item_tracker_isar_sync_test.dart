@@ -97,13 +97,16 @@ void main() {
       expect(items.map(ItemTrackerCodec.deletedAtOf).whereType<DateTime>(), <DateTime>[t0.add(const Duration(hours: 1))]);
     });
 
-    test('al actualizar, la fila recupera el campo que la versión anterior solo guardó en la copia', () async {
+    test('al actualizar, la fila recupera los campos que la versión anterior solo guardó en la copia', () async {
       final ServiceLocator services = await _open();
       final HouseholdItemRepository repository = services.get<HouseholdItemRepository>();
-      await repository.createItem(item(isContainer: true), events: const <ItemEvent>[]);
+      await repository.createItem(item(isContainer: true, quantity: 12, unit: 'pilas'), events: const <ItemEvent>[]);
       final Isar isar = Isar.getInstance(Isar.instanceNames.single)!;
       Future<void> asPreviousVersion() => isar.writeTxn(() async {
-            final IsarHouseholdItem row = (await isar.isarHouseholdItems.getById('item-1'))!..isContainer = null;
+            final IsarHouseholdItem row = (await isar.isarHouseholdItems.getById('item-1'))!
+              ..isContainer = null
+              ..quantity = null
+              ..unit = null;
             await isar.isarHouseholdItems.putById(row);
           });
       // Como la deja la versión anterior: la fila sin el campo y sin marca.
@@ -114,13 +117,13 @@ void main() {
           '${IsarItemTrackerSynced.rowFieldsVersion}',
         ),
       );
-      expect((await repository.getById('item-1'))?.isContainer, isFalse);
+      expect(await repository.getById('item-1'), item());
       final VersionVector before = await services.get<ChangeLog>().vector();
 
       const ItemTrackerIsar().register(ServiceLocator(), isar); // Abre la versión nueva.
 
       final HouseholdItem upgraded = (await repository.getById('item-1'))!;
-      expect(upgraded.isContainer, isTrue);
+      expect(upgraded, item(isContainer: true, quantity: 12, unit: 'pilas'));
       await repository.updateItem(upgraded.copyWith(name: 'Caja azul'), event('e1'));
       final List<ChangeRecord> records = await services.get<ChangeLog>().missingFor(before);
       expect(records.first.changes, <FieldChange>[ValueChange('name', 'Caja azul')]);

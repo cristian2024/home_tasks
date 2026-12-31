@@ -185,6 +185,33 @@ void itemTrackerSyncContract(String implementation, {required ItemTrackerSyncFac
       );
     });
 
+    test('la cantidad viaja, también al agotarse, y gana el último cambio', () async {
+      ChangeRecord remote(int seq, int wallTime, Map<String, Object?> fields) => ChangeRecord(
+            opId: 'device-b-$seq',
+            deviceId: 'device-b',
+            seq: seq,
+            collection: ItemTrackerCollections.items,
+            entityId: 'Pilas',
+            hlc: Hlc(wallTime: wallTime, counter: 0, deviceId: 'device-b'),
+            changes: FieldDiff.between(null, fields),
+          );
+      final HouseholdItem batteries = _item('Pilas', 1).copyWith(quantity: () => 12, unit: 'pilas');
+      await subject.participant.applyRemote(<ChangeRecord>[remote(1, _t0, ItemTrackerCodec.itemFields(batteries))]);
+      expect(await subject.repository.getById(batteries.id), batteries);
+
+      final HouseholdItem empty = batteries.copyWith(quantity: () => 0);
+      await subject.repository.updateItem(empty, _note('ev-1', batteries.id, 100));
+      final ChangeRecord local = (await subject.log.missingFor(VersionVector.empty)).first;
+      expect(local.changes, <FieldChange>[ValueChange(ItemTrackerCodec.quantity, 0)]);
+
+      // Anterior al cambio local: no lo pisa. Posterior: sí.
+      final Map<String, Object?> eleven = <String, Object?>{ItemTrackerCodec.quantity: 11};
+      await subject.participant.applyRemote(<ChangeRecord>[remote(2, local.hlc.wallTime - 1, eleven)]);
+      expect((await subject.repository.getById(batteries.id))!.quantity, 0);
+      await subject.participant.applyRemote(<ChangeRecord>[remote(3, local.hlc.wallTime + 1, eleven)]);
+      expect((await subject.repository.getById(batteries.id))!.quantity, 11);
+    });
+
     test('elegir el otro identificador lo vuelve a asociar a su objeto', () async {
       final List<SyncConflict> conflicts = await subject.participant.applyRemote(itemTrackerSyncRecords());
       final SyncConflict conflict =

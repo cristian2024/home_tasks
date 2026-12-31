@@ -41,6 +41,22 @@ void main() {
     expect(box, isNot(item()));
   });
 
+  test('HouseholdItem.copyWith pone, conserva y quita la cantidad y su unidad', () {
+    final HouseholdItem batteries = item().copyWith(quantity: () => 12, unit: 'pilas');
+
+    expect(item().quantity, isNull);
+    expect(batteries.quantity, 12);
+    expect(batteries.copyWith(name: 'Caja B').quantity, 12);
+    expect(batteries.copyWith(quantity: () => null, unit: ''), item());
+    expect(batteries, isNot(item()));
+  });
+
+  test('está agotado con cantidad 0, no sin cantidad', () {
+    expect(item(quantity: 0).isOutOfStock, isTrue);
+    expect(item(quantity: 1).isOutOfStock, isFalse);
+    expect(item().isOutOfStock, isFalse);
+  });
+
   test('igualdad por valor de las entidades', () {
     expect(identifier(), identifier());
     expect(identifier(), isNot(identifier(type: IdentifierType.nfc)));

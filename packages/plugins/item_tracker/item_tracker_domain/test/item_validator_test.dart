@@ -25,6 +25,36 @@ void main() {
     );
   });
 
+  group('cantidad', () {
+    final Matcher outOfRange = throwsValidation(ValidationField.quantity, ValidationReason.outOfRange);
+    final Matcher invalidFormat = throwsValidation(ValidationField.quantity, ValidationReason.invalidFormat);
+
+    test('es opcional y va de 0 a 999999', () {
+      expect(ItemValidator.quantity(null), isNull);
+      expect(ItemValidator.quantity(0), 0);
+      expect(ItemValidator.quantity(999999), 999999);
+      expect(() => ItemValidator.quantity(-1), outOfRange);
+      expect(() => ItemValidator.quantity(1000000), outOfRange);
+    });
+
+    test('se lee de un campo de texto; vacío es sin cantidad', () {
+      expect(ItemValidator.parseQuantity('  '), isNull);
+      expect(ItemValidator.parseQuantity(' 12 '), 12);
+      expect(ItemValidator.parseQuantity('0'), 0);
+      for (final String text in <String>['-1', '1,5', '1.5', 'doce', '1 2']) {
+        expect(() => ItemValidator.parseQuantity(text), invalidFormat, reason: text);
+      }
+      expect(() => ItemValidator.parseQuantity('1000000'), outOfRange);
+      expect(() => ItemValidator.parseQuantity('9' * 40), outOfRange);
+    });
+  });
+
+  test('unit es opcional y admite hasta 30 caracteres', () {
+    expect(ItemValidator.unit(' pilas '), 'pilas');
+    expect(ItemValidator.unit(''), '');
+    expect(() => ItemValidator.unit('a' * 31), throwsValidation(ValidationField.unit, ValidationReason.tooLong));
+  });
+
   test('eventTitle es obligatorio y eventDescription opcional', () {
     expect(ItemValidator.eventTitle(' Mudanza '), 'Mudanza');
     expect(() => ItemValidator.eventTitle(''), throwsValidation(ValidationField.eventTitle, ValidationReason.empty));

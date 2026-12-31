@@ -20,6 +20,8 @@ class ItemFormScreen extends StatefulWidget {
 class _ItemFormScreenState extends State<ItemFormScreen> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _description = TextEditingController();
+  final TextEditingController _quantity = TextEditingController();
+  final TextEditingController _unit = TextEditingController();
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
   bool _initialized = false;
 
@@ -27,6 +29,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   void dispose() {
     _name.dispose();
     _description.dispose();
+    _quantity.dispose();
+    _unit.dispose();
     super.dispose();
   }
 
@@ -35,6 +39,8 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       _initialized = true;
       _name.text = state.name;
       _description.text = state.description;
+      _quantity.text = '${state.quantity ?? ''}';
+      _unit.text = state.unit;
     }
   }
 
@@ -162,6 +168,29 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                       onChanged: (String _) => cubit.edited(),
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    _FieldPair(
+                      first: AppTextField(
+                        label: formStrings.quantity,
+                        controller: _quantity,
+                        hint: formStrings.quantityHint,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        errorText: fieldError(ValidationField.quantity),
+                        validator: (String? value) => validateWith(value, ItemValidator.parseQuantity),
+                        onChanged: (String _) => cubit.edited(),
+                      ),
+                      second: AppTextField(
+                        label: formStrings.unit,
+                        controller: _unit,
+                        hint: formStrings.unitHint,
+                        maxLength: ItemValidator.maxUnitLength,
+                        textInputAction: TextInputAction.done,
+                        errorText: fieldError(ValidationField.unit),
+                        validator: (String? value) => validateWith(value, ItemValidator.unit),
+                        onChanged: (String _) => cubit.edited(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     AppCard(
                       padding: EdgeInsets.zero,
                       child: AppSwitchTile(
@@ -223,7 +252,12 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                           isLoading: state.status == ItemFormStatus.submitting,
                           onPressed: () {
                             if (_form.currentState?.validate() ?? false) {
-                              cubit.submit(name: _name.text, description: _description.text);
+                              cubit.submit(
+                                name: _name.text,
+                                description: _description.text,
+                                quantity: _quantity.text,
+                                unit: _unit.text,
+                              );
                             }
                           },
                         ),
@@ -243,6 +277,35 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
           entryErrorText(error),
         _ => null,
       };
+}
+
+/// Dos campos cortos en la misma línea. Con texto grande, uno debajo del otro:
+/// en media pantalla se partirían las palabras de sus etiquetas.
+class _FieldPair extends StatelessWidget {
+  const _FieldPair({required this.first, required this.second});
+
+  final Widget first;
+  final Widget second;
+
+  static const double _maxScaleSideBySide = 1.3;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(1) > _maxScaleSideBySide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[first, const SizedBox(height: AppSpacing.md), second],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(child: first),
+        const SizedBox(width: AppSpacing.s300),
+        Expanded(child: second),
+      ],
+    );
+  }
 }
 
 /// Texto de un error de una fila de datos adicionales.
