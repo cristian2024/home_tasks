@@ -8,7 +8,7 @@ void main() {
     final HouseholdItem updated = item().copyWith(
       name: 'Caja B',
       description: 'd',
-      metadata: ItemMetadata(<String, Object?>{'a': 1}),
+      properties: ItemProperties(const <ItemProperty>[ColorNameProperty('Rojo')]),
       updatedAt: t0.add(const Duration(days: 1)),
     );
 
@@ -16,7 +16,7 @@ void main() {
     expect(updated.createdAt, t0);
     expect(updated.name, 'Caja B');
     expect(updated.description, 'd');
-    expect(updated.metadata, ItemMetadata(<String, Object?>{'a': 1}));
+    expect(updated.properties, ItemProperties(const <ItemProperty>[ColorNameProperty('Rojo')]));
     expect(updated.updatedAt, t0.add(const Duration(days: 1)));
     expect(item().copyWith(), item());
     expect(item().toString(), contains('Caja A'));
@@ -89,7 +89,7 @@ void main() {
       contains('qr:QR -> b'),
     );
     expect(
-      const ItemValidationException(ValidationField.metadata, ValidationReason.invalidFormat, detail: 'K').toString(),
+      const ItemValidationException(ValidationField.properties, ValidationReason.invalidFormat, detail: 'K').toString(),
       contains('K'),
     );
     expect(const ItemValidationException(ValidationField.name, ValidationReason.empty).toString(), isNot(contains(', null')));

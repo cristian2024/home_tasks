@@ -24,7 +24,6 @@ HouseholdItem _item(String id, String name, {String? parentId}) {
     id: id,
     name: name,
     description: '',
-    metadata: const ItemMetadata.empty(),
     createdAt: now,
     updatedAt: now,
     parentId: parentId,

@@ -1,12 +1,14 @@
 import 'package:equatable/equatable.dart';
 
-import '../value_objects/item_metadata.dart';
+import '../value_objects/item_properties.dart';
 
 class HouseholdItem extends Equatable {
   final String id; // UUID v4, inmutable
   final String name;
   final String description;
-  final ItemMetadata metadata;
+
+  /// Sus datos: tamaño, medidas, color, los que añada el usuario…
+  final ItemProperties properties;
   final DateTime createdAt; // UTC, inmutable
   final DateTime updatedAt; // UTC, se actualiza en cada escritura (LWW futuro)
 
@@ -31,9 +33,9 @@ class HouseholdItem extends Equatable {
     required this.id,
     required this.name,
     required this.description,
-    required this.metadata,
     required this.createdAt,
     required this.updatedAt,
+    this.properties = const ItemProperties.empty(),
     this.parentId,
     this.isContainer = false,
     this.quantity,
@@ -45,7 +47,7 @@ class HouseholdItem extends Equatable {
   HouseholdItem copyWith({
     String? name,
     String? description,
-    ItemMetadata? metadata,
+    ItemProperties? properties,
     DateTime? updatedAt,
     String? Function()? parentId,
     bool? isContainer,
@@ -56,7 +58,7 @@ class HouseholdItem extends Equatable {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
-      metadata: metadata ?? this.metadata,
+      properties: properties ?? this.properties,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       parentId: parentId == null ? this.parentId : parentId(),
@@ -71,7 +73,7 @@ class HouseholdItem extends Equatable {
         id,
         name,
         description,
-        metadata,
+        properties,
         createdAt,
         updatedAt,
         parentId,

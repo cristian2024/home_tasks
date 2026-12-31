@@ -11,7 +11,6 @@ HouseholdItem _item(String id, {String? parentId}) => HouseholdItem(
       id: id,
       name: id,
       description: '',
-      metadata: const ItemMetadata.empty(),
       createdAt: _t0,
       updatedAt: _t0,
       parentId: parentId,
@@ -145,12 +144,15 @@ void main() {
   });
 
   group('ItemTrackerCodec', () {
-    test('lee unos metadatos inválidos como vacíos y un tipo desconocido como incompleto', () {
-      final SyncedEntity item = _synced('a').apply(<FieldChange>[ValueChange('metadata', <String, Object?>{'Mal': 1})], _hlc(2));
+    test('ignora un metadato que no se entiende y lee un tipo desconocido como incompleto', () {
+      final SyncedEntity item = _synced('a').apply(<FieldChange>[ValueChange('metadata', <String, Object?>{'lista': <int>[1], 'peso_kg': 2})], _hlc(2));
       final SyncedEntity identifier =
           _identifier('i', 'a', at: 1).apply(<FieldChange>[ValueChange('type', 'laser')], _hlc(2));
 
-      expect(ItemTrackerCodec.itemOf(item)?.metadata, const ItemMetadata.empty());
+      expect(
+        ItemTrackerCodec.itemOf(item)?.properties,
+        ItemProperties(<ItemProperty>[CustomProperty.legacy('peso_kg', 2)]),
+      );
       expect(ItemTrackerCodec.identifierOf(identifier), isNull);
       expect(ItemTrackerCodec.eventOf(SyncedEntity(collection: ItemTrackerCollections.events, id: 'e')), isNull);
     });

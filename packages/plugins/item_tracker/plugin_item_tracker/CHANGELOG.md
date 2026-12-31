@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.0.0 - 2026-12-31
+
+### Añadido
+
+- Propiedades de un objeto: tamaño, medidas, capacidad, color, fecha de compra y personalizadas. Se añaden desde «Añadir dato», que solo ofrece las que faltan.
+- El detalle las muestra con su unidad y el formato del idioma («20 × 30 × 10 cm», «1,5 L», «3 mar 2026»).
+- Al guardar con errores, el foco va al primer campo que hay que corregir.
+- Guardar sin tocar las propiedades no pisa las que llegaron de otro dispositivo con el formulario abierto.
+- Textos nuevos en `item_tracker.properties`. Quien inyecta los textos debe añadirlos.
+
+### Cambiado
+
+- **Incompatible:** `CreateItem` y `UpdateItem` reciben `properties` (`ItemProperties`) en lugar de `metadata`.
+- **Incompatible:** `ItemTrackerDependencies` pide `ids` y `clock`.
+- Con texto grande, los campos cortos del formulario van uno debajo del otro.
+- item_tracker_domain 0.5.0 y design_system 0.3.6.
+
+### Eliminado
+
+- **Incompatible:** textos de los metadatos en `item_tracker.detail`, `item_tracker.form` e `item_tracker.errors`. `item_tracker.events.field_metadata` pasa a `field_properties`.
+
 ## 3.2.0 - 2026-12-31
 
 ### Añadido

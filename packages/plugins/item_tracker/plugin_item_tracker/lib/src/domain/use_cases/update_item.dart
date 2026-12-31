@@ -24,7 +24,7 @@ class UpdateItem {
     String itemId, {
     String? name,
     String? description,
-    Map<String, Object?>? metadata,
+    ItemProperties? properties,
     bool? isContainer,
     bool takeOutContents = false,
     int? Function()? quantity,
@@ -37,7 +37,8 @@ class UpdateItem {
 
     final String newName = name == null ? current.name : ItemValidator.name(name);
     final String newDescription = description == null ? current.description : ItemValidator.description(description);
-    final ItemMetadata newMetadata = metadata == null ? current.metadata : ItemMetadata(metadata);
+    final ItemProperties newProperties =
+        properties == null ? current.properties : ItemValidator.properties(properties);
     final int? newQuantity = quantity == null ? current.quantity : ItemValidator.quantity(quantity());
     final String newUnit = unit == null ? current.unit : ItemValidator.unit(unit);
 
@@ -53,7 +54,7 @@ class UpdateItem {
     final List<String> changedFields = <String>[
       if (newName != current.name) 'name',
       if (newDescription != current.description) 'description',
-      if (newMetadata != current.metadata) 'metadata',
+      if (newProperties != current.properties) 'properties',
       if (isContainer != null && newIsContainer != wasContainer) 'container',
       if (newQuantity != current.quantity) 'quantity',
       if (newUnit != current.unit) 'unit',
@@ -66,7 +67,7 @@ class UpdateItem {
     final HouseholdItem updated = current.copyWith(
       name: newName,
       description: newDescription,
-      metadata: newMetadata,
+      properties: newProperties,
       isContainer: newIsContainer,
       quantity: () => newQuantity,
       unit: newUnit,

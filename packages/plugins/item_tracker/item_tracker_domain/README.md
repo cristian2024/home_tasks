@@ -5,11 +5,12 @@ Dominio de la funcionalidad de seguimiento de objetos, en Dart puro: entidades, 
 ## Contenido
 
 - **Entidades:**
-  - `HouseholdItem`: objeto con nombre, descripción, metadatos, `parentId` si está dentro de otro, `isContainer` si se marcó como contenedor y, si se lleva la cuenta, `quantity` y `unit`.
+  - `HouseholdItem`: objeto con nombre, descripción, propiedades, `parentId` si está dentro de otro, `isContainer` si se marcó como contenedor y, si se lleva la cuenta, `quantity` y `unit`.
   - `PhysicalIdentifier`: QR, código de barras o NFC ligado a un objeto.
   - `ItemEvent`: entrada del historial. Los eventos técnicos guardan datos, no texto traducido.
 - **Reglas:**
-  - `ItemValidator` e `ItemMetadata`: límites de los campos y de los metadatos.
+  - `ItemProperties` e `ItemProperty`: propiedades sugeridas (tamaño, medidas, capacidad, color y fecha de compra) y personalizadas.
+  - `ItemValidator`: límites de los campos y de las propiedades.
   - `ItemTree`: ruta, nivel, contenido, descendientes, altura y si es contenedor (marcado o con algo dentro) a partir de la lista de objetos.
   - `ContainmentPolicy`: máximo de niveles de anidamiento (5 por defecto).
 - **Errores:** `sealed ItemTrackerException` (`ItemNotFoundException`, `IdentifierAlreadyBoundException`, `ItemContainmentCycleException`…), para tratarlos de forma exhaustiva.

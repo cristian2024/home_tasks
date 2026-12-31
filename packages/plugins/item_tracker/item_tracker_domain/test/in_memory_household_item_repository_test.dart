@@ -46,7 +46,6 @@ void main() {
       id: 'item-1',
       name: 'Caja',
       description: '',
-      metadata: const ItemMetadata.empty(),
       createdAt: t0,
       updatedAt: t0,
     );

@@ -1,4 +1,5 @@
 import 'package:core_hardware/core_hardware.dart';
+import 'package:core_utils/core_utils.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
 
 import 'domain/use_cases/add_item_event.dart';
@@ -39,6 +40,8 @@ class ItemTrackerDependencies {
     required this.nfcScannerFactory,
     required this.permissions,
     required this.containmentPolicy,
+    required this.ids,
+    required this.clock,
   });
 
   final CreateItem createItem;
@@ -61,4 +64,6 @@ class ItemTrackerDependencies {
   final NfcScannerFactory nfcScannerFactory;
   final HardwarePermissions permissions;
   final ContainmentPolicy containmentPolicy;
+  final IdGenerator ids;
+  final Clock clock;
 }

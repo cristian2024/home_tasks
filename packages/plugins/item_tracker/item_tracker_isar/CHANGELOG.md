@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.6 - 2026-12-31
+
+### Añadido
+
+- Guarda las propiedades (`HouseholdItem.properties`). Los metadatos de los objetos ya guardados se leen como propiedades personalizadas. Al actualizar, se recuperan las que la versión anterior recibió de otros dispositivos.
+
+### Cambiado
+
+- item_tracker_domain 0.5.0.
+
 ## 0.1.5 - 2026-12-31
 
 ### Añadido

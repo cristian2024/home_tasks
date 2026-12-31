@@ -37,13 +37,21 @@ abstract final class SyncedEntityMapper {
     final HouseholdItem row = ItemDataMapper.fromIsarItem(model);
     final int? quantity = item.quantity;
     final String unit = item.unit;
-    if (row.copyWith(isContainer: item.isContainer, quantity: () => quantity, unit: unit) == row) {
+    final ItemProperties properties = item.properties;
+    final HouseholdItem completed = row.copyWith(
+      isContainer: item.isContainer,
+      quantity: () => quantity,
+      unit: unit,
+      properties: properties,
+    );
+    if (completed == row) {
       return false;
     }
     model
       ..isContainer = item.isContainer
       ..quantity = quantity
-      ..unit = unit.isEmpty ? null : unit;
+      ..unit = unit.isEmpty ? null : unit
+      ..propertiesJson = ItemDataMapper.encodeProperties(properties);
     return true;
   }
 
@@ -52,10 +60,16 @@ abstract final class SyncedEntityMapper {
         ..deletedId = resolved.isActive ? null : resolved.identifier.id
         ..deletedAt = resolved.deletedAt?.toUtc();
 
-  /// Campos sincronizados de un objeto tal como está guardado.
-  static Map<String, Object?> itemFields(IsarHouseholdItem model) => ItemTrackerCodec.itemFields(
+  /// Campos sincronizados de un objeto tal como está guardado. [current] son
+  /// los de su copia, para saber qué propiedades se quitaron.
+  static Map<String, Object?> itemFields(
+    IsarHouseholdItem model, {
+    Map<String, Object?> current = const <String, Object?>{},
+  }) =>
+      ItemTrackerCodec.itemFields(
         ItemDataMapper.fromIsarItem(model),
         deletedAt: model.deletedAt?.toUtc(),
+        current: current,
       );
 
   /// Campos sincronizados de un identificador tal como está guardado.

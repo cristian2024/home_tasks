@@ -5,7 +5,7 @@ Plugin de identificación y seguimiento de objetos de la casa (ID `item_tracker`
 ## Qué hace
 
 - **Escanear** un QR, un código de barras o una etiqueta NFC, o escribir el código a mano. Un código conocido abre el objeto; uno desconocido ofrece crear un objeto nuevo o asociarlo a uno existente.
-- **Objetos:** crear, editar (nombre, descripción, metadatos) y añadir notas al historial. Las acciones técnicas (crear, editar, mover…) quedan registradas en el historial.
+- **Objetos:** crear, editar (nombre, descripción, propiedades) y añadir notas al historial. Las acciones técnicas (crear, editar, mover…) quedan registradas en el historial.
 - **Identificadores:** asociar varios a un objeto y quitarlos. Un identificador quitado queda libre para otro objeto.
 - **Contenedores:** un objeto puede contener otros si se activa «Puede contener objetos» o si ya tiene algo dentro. Al desactivarlo, su contenido pasa a su contenedor o queda suelto. Meter un objeto dentro de otro (máximo 5 niveles, configurable con `--dart-define=ITEM_TRACKER_MAX_DEPTH=n`), moverlo o sacarlo. Al mover, los destinos que no se pueden elegir dicen por qué.
 - **Cantidad:** opcional, con su unidad («12 pilas»). Se ajusta desde el detalle con − y +; en 0, el objeto se marca «Agotado».
