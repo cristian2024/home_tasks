@@ -53,6 +53,7 @@ class SyncController {
   final Map<String, List<SyncEndpoint>> _endpoints = <String, List<SyncEndpoint>>{};
   final Map<String, VersionVector> _peerVectors = <String, VersionVector>{};
   final Set<String> _syncingWith = <String>{};
+  final Set<Future<void>> _runningSessions = <Future<void>>{};
   Future<void> _householdTask = Future<void>.value();
   SyncStatus _status = SyncStatus();
   Household? _household;
@@ -94,8 +95,10 @@ class SyncController {
       ..add(_log.watchVector().listen(_onVector));
   }
 
-  /// Detiene los transportes y deja de seguir el hogar y los cambios. Guarda
-  /// el último HLC.
+  /// Detiene los transportes y deja de seguir el hogar y los cambios. Corta
+  /// las sesiones en curso y espera a que terminen: al volver, nada lee ni
+  /// escribe en los repositorios y se puede cerrar la base de datos. Guarda el
+  /// último HLC.
   Future<void> stop() async {
     _started = false;
     _debounceTimer?.cancel();
@@ -105,6 +108,8 @@ class SyncController {
     _subscriptions.clear();
     await _householdTask;
     await _stopTransports();
+    await _engine.closeSessions();
+    await Future.wait(List<Future<void>>.of(_runningSessions));
     await _state.saveLastHlc(_hlcClock.last);
     _update(_status.copyWith(phase: SyncPhase.disabled));
   }
@@ -198,7 +203,7 @@ class SyncController {
   }
 
   Future<void> _syncWith(SyncTransport transport, SyncEndpoint endpoint) async {
-    if (!_syncingWith.add(endpoint.deviceId)) {
+    if (!_started || !_syncingWith.add(endpoint.deviceId)) {
       return;
     }
     try {
@@ -210,7 +215,14 @@ class SyncController {
 
   Future<void> _accept(SyncChannel channel) => _session(() => _engine.accept(channel));
 
-  Future<void> _session(Future<SyncSessionResult> Function() run) async {
+  Future<void> _session(Future<SyncSessionResult> Function() run) {
+    late final Future<void> session;
+    session = _runSession(run).whenComplete(() => _runningSessions.remove(session));
+    _runningSessions.add(session);
+    return session;
+  }
+
+  Future<void> _runSession(Future<SyncSessionResult> Function() run) async {
     _sessions++;
     _update(_status.copyWith(phase: SyncPhase.syncing));
     SyncErrorKind? error;
@@ -219,7 +231,8 @@ class SyncController {
       _peerVectors[result.peer.deviceId] = result.remoteVector.merge(result.localVector);
       _update(_status.copyWith(lastSyncAt: _clock.nowUtc()));
     } on SyncTransportException {
-      error = SyncErrorKind.transport;
+      // Si se detuvo, el corte es nuestro: no es un error que mostrar.
+      error = _started ? SyncErrorKind.transport : null;
     } on SyncAuthenticationException {
       error = SyncErrorKind.authentication;
     } on SyncProtocolException {
