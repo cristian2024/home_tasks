@@ -21,17 +21,23 @@ void main() {
     expect(plugin.routes, hasLength(5));
   });
 
-  test('al iniciar crea las categorías por defecto y registra sus dependencias en su scope', () async {
-    await harness.initialize();
+  test(
+    'al iniciar crea las categorías por defecto y registra sus dependencias en su scope',
+    () async {
+      await harness.initialize();
 
-    expect(await harness.repository.getCategories(), hasLength(5));
-    expect(harness.locator.isRegistered<TaskListDependencies>(), isTrue);
-    expect(harness.localization.translate('taskList.title'), 'Lista de tareas');
+      expect(await harness.repository.getCategories(), hasLength(5));
+      expect(harness.locator.isRegistered<TaskListDependencies>(), isTrue);
+      expect(
+        harness.localization.translate('taskList.title'),
+        'Lista de tareas',
+      );
 
-    await harness.plugin.dispose();
-    expect(harness.locator.isRegistered<TaskListDependencies>(), isFalse);
-    await harness.plugin.initialize();
-  });
+      await harness.plugin.dispose();
+      expect(harness.locator.isRegistered<TaskListDependencies>(), isFalse);
+      await harness.plugin.initialize();
+    },
+  );
 
   test('las rutas codifican el id', () {
     expect(TaskListRoutes.edit('a b'), '/task-list/task/a%20b/edit');

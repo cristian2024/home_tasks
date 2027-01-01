@@ -33,7 +33,8 @@ class _TaskCategoriesScreenState extends State<TaskCategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final TaskListTranslations$taskList$categories$es categoryStrings = taskListStrings.taskList.categories;
+    final TaskListTranslations$taskList$categories$es categoryStrings =
+        taskListStrings.taskList.categories;
     final TaskCategoriesCubit cubit = context.read<TaskCategoriesCubit>();
     return BlocConsumer<TaskCategoriesCubit, TaskCategoriesState>(
       listenWhen: (TaskCategoriesState previous, TaskCategoriesState current) =>
@@ -42,7 +43,16 @@ class _TaskCategoriesScreenState extends State<TaskCategoriesScreen> {
         cubit.clearError();
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(errorMessage(state.error!, unexpected: commonStrings.common.unexpectedError))));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                errorMessage(
+                  state.error!,
+                  unexpected: commonStrings.common.unexpectedError,
+                ),
+              ),
+            ),
+          );
       },
       builder: (BuildContext context, TaskCategoriesState state) {
         final TaskCategoriesState(:List<TaskCategory> categories) = state;
@@ -51,7 +61,12 @@ class _TaskCategoriesScreenState extends State<TaskCategoriesScreen> {
           body: state.loading
               ? const AppLoadingView()
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
                   children: <Widget>[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -81,8 +96,13 @@ class _TaskCategoriesScreenState extends State<TaskCategoriesScreen> {
                         padding: EdgeInsets.zero,
                         child: Column(
                           children: <Widget>[
-                            for (int i = 0; i < categories.length; i++) ...<Widget>[
-                              if (i > 0) const Divider(height: AppSizes.strokeThin),
+                            for (
+                              int i = 0;
+                              i < categories.length;
+                              i++
+                            ) ...<Widget>[
+                              if (i > 0)
+                                const Divider(height: AppSizes.strokeThin),
                               _CategoryRow(
                                 key: ValueKey<String>(categories[i].id),
                                 category: categories[i],
@@ -120,7 +140,8 @@ class _CategoryRow extends StatelessWidget {
     final TaskCategoriesCubit cubit = context.read<TaskCategoriesCubit>();
     final String? name = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => _RenameDialog(initialName: categoryName(category)),
+      builder: (BuildContext context) =>
+          _RenameDialog(initialName: categoryName(category)),
     );
     if (name != null) {
       await cubit.rename(category.id, name);
@@ -128,7 +149,8 @@ class _CategoryRow extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context) async {
-    final TaskListTranslations$taskList$categories$es categoryStrings = taskListStrings.taskList.categories;
+    final TaskListTranslations$taskList$categories$es categoryStrings =
+        taskListStrings.taskList.categories;
     final TaskCategoriesCubit cubit = context.read<TaskCategoriesCubit>();
     final int usage = await cubit.usage(category.id);
     if (!context.mounted) {
@@ -138,7 +160,9 @@ class _CategoryRow extends StatelessWidget {
     if (await showAppConfirmDialog(
       context,
       title: categoryStrings.deleteTitle(name: name),
-      message: usage == 0 ? categoryStrings.deleteUnused : categoryStrings.deleteInUse(n: usage),
+      message: usage == 0
+          ? categoryStrings.deleteUnused
+          : categoryStrings.deleteInUse(n: usage),
       confirmLabel: categoryStrings.delete(name: name),
       destructive: true,
     )) {
@@ -148,7 +172,8 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TaskListTranslations$taskList$categories$es categoryStrings = taskListStrings.taskList.categories;
+    final TaskListTranslations$taskList$categories$es categoryStrings =
+        taskListStrings.taskList.categories;
     final String name = categoryName(category);
     return ListTile(
       contentPadding: const EdgeInsets.only(left: AppSpacing.md),
@@ -196,7 +221,9 @@ class _RenameDialog extends StatefulWidget {
 }
 
 class _RenameDialogState extends State<_RenameDialog> {
-  late final TextEditingController _name = TextEditingController(text: widget.initialName);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initialName,
+  );
 
   @override
   void dispose() {
@@ -206,7 +233,8 @@ class _RenameDialogState extends State<_RenameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final TaskListTranslations$taskList$categories$es categoryStrings = taskListStrings.taskList.categories;
+    final TaskListTranslations$taskList$categories$es categoryStrings =
+        taskListStrings.taskList.categories;
     return AlertDialog(
       title: Text(categoryStrings.renameTitle),
       content: SizedBox(
