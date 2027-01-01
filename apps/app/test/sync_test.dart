@@ -136,6 +136,14 @@ void main() {
       await tester.ensureVisible(find.text('Copiar el código'));
       await tester.pumpAndSettle();
       expect(find.text(qr.data), findsOneWidget);
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel(
+            'O compártelo y pégalo en el otro dispositivo:',
+          ),
+        ),
+        isSemantics(value: qr.data, isTextField: false),
+      );
       await tester.tap(find.text('Copiar el código'));
       await tester.pump();
       expect(copied, <String?>[qr.data]);

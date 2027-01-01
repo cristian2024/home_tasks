@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.11.3+23 - 2026-12-31
+
+### Corregido
+
+- Con el texto grande, las tarjetas y los accesos rápidos del inicio ya no parten palabras ni cortan títulos.
+- Los lectores de pantalla dicen una sola vez «Tema» e «Idioma de la app», anuncian como botón la opción aplicada de un conflicto y leen el código del hogar con su nombre.
+
+### Interno
+
+- Requiere design_system 0.3.7.
+
+
 ## 1.11.2+22 - 2026-12-31
 
 ### Añadido

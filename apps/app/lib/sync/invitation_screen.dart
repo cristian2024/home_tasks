@@ -82,11 +82,24 @@ class _InvitationBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text(invitationStrings.codeLabel, style: textTheme.labelLarge),
-        const SizedBox(height: AppSpacing.xs),
-        SelectableText(
-          code,
-          style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+        // Los lectores de pantalla lo leen como un texto con nombre, no como un
+        // campo sin él.
+        Semantics(
+          container: true,
+          label: invitationStrings.codeLabel,
+          value: code,
+          excludeSemantics: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(invitationStrings.codeLabel, style: textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.xs),
+              SelectableText(
+                code,
+                style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
