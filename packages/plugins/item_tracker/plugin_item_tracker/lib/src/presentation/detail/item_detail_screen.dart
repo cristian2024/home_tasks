@@ -21,13 +21,18 @@ class ItemDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     return BlocConsumer<ItemDetailCubit, ItemDetailState>(
       listenWhen: (ItemDetailState previous, ItemDetailState current) =>
-          current.quantityError != null && previous.quantityError != current.quantityError,
-      listener: (BuildContext context, ItemDetailState state) => ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(errorMessage(state.quantityError!)))),
+          current.quantityError != null &&
+          previous.quantityError != current.quantityError,
+      listener: (BuildContext context, ItemDetailState state) =>
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text(errorMessage(state.quantityError!))),
+            ),
       builder: (BuildContext context, ItemDetailState state) {
         final HouseholdItem? item = state.item;
         return Scaffold(
@@ -38,7 +43,8 @@ class ItemDetailScreen extends StatelessWidget {
                 AppIconButton(
                   icon: AppIcons.pencil,
                   tooltip: detailStrings.edit,
-                  onPressed: () => _pushSaved(context, ItemTrackerRoutes.edit(item.id)),
+                  onPressed: () =>
+                      _pushSaved(context, ItemTrackerRoutes.edit(item.id)),
                 ),
               if (item != null && state.status == ItemDetailStatus.loaded)
                 AppIconButton(
@@ -51,10 +57,10 @@ class ItemDetailScreen extends StatelessWidget {
           body: switch (state.status) {
             ItemDetailStatus.loading => const AppLoadingView(),
             ItemDetailStatus.missing => AppStatusView(
-                icon: AppIcons.search,
-                title: detailStrings.missingTitle,
-                message: detailStrings.missingMessage,
-              ),
+              icon: AppIcons.search,
+              title: detailStrings.missingTitle,
+              message: detailStrings.missingMessage,
+            ),
             ItemDetailStatus.loaded => _DetailBody(state: state, item: item!),
           },
         );
@@ -64,30 +70,43 @@ class ItemDetailScreen extends StatelessWidget {
 
   /// Confirma el borrado. Si el objeto contiene otros, pregunta qué hacer con
   /// ellos. Al borrarlo vuelve a la pantalla anterior (o al listado).
-  Future<void> _delete(BuildContext context, ItemDetailState state, HouseholdItem item) async {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+  Future<void> _delete(
+    BuildContext context,
+    ItemDetailState state,
+    HouseholdItem item,
+  ) async {
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final ItemDetailCubit cubit = context.read<ItemDetailCubit>();
     final HouseholdItem? container = state.path.lastOrNull;
     final DeletedContents? contents = state.children.isEmpty
         ? (await showAppConfirmDialog(
-            context,
-            title: detailStrings.deleteTitle(name: item.name),
-            message: detailStrings.deleteMessage,
-            confirmLabel: detailStrings.delete,
-            destructive: true,
-          ))
-            ? DeletedContents.deleteAll
-            : null
+                context,
+                title: detailStrings.deleteTitle(name: item.name),
+                message: detailStrings.deleteMessage,
+                confirmLabel: detailStrings.delete,
+                destructive: true,
+              ))
+              ? DeletedContents.deleteAll
+              : null
         : await showAppChoiceDialog<DeletedContents>(
             context,
             title: detailStrings.deleteTitle(name: item.name),
-            message: detailStrings.deleteContentsMessage(n: state.descendantCount),
+            message: detailStrings.deleteContentsMessage(
+              n: state.descendantCount,
+            ),
             options: <AppDialogOption<DeletedContents>>[
               AppDialogOption<DeletedContents>(
                 value: DeletedContents.moveToParent,
-                label: container == null ? detailStrings.keepContentsLoose : detailStrings.keepContentsIn(container: container.name),
+                label: container == null
+                    ? detailStrings.keepContentsLoose
+                    : detailStrings.keepContentsIn(container: container.name),
               ),
-              AppDialogOption<DeletedContents>(value: DeletedContents.deleteAll, label: detailStrings.deleteAll, destructive: true),
+              AppDialogOption<DeletedContents>(
+                value: DeletedContents.deleteAll,
+                label: detailStrings.deleteAll,
+                destructive: true,
+              ),
             ],
           );
     if (contents == null) {
@@ -99,7 +118,15 @@ class ItemDetailScreen extends StatelessWidget {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error == null ? detailStrings.deleted(name: item.name) : errorMessage(error))));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error == null
+                ? detailStrings.deleted(name: item.name)
+                : errorMessage(error),
+          ),
+        ),
+      );
     if (error == null) {
       if (context.canPop()) {
         context.pop();
@@ -129,14 +156,26 @@ class _DetailBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
       children: <Widget>[
         if (item.description.isNotEmpty)
-          Text(item.description, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        if (item.quantity case final int quantity?) _QuantitySection(item: item, quantity: quantity),
+          Text(
+            item.description,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        if (item.quantity case final int quantity?)
+          _QuantitySection(item: item, quantity: quantity),
         _LocationSection(state: state, item: item),
         if (state.isContainer) _ContentsSection(state: state, item: item),
-        if (!item.properties.isEmpty) _PropertiesSection(properties: item.properties),
+        if (!item.properties.isEmpty)
+          _PropertiesSection(properties: item.properties),
         _IdentifiersSection(state: state, item: item),
         _HistorySection(state: state, item: item),
       ],
@@ -175,7 +214,8 @@ class _QuantitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$quantity$es quantityStrings = itemTrackerStrings.itemTracker.quantity;
+    final ItemTrackerTranslations$itemTracker$quantity$es quantityStrings =
+        itemTrackerStrings.itemTracker.quantity;
     final String label = quantityStrings.label;
     final String unit = item.unit;
     return Padding(
@@ -222,12 +262,16 @@ class _LocationSection extends StatelessWidget {
   final HouseholdItem item;
 
   Future<void> _moveOut(BuildContext context, String containerName) async {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final ItemDetailCubit cubit = context.read<ItemDetailCubit>();
     final bool confirmed = await showAppConfirmDialog(
       context,
       title: detailStrings.moveOutTitle,
-      message: detailStrings.moveOutMessage(name: item.name, container: containerName),
+      message: detailStrings.moveOutMessage(
+        name: item.name,
+        container: containerName,
+      ),
       confirmLabel: detailStrings.moveOutConfirm,
     );
     if (!confirmed) {
@@ -240,13 +284,20 @@ class _LocationSection extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(error == null ? detailStrings.movedOut(name: containerName) : errorMessage(error))),
+        SnackBar(
+          content: Text(
+            error == null
+                ? detailStrings.movedOut(name: containerName)
+                : errorMessage(error),
+          ),
+        ),
       );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final List<HouseholdItem> path = state.path;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,14 +309,17 @@ class _LocationSection extends StatelessWidget {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              for (final (int index, HouseholdItem container) in path.indexed) ...<Widget>[
+              for (final (int index, HouseholdItem container)
+                  in path.indexed) ...<Widget>[
                 if (index > 0) const ExcludeSemantics(child: Text('›')),
                 Tooltip(
                   message: detailStrings.openContainer(name: container.name),
                   child: AppButton(
                     label: container.name,
                     variant: AppButtonVariant.text,
-                    onPressed: () => context.push<void>(ItemTrackerRoutes.detail(container.id)),
+                    onPressed: () => context.push<void>(
+                      ItemTrackerRoutes.detail(container.id),
+                    ),
                   ),
                 ),
               ],
@@ -305,7 +359,8 @@ class _ContentsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final ThemeData theme = Theme.of(context);
     final List<HouseholdItem> children = state.children;
     final bool canHoldMore = state.canHoldMore;
@@ -319,7 +374,11 @@ class _ContentsSection extends StatelessWidget {
             label: detailStrings.addInside,
             icon: AppIcons.plus,
             variant: AppButtonVariant.text,
-            onPressed: canHoldMore ? () => context.push<String>(ItemTrackerRoutes.createInside(item.id)) : null,
+            onPressed: canHoldMore
+                ? () => context.push<String>(
+                    ItemTrackerRoutes.createInside(item.id),
+                  )
+                : null,
           ),
         ),
         if (state.isOverflowing)
@@ -328,12 +387,22 @@ class _ContentsSection extends StatelessWidget {
               children: <Widget>[
                 Icon(AppIcons.triangleAlert, color: theme.colorScheme.error),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(detailStrings.overflowing(depth: state.depth, max: maxDepth))),
+                Expanded(
+                  child: Text(
+                    detailStrings.overflowing(
+                      depth: state.depth,
+                      max: maxDepth,
+                    ),
+                  ),
+                ),
               ],
             ),
           )
         else if (!canHoldMore)
-          Text(detailStrings.full(max: maxDepth), style: theme.textTheme.bodySmall),
+          Text(
+            detailStrings.full(max: maxDepth),
+            style: theme.textTheme.bodySmall,
+          ),
         if (children.isEmpty)
           Text(detailStrings.noContents)
         else
@@ -341,10 +410,15 @@ class _ContentsSection extends StatelessWidget {
             children: <Widget>[
               for (final HouseholdItem child in children)
                 AppSettingsTile(
-                  icon: state.containerIds.contains(child.id) ? AppIcons.archive : AppIcons.box,
+                  icon: state.containerIds.contains(child.id)
+                      ? AppIcons.archive
+                      : AppIcons.box,
                   title: nameWithQuantity(child),
-                  subtitle: child.isOutOfStock ? itemTrackerStrings.itemTracker.quantity.outOfStock : null,
-                  onTap: () => context.push<void>(ItemTrackerRoutes.detail(child.id)),
+                  subtitle: child.isOutOfStock
+                      ? itemTrackerStrings.itemTracker.quantity.outOfStock
+                      : null,
+                  onTap: () =>
+                      context.push<void>(ItemTrackerRoutes.detail(child.id)),
                 ),
             ],
           ),
@@ -360,17 +434,20 @@ class _PropertiesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      AppSectionHeader(itemTrackerStrings.itemTracker.properties.title),
+      _DetailGroup(
         children: <Widget>[
-          AppSectionHeader(itemTrackerStrings.itemTracker.properties.title),
-          _DetailGroup(
-            children: <Widget>[
-              for (final ItemProperty property in properties.values)
-                _PropertyTile(name: propertyName(property), value: propertyValue(context, property)),
-            ],
-          ),
+          for (final ItemProperty property in properties.values)
+            _PropertyTile(
+              name: propertyName(property),
+              value: propertyValue(context, property),
+            ),
         ],
-      );
+      ),
+    ],
+  );
 }
 
 class _PropertyTile extends StatelessWidget {
@@ -380,7 +457,8 @@ class _PropertyTile extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => ListTile(title: Text(name), subtitle: value.isEmpty ? null : Text(value));
+  Widget build(BuildContext context) =>
+      ListTile(title: Text(name), subtitle: value.isEmpty ? null : Text(value));
 }
 
 class _IdentifiersSection extends StatelessWidget {
@@ -389,14 +467,21 @@ class _IdentifiersSection extends StatelessWidget {
   final ItemDetailState state;
   final HouseholdItem item;
 
-  Future<void> _remove(BuildContext context, PhysicalIdentifier identifier) async {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+  Future<void> _remove(
+    BuildContext context,
+    PhysicalIdentifier identifier,
+  ) async {
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final ItemDetailCubit cubit = context.read<ItemDetailCubit>();
     final String type = identifierTypeLabel(identifier.type);
     final bool confirmed = await showAppConfirmDialog(
       context,
       title: detailStrings.removeIdentifierTitle,
-      message: detailStrings.removeIdentifierMessage(type: type, value: identifier.rawValue),
+      message: detailStrings.removeIdentifierMessage(
+        type: type,
+        value: identifier.rawValue,
+      ),
       confirmLabel: detailStrings.removeIdentifierConfirm,
       destructive: true,
     );
@@ -409,12 +494,21 @@ class _IdentifiersSection extends StatelessWidget {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error == null ? detailStrings.identifierRemoved : errorMessage(error))));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error == null
+                ? detailStrings.identifierRemoved
+                : errorMessage(error),
+          ),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final List<PhysicalIdentifier> identifiers = state.identifiers;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -425,7 +519,9 @@ class _IdentifiersSection extends StatelessWidget {
             label: detailStrings.addIdentifier,
             icon: AppIcons.link,
             variant: AppButtonVariant.text,
-            onPressed: () => unawaited(addIdentifier(context, itemId: item.id, itemName: item.name)),
+            onPressed: () => unawaited(
+              addIdentifier(context, itemId: item.id, itemName: item.name),
+            ),
           ),
         ),
         if (identifiers.isEmpty)
@@ -447,7 +543,11 @@ class _IdentifiersSection extends StatelessWidget {
 }
 
 class _IdentifierTile extends StatelessWidget {
-  const _IdentifierTile({required this.identifier, required this.itemName, required this.onRemove});
+  const _IdentifierTile({
+    required this.identifier,
+    required this.itemName,
+    required this.onRemove,
+  });
 
   final PhysicalIdentifier identifier;
   final String itemName;
@@ -469,15 +569,24 @@ class _IdentifierTile extends StatelessWidget {
           if (ItemCode.of(rawValue: rawValue, type: kind) != null)
             AppIconButton(
               icon: AppIcons.maximize2,
-              tooltip: itemTrackerStrings.itemTracker.code.showLarge(type: type, value: value),
+              tooltip: itemTrackerStrings.itemTracker.code.showLarge(
+                type: type,
+                value: value,
+              ),
               variant: AppIconButtonVariant.subtle,
               onPressed: () => context.push<void>(
-                ItemTrackerRoutes.code(identifier.itemId, (rawValue: rawValue, type: kind), name: itemName),
+                ItemTrackerRoutes.code(identifier.itemId, (
+                  rawValue: rawValue,
+                  type: kind,
+                ), name: itemName),
               ),
             ),
           AppIconButton(
             icon: AppIcons.unlink,
-            tooltip: itemTrackerStrings.itemTracker.detail.removeIdentifier(type: type, value: value),
+            tooltip: itemTrackerStrings.itemTracker.detail.removeIdentifier(
+              type: type,
+              value: value,
+            ),
             variant: AppIconButtonVariant.subtle,
             onPressed: onRemove,
           ),
@@ -495,7 +604,8 @@ class _HistorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ItemTrackerTranslations$itemTracker$detail$es detailStrings = itemTrackerStrings.itemTracker.detail;
+    final ItemTrackerTranslations$itemTracker$detail$es detailStrings =
+        itemTrackerStrings.itemTracker.detail;
     final ThemeData theme = Theme.of(context);
     final List<ItemEvent> events = state.events;
     return Column(
@@ -507,12 +617,15 @@ class _HistorySection extends StatelessWidget {
             label: detailStrings.addEvent,
             icon: AppIcons.plus,
             variant: AppButtonVariant.text,
-            onPressed: () => context.push<void>(ItemTrackerRoutes.addEvent(item.id)),
+            onPressed: () =>
+                context.push<void>(ItemTrackerRoutes.addEvent(item.id)),
           ),
         ),
         Text(
           detailStrings.eventsCount(n: events.length),
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         if (events.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
@@ -538,7 +651,10 @@ class _EventTile extends StatelessWidget {
     return AppSettingsTile(
       icon: event.isTechnical ? AppIcons.history : AppIcons.stickyNote,
       title: text.title,
-      subtitle: <String>[?text.subtitle, formatTimestamp(context, event.timestamp)].join('\n'),
+      subtitle: <String>[
+        ?text.subtitle,
+        formatTimestamp(context, event.timestamp),
+      ].join('\n'),
       compact: true,
     );
   }
