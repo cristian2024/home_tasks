@@ -14,6 +14,7 @@ import 'package:core_sync/core_sync.dart';
 import 'package:core_sync/testing.dart';
 import 'package:core_ui/core_ui.dart';
 import 'package:home_utility_app/bootstrap.dart';
+import 'package:home_utility_app/mock/in_memory_app_settings_repository.dart';
 import 'package:home_utility_app/spaces/device_environment.dart';
 import 'package:home_utility_app/spaces/space_bootstrap.dart';
 import 'package:home_utility_app/spaces/space_switcher.dart';
@@ -23,8 +24,6 @@ import 'package:spaces_isar/spaces_isar.dart';
 import 'package:storage_isar/storage_isar.dart';
 import 'package:sync_engine/sync_engine.dart';
 import 'package:sync_isar/sync_isar.dart';
-
-import 'in_memory_app_settings_repository.dart';
 
 /// Hardware falso en lugar de los adaptadores nativos.
 class _FakeHardware implements DependencyModule {
@@ -49,7 +48,9 @@ class _FakeSyncPlatform implements DependencyModule {
   Future<void> register(ServiceLocator services) async {
     services
       ..registerSingleton<SecretStore>(secrets)
-      ..registerSingleton<SyncCipher>(FakeSyncCipher(random: Random(secrets.hashCode)));
+      ..registerSingleton<SyncCipher>(
+        FakeSyncCipher(random: Random(secrets.hashCode)),
+      );
     SyncTransports.of(services).add(network.transport());
   }
 }
@@ -59,7 +60,8 @@ class _FakeSyncPlatform implements DependencyModule {
 /// para todos sus espacios y la sincronización sobre [network]. Arranca como
 /// `main` ([start]).
 class SpacePhone {
-  SpacePhone(this.name, {required this.network}) : folder = Directory.systemTemp.createTempSync('spaces_$name');
+  SpacePhone(this.name, {required this.network})
+    : folder = Directory.systemTemp.createTempSync('spaces_$name');
 
   final String name;
   final InMemorySyncNetwork network;
@@ -95,11 +97,18 @@ class SpacePhone {
         IsarStorage(
           directory: folder.path,
           name: space.databaseName,
-          features: const <IsarFeature>[ItemTrackerIsar(), ShoppingListIsar(), SyncIsar()],
+          features: const <IsarFeature>[
+            ItemTrackerIsar(),
+            ShoppingListIsar(),
+            SyncIsar(),
+          ],
         ),
         const _FakeHardware(),
         _FakeSyncPlatform(network, secrets),
-        SyncModule(deviceName: deviceName ?? name, debounce: const Duration(milliseconds: 10)),
+        SyncModule(
+          deviceName: deviceName ?? name,
+          debounce: const Duration(milliseconds: 10),
+        ),
       ],
     );
   }
@@ -107,11 +116,11 @@ class SpacePhone {
   /// Como `main`: el espacio activo (o el primero, sobre la base de siempre)
   /// y su entorno.
   Future<SpaceSwitcher> start() async => switcher = await bootstrapSpaces(
-        device: device,
-        open: open,
-        defaultName: 'Mi espacio',
-        newSpaceName: (int number) => 'Espacio $number',
-      );
+    device: device,
+    open: open,
+    defaultName: 'Mi espacio',
+    newSpaceName: (int number) => 'Espacio $number',
+  );
 
   /// Espera a que [condition] se cumpla (p. ej. que el hogar se anote en la
   /// lista), como mucho unos segundos.

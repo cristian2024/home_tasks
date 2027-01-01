@@ -1,5 +1,5 @@
-import 'package:home_utility_app/settings/app_settings.dart';
-import 'package:home_utility_app/settings/app_settings_repository.dart';
+import '../settings/app_settings.dart';
+import '../settings/app_settings_repository.dart';
 
 /// Preferencias en memoria. Compartir una instancia entre dos arranques
 /// simula que se conservan tras reiniciar la app.

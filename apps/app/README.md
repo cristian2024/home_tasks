@@ -64,6 +64,20 @@ flutter run -d <id>
 melos run build:apk       # APK de release en build/app/outputs/flutter-apk/app-release.apk
 ```
 
+### Ambiente mock
+
+Para pruebas controladas: la app real sobre un teléfono simulado, siempre igual en cada arranque.
+
+```sh
+flutter run -t lib/main_mock.dart -d <id>
+flutter run -t lib/main_mock.dart --dart-define=MOCK_SCENARIO=empty -d <id>   # sin datos de ejemplo
+```
+
+- **Qué es simulado:** los datos (en memoria), el reloj (parado en el 6 de noviembre de 2026), los ids (en orden), la cámara, el NFC, los permisos, compartir, el almacén de claves y la red. No lee ni escribe los datos reales del teléfono.
+- **Panel «Controles»**, en la barra de abajo: adelantar el reloj (reabre la app y conserva los datos), leer un código en el escáner abierto, quitar el permiso de cámara o el NFC, ver lo que se compartió y empezar de nuevo, con o sin datos.
+- **Al cerrarla se pierde todo.** Tiene el mismo identificador que la app normal: al instalarla la sustituye en ese dispositivo, sin borrar sus datos. Para volver, instalar otra vez la normal.
+- **Código:** `lib/mock/`. `MockWorld` es el teléfono simulado, `MockCubit` sus mandos y `MockApp` la barra. `main.dart` no importa nada de ahí, y un test lo comprueba. Los textos del panel no pasan por slang: es una herramienta de desarrollo.
+
 Configuración nativa: Android minSdk 24 y compileSdk 37. En iOS, `Info.plist` y `Runner.entitlements` (cámara, NFC), y el esquema `whatsapp` declarado en Android e iOS para detectar si está instalado. En iOS, `NSPhotoLibraryAddUsageDescription` hace que el menú de compartir ofrezca guardar una imagen en Fotos.
 
 Para la sincronización:
@@ -84,5 +98,6 @@ flutter test integration_test -d <id>         # en dispositivo o simulador
 - `ac02_persistence_test.dart` comprueba la persistencia con `IsarStorage` real, también con la sincronización compuesta (AC-10).
 - `sync_test.dart` usa `SyncedDevice` (`test/helpers/synced_device.dart`): varios dispositivos con la sincronización sobre dobles en memoria y una red en memoria. Prueban crear el hogar, unirse, que los datos lleguen, expulsar, salir y la bandeja de conflictos.
 - `spaces_test.dart` usa `SpacePhone` (`test/helpers/space_phone.dart`): teléfonos con Isar real, la lista de espacios en memoria y el arranque real. Prueba la migración, cambiar de espacio sin mezclar datos ni plugins, la vuelta atrás si un espacio no abre, crear un hogar o unirse en otro espacio (y «¿llevar los datos?») y borrar espacios.
+- `mock_environment_test.dart`: dos arranques del ambiente mock dan lo mismo, y cada mando hace lo suyo.
 - `app_shortcuts_test.dart` usa `AppHarness(shortcuts: FakeAppShortcutService())`: qué accesos se publican y cuándo, y qué abre cada pulsación (también en frío).
 - `injected_translations_test.dart` falla si falta en `assets/i18n/` alguna clave de un paquete.
