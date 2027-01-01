@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 - 2027-01-01
+
+### Añadido
+
+- Contratos `SyncMailbox` y `SyncMailboxConnector`: un buzón remoto donde un dispositivo deja sus cambios cifrados y los demás los recogen sin coincidir encendidos. Con `MailboxAccess`, `MailboxRecord` y el error `SyncMailboxException`, que dice el motivo (`MailboxFailure`).
+- En `testing.dart`, los tests de contrato `syncMailboxContract` y un servidor en memoria, `InMemoryMailboxServer`, que simula cada fallo, pierde una respuesta o se vacía a voluntad.
+
 ## 0.1.1 - 2026-10-30
 
 ### Añadido

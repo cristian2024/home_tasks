@@ -21,7 +21,8 @@ Contratos y modelo de la sincronización entre dispositivos (§10.4 de la spec).
 - **`Household`** (id, época, creador), **`DeviceIdentity`**, **`SyncPeer`**.
 - **`SyncConflict`** y **`ConflictOption`**: conflicto de reglas de negocio con su resolución provisional y, cuando el usuario elige, `resolve(optionId)`.
 - **`BlobRef`**: referencia a un binario por `sha256`. Reservada.
-- Errores (`sealed SyncException`): `SyncTransportException` y `SyncCipherException`.
+- **`MailboxAccess`** y **`MailboxRecord`**: el acceso a un buzón remoto (su `toString` no muestra el token) y un registro cifrado tal como se guarda en él.
+- Errores (`sealed SyncException`): `SyncTransportException`, `SyncCipherException` y `SyncMailboxException`, con su motivo (`MailboxFailure`).
 
 ## Escrituras locales
 
@@ -42,6 +43,7 @@ final LocalSyncChanges changes = recorder.record(<LocalSyncWrite>[
 | `ConflictRepository` | Bandeja de conflictos: `save`, `get`, `openConflicts` y `watchOpenConflicts`. |
 | `SyncCipher` | Cifrado autenticado con datos asociados, derivación de claves, MAC y bytes aleatorios. |
 | `SyncTransport` / `SyncChannel` | Anunciarse, ver a los del mismo `discoveryId`, conectar e intercambiar mensajes binarios. |
+| `SyncMailbox` / `SyncMailboxConnector` | Buzón remoto: guardar registros cifrados (`push`) y recoger los que faltan (`pull`) sin que los dos dispositivos coincidan. Repetir una operación es seguro. |
 | `SyncParticipant` | Una funcionalidad que se sincroniza: `applyRemote` (atómico, idempotente y conmutativo) y `resolveConflict`. |
 
 El `ServiceLocator` no lista todas las instancias de un tipo, así que los participantes y los transportes se apuntan en un registro. Cada adaptador lo hace en su `DependencyModule.register`, en el scope raíz:
@@ -57,9 +59,10 @@ El motor los consulta con `all` y `forCollection`.
 
 `package:core_sync/testing.dart` trae:
 
-- una batería por contrato, que toda implementación debe pasar: `changeLogContract`, `syncStateRepositoryContract`, `conflictRepositoryContract`, `syncCipherContract`, `syncTransportContract` y `syncParticipantContract` (aplica los registros de ejemplo en órdenes y lotes aleatorios, con repeticiones, y compara el estado);
+- una batería por contrato, que toda implementación debe pasar: `changeLogContract`, `syncStateRepositoryContract`, `conflictRepositoryContract`, `syncCipherContract`, `syncTransportContract`, `syncMailboxContract` y `syncParticipantContract` (aplica los registros de ejemplo en órdenes y lotes aleatorios, con repeticiones, y compara el estado);
 - `InMemoryChangeLog`, `InMemorySyncStateRepository` e `InMemoryConflictRepository`;
 - `InMemorySyncNetwork`, que crea `InMemorySyncTransport` unidos y permite cortar la comunicación entre dos dispositivos (`partition`, `heal`);
+- `InMemoryMailboxServer`, un servidor de buzones que falla a voluntad (`failure`, `loseNextResponse`, `wipe`), e `InMemoryMailboxConnector`;
 - `FakeSyncCipher`, que cumple la batería pero **no es seguro**.
 
 ```sh
