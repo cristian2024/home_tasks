@@ -122,7 +122,7 @@ class ItemTrackerPlugin implements HomePlugin {
   IconData get icon => AppIcons.scanLine;
 
   @override
-  String get version => '5.0.1';
+  String get version => '5.0.2';
 
   /// Siempre disponible: sin cámara ni NFC queda la entrada manual. Cada modo
   /// de escaneo comprueba su propio hardware.

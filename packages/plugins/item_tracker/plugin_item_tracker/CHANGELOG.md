@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.2 - 2027-01-01
+
+### Corregido
+
+- En iPhone con VoiceOver activado, escanear un código ya abre el objeto: la pantalla se quedaba esperando a que iOS confirmara el aviso, y nunca lo hace.
+
+### Interno
+
+- Da formato a la pantalla de escaneo.
+
 ## 5.0.1 - 2026-12-31
 
 ### Corregido
