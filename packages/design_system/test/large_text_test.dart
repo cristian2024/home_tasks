@@ -175,6 +175,10 @@ void main() {
         tester.getCenter(find.text(title)).dy,
         tester.getCenter(find.byTooltip('Subir')).dy,
       );
+      expect(
+        tester.getSize(find.byType(AppActionsTile)).height,
+        AppActionsTile.minHeight,
+      );
     });
 
     testWidgets('con el texto grande van debajo y el nombre no se parte', (

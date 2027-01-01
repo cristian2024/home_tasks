@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_sizes.dart';
 import '../tokens/app_spacing.dart';
 import '../tokens/app_text_scale.dart';
 
@@ -11,6 +10,9 @@ import '../tokens/app_text_scale.dart';
 /// texto grande pasan debajo del nombre, que así no se parte.
 class AppActionsTile extends StatelessWidget {
   const AppActionsTile({super.key, required this.title, required this.actions});
+
+  /// Alto mínimo de la fila, el de una fila de lista de Material.
+  static const double minHeight = 56.0;
 
   final String title;
   final List<Widget> actions;
@@ -25,7 +27,7 @@ class AppActionsTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: AppSpacing.md),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+        constraints: const BoxConstraints(minHeight: minHeight),
         child: AppTextScale.isLarge(context)
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
