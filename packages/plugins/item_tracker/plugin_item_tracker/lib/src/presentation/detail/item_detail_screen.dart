@@ -163,6 +163,12 @@ class _DetailBody extends StatelessWidget {
         AppSpacing.md,
       ),
       children: <Widget>[
+        // La barra corta un nombre largo con el texto grande. Los lectores de
+        // pantalla ya lo leen entero allí.
+        if (AppTextScale.isLarge(context))
+          ExcludeSemantics(
+            child: Text(item.name, style: theme.textTheme.titleLarge),
+          ),
         if (item.description.isNotEmpty)
           Text(
             item.description,
@@ -312,7 +318,10 @@ class _LocationSection extends StatelessWidget {
               for (final (int index, HouseholdItem container)
                   in path.indexed) ...<Widget>[
                 if (index > 0) const ExcludeSemantics(child: Text('›')),
+                // El botón ya se anuncia con su nombre; el aviso se leería en
+                // el título de la sección.
                 Tooltip(
+                  excludeFromSemantics: true,
                   message: detailStrings.openContainer(name: container.name),
                   child: AppButton(
                     label: container.name,
