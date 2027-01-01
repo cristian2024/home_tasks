@@ -36,16 +36,19 @@ import 'src/task_list_dependencies.dart';
 /// Su pantalla principal es la lista ([entryRoute]). Aún no publica eventos
 /// ni capacidades.
 class TaskListPlugin implements HomePlugin, HomePluginEntryRoute {
-  TaskListPlugin({required ServiceLocator locator, LocalizationCoordinator? localization})
-      : _locator = locator,
-        _localization = localization ?? LocalizationCoordinator.instance;
+  TaskListPlugin({
+    required ServiceLocator locator,
+    LocalizationCoordinator? localization,
+  }) : _locator = locator,
+       _localization = localization ?? LocalizationCoordinator.instance;
 
   static const String pluginId = 'task_list';
 
   final ServiceLocator _locator;
   final LocalizationCoordinator _localization;
 
-  TaskListDependencies get _dependencies => _locator.get<TaskListDependencies>();
+  TaskListDependencies get _dependencies =>
+      _locator.get<TaskListDependencies>();
 
   @override
   String get id => pluginId;
@@ -60,7 +63,7 @@ class TaskListPlugin implements HomePlugin, HomePluginEntryRoute {
   IconData get icon => AppIcons.listChecks;
 
   @override
-  String get version => '0.1.1';
+  String get version => '0.1.2';
 
   /// La lista: desde la grilla del inicio se abre directamente.
   @override
@@ -96,9 +99,12 @@ class TaskListPlugin implements HomePlugin, HomePluginEntryRoute {
       pluginId,
       init: (ServiceLocator locator) async {
         final TaskListRepository repository = locator.get<TaskListRepository>();
-        final IdGenerator ids =
-            locator.isRegistered<IdGenerator>() ? locator.get<IdGenerator>() : const UuidV4Generator();
-        final Clock clock = locator.isRegistered<Clock>() ? locator.get<Clock>() : const SystemClock();
+        final IdGenerator ids = locator.isRegistered<IdGenerator>()
+            ? locator.get<IdGenerator>()
+            : const UuidV4Generator();
+        final Clock clock = locator.isRegistered<Clock>()
+            ? locator.get<Clock>()
+            : const SystemClock();
         await EnsureDefaultTaskCategories(repository, ids)();
         locator.registerSingleton(
           TaskListDependencies(
@@ -128,50 +134,54 @@ class TaskListPlugin implements HomePlugin, HomePluginEntryRoute {
   Future<void> dispose() => _locator.dropScope(pluginId);
 
   @override
-  Widget buildDashboardTile(BuildContext context) => TaskListDashboardTile(watchList: _dependencies.watchList);
+  Widget buildDashboardTile(BuildContext context) =>
+      TaskListDashboardTile(watchList: _dependencies.watchList);
 
   @override
   List<RouteBase> get routes => <RouteBase>[
-        GoRoute(
-          path: TaskListRoutes.base,
-          builder: (BuildContext context, GoRouterState state) => BlocProvider<TaskListCubit>(
+    GoRoute(
+      path: TaskListRoutes.base,
+      builder: (BuildContext context, GoRouterState state) =>
+          BlocProvider<TaskListCubit>(
             create: (_) => _listCubit(),
             child: const TaskListScreen(),
           ),
-        ),
-        GoRoute(
-          path: TaskListRoutes.done,
-          builder: (BuildContext context, GoRouterState state) => BlocProvider<TaskListCubit>(
+    ),
+    GoRoute(
+      path: TaskListRoutes.done,
+      builder: (BuildContext context, GoRouterState state) =>
+          BlocProvider<TaskListCubit>(
             create: (_) => _listCubit(),
             child: const DoneTasksScreen(),
           ),
-        ),
-        GoRoute(
-          path: TaskListRoutes.create,
-          builder: (BuildContext context, GoRouterState state) => _taskForm(null),
-        ),
-        GoRoute(
-          path: TaskListRoutes.editPattern,
-          builder: (BuildContext context, GoRouterState state) => _taskForm(state.pathParameters['id']),
-        ),
-        GoRoute(
-          path: TaskListRoutes.categories,
-          builder: (BuildContext context, GoRouterState state) {
-            final TaskListDependencies deps = _dependencies;
-            return BlocProvider<TaskCategoriesCubit>(
-              create: (_) => TaskCategoriesCubit(
-                watchCategories: deps.watchCategories,
-                createCategory: deps.createCategory,
-                renameCategory: deps.renameCategory,
-                countUsage: deps.countCategoryUsage,
-                deleteCategory: deps.deleteCategory,
-                reorderCategories: deps.reorderCategories,
-              ),
-              child: const TaskCategoriesScreen(),
-            );
-          },
-        ),
-      ];
+    ),
+    GoRoute(
+      path: TaskListRoutes.create,
+      builder: (BuildContext context, GoRouterState state) => _taskForm(null),
+    ),
+    GoRoute(
+      path: TaskListRoutes.editPattern,
+      builder: (BuildContext context, GoRouterState state) =>
+          _taskForm(state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: TaskListRoutes.categories,
+      builder: (BuildContext context, GoRouterState state) {
+        final TaskListDependencies deps = _dependencies;
+        return BlocProvider<TaskCategoriesCubit>(
+          create: (_) => TaskCategoriesCubit(
+            watchCategories: deps.watchCategories,
+            createCategory: deps.createCategory,
+            renameCategory: deps.renameCategory,
+            countUsage: deps.countCategoryUsage,
+            deleteCategory: deps.deleteCategory,
+            reorderCategories: deps.reorderCategories,
+          ),
+          child: const TaskCategoriesScreen(),
+        );
+      },
+    ),
+  ];
 
   TaskListCubit _listCubit() {
     final TaskListDependencies deps = _dependencies;
