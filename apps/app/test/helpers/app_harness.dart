@@ -12,6 +12,7 @@ import 'package:home_utility_app/app.dart';
 import 'package:home_utility_app/app_module_registrar.dart';
 import 'package:home_utility_app/bootstrap.dart';
 import 'package:home_utility_app/i18n/strings.g.dart' as app_i18n;
+import 'package:home_utility_app/mock/in_memory_app_settings_repository.dart';
 import 'package:home_utility_app/plugins/plugin_controller.dart';
 import 'package:home_utility_app/settings/app_settings.dart';
 import 'package:home_utility_app/settings/app_settings_controller.dart';
@@ -23,8 +24,6 @@ import 'package:plugin_shopping_list/plugin_shopping_list.dart';
 import 'package:plugin_shopping_list/testing.dart';
 import 'package:plugin_task_list/plugin_task_list.dart';
 import 'package:plugin_task_list/testing.dart';
-
-import 'in_memory_app_settings_repository.dart';
 
 /// Plugin mínimo para probar la app con más de un módulo.
 class FakeHomePlugin implements HomePlugin {

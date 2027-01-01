@@ -95,6 +95,8 @@ class AppEnvironment {
 ///
 /// Con [device] y [space], abre ese espacio de datos (por defecto,
 /// `appAdaptersFor(space: space)`) y anota su hogar en la lista de espacios.
+///
+/// [clock] e [ids] son los que usan los plugins; el ambiente mock los controla.
 Future<AppEnvironment> bootstrapApp({
   required String systemLanguageCode,
   DeviceEnvironment? device,
@@ -106,6 +108,8 @@ Future<AppEnvironment> bootstrapApp({
   ServiceLocator? locator,
   LocalizationCoordinator? localization,
   List<PluginFactory> pluginFactories = appPluginFactories,
+  Clock clock = const SystemClock(),
+  IdGenerator ids = const UuidV4Generator(),
 }) async {
   final ServiceLocator services = locator ?? ServiceLocator.instance;
   final LocalizationCoordinator l10n =
@@ -136,8 +140,8 @@ Future<AppEnvironment> bootstrapApp({
       EventBus(),
       dispose: (EventBus bus) => bus.dispose(),
     )
-    ..registerSingleton<IdGenerator>(const UuidV4Generator())
-    ..registerSingleton<Clock>(const SystemClock());
+    ..registerSingleton<IdGenerator>(ids)
+    ..registerSingleton<Clock>(clock);
   for (final DependencyModule adapter
       in adapters ?? appAdaptersFor(space: space)) {
     await adapter.register(services);

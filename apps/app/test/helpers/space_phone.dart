@@ -14,6 +14,7 @@ import 'package:core_sync/core_sync.dart';
 import 'package:core_sync/testing.dart';
 import 'package:core_ui/core_ui.dart';
 import 'package:home_utility_app/bootstrap.dart';
+import 'package:home_utility_app/mock/in_memory_app_settings_repository.dart';
 import 'package:home_utility_app/spaces/device_environment.dart';
 import 'package:home_utility_app/spaces/space_bootstrap.dart';
 import 'package:home_utility_app/spaces/space_switcher.dart';
@@ -23,8 +24,6 @@ import 'package:spaces_isar/spaces_isar.dart';
 import 'package:storage_isar/storage_isar.dart';
 import 'package:sync_engine/sync_engine.dart';
 import 'package:sync_isar/sync_isar.dart';
-
-import 'in_memory_app_settings_repository.dart';
 
 /// Hardware falso en lugar de los adaptadores nativos.
 class _FakeHardware implements DependencyModule {

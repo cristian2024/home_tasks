@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.4+24 - 2027-01-01
+
+### Interno
+
+- Ambiente mock (`flutter run -t lib/main_mock.dart`): la app real sobre un teléfono simulado, con datos en memoria, reloj parado, ids predecibles y cámara, NFC y compartir simulados. Un panel los controla. No va en la app que se publica.
+- `bootstrapApp` acepta el reloj y el generador de ids.
+
 ## 1.11.3+23 - 2026-12-31
 
 ### Corregido

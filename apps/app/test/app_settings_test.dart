@@ -1,12 +1,11 @@
 import 'package:core_ui/core_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:home_utility_app/mock/in_memory_app_settings_repository.dart';
 import 'package:home_utility_app/settings/app_settings.dart';
 import 'package:home_utility_app/settings/app_settings_controller.dart';
 import 'package:home_utility_app/settings/app_settings_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'helpers/in_memory_app_settings_repository.dart';
 
 void main() {
   group('SharedPreferencesAppSettingsRepository', () {
