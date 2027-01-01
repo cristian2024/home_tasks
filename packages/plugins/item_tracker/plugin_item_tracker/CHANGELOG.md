@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.1 - 2026-12-31
+
+### Corregido
+
+- Con el texto grande, el detalle muestra el nombre entero del objeto: en la barra se cortaba.
+- Los lectores de pantalla ya no añaden «Abrir «Garaje»» al título «Ubicación»: el botón del contenedor se anuncia con su nombre.
+
+### Interno
+
+- Requiere design_system 0.3.7.
+
+
 ## 5.0.0 - 2026-12-31
 
 ### Añadido
