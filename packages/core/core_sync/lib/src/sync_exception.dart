@@ -22,3 +22,34 @@ final class SyncCipherException extends SyncException {
   @override
   String toString() => 'SyncCipherException: $message';
 }
+
+/// Falló una operación con el buzón remoto.
+final class SyncMailboxException extends SyncException {
+  const SyncMailboxException(this.failure, super.message);
+
+  final MailboxFailure failure;
+
+  @override
+  String toString() => 'SyncMailboxException(${failure.name}): $message';
+}
+
+/// Por qué falló una operación con el buzón remoto.
+enum MailboxFailure {
+  /// Sin red, o el servidor no responde. Se puede reintentar.
+  unreachable,
+
+  /// El servidor está pausado: alguien tiene que reactivarlo.
+  paused,
+
+  /// No queda espacio o se superó el uso permitido.
+  full,
+
+  /// El buzón no existe: no se creó o el servidor se vació.
+  notFound,
+
+  /// El token no es el del buzón.
+  denied,
+
+  /// El buzón se cerró para siempre (p. ej. al expulsar un dispositivo).
+  closed,
+}

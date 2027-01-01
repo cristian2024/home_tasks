@@ -1,6 +1,6 @@
 name: core_sync
 description: Contratos y modelo de la sincronización entre dispositivos (registros de cambio, vector de versiones, metadatos por campo), en Dart puro. El motor va en sync_engine y las implementaciones en packages/adapters/.
-version: 0.1.1
+version: 0.1.2
 publish_to: none
 
 environment:
