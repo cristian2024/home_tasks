@@ -63,7 +63,7 @@ class TaskListPlugin implements HomePlugin, HomePluginEntryRoute {
   IconData get icon => AppIcons.listChecks;
 
   @override
-  String get version => '0.1.1';
+  String get version => '0.1.2';
 
   /// La lista: desde la grilla del inicio se abre directamente.
   @override

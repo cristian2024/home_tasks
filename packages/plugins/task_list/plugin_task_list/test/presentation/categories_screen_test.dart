@@ -115,4 +115,24 @@ void main() {
 
     expect(find.text('No hay categorías. Añade la primera.'), findsOneWidget);
   });
+
+  testWidgets('con el texto grande los botones van debajo del nombre', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await harness.pump(
+      tester,
+      initialLocation: TaskListRoutes.categories,
+      textScale: 2,
+    );
+
+    expect(
+      tester.getBottomLeft(find.text('Limpieza')).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byTooltip('Renombrar «Limpieza»')).dy,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.2 - 2026-12-31
+
+### Corregido
+
+- En Categorías, con el texto grande los botones pasan debajo del nombre, que ya no se parte.
+- Las filas de tareas se anuncian como botones (lo hace `AppCheckTile` de design_system).
+
+### Interno
+
+- Requiere design_system 0.3.7.
+
+
 ## 0.1.1 - 2026-12-17
 
 ### Corregido
