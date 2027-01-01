@@ -79,7 +79,7 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
   IconData get icon => AppIcons.shoppingCart;
 
   @override
-  String get version => '0.3.1';
+  String get version => '0.3.2';
 
   /// La lista: desde la grilla del inicio se abre directamente.
   @override

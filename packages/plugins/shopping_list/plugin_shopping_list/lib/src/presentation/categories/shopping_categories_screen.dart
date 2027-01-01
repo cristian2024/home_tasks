@@ -172,37 +172,34 @@ class _CategoryRow extends StatelessWidget {
     final ShoppingListTranslations$shoppingList$categories$es categoryStrings =
         shoppingListStrings.shoppingList.categories;
     final String name = categoryName(category);
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: AppSpacing.md),
-      title: Text(name),
-      trailing: Wrap(
-        children: <Widget>[
-          AppIconButton(
-            icon: AppIcons.arrowUp,
-            tooltip: categoryStrings.moveUp(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: isFirst ? null : () => onMove(-1),
-          ),
-          AppIconButton(
-            icon: AppIcons.arrowDown,
-            tooltip: categoryStrings.moveDown(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: isLast ? null : () => onMove(1),
-          ),
-          AppIconButton(
-            icon: AppIcons.pencil,
-            tooltip: categoryStrings.rename(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: () => _rename(context),
-          ),
-          AppIconButton(
-            icon: AppIcons.trash2,
-            tooltip: categoryStrings.delete(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: () => _delete(context),
-          ),
-        ],
-      ),
+    return AppActionsTile(
+      title: name,
+      actions: <Widget>[
+        AppIconButton(
+          icon: AppIcons.arrowUp,
+          tooltip: categoryStrings.moveUp(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: isFirst ? null : () => onMove(-1),
+        ),
+        AppIconButton(
+          icon: AppIcons.arrowDown,
+          tooltip: categoryStrings.moveDown(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: isLast ? null : () => onMove(1),
+        ),
+        AppIconButton(
+          icon: AppIcons.pencil,
+          tooltip: categoryStrings.rename(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: () => _rename(context),
+        ),
+        AppIconButton(
+          icon: AppIcons.trash2,
+          tooltip: categoryStrings.delete(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: () => _delete(context),
+        ),
+      ],
     );
   }
 }
