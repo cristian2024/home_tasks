@@ -16,12 +16,16 @@ class InvitationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$invitation$es invitationStrings = appStrings.app.sync.invitation;
+    final AppTranslations$app$sync$invitation$es invitationStrings =
+        appStrings.app.sync.invitation;
     return Scaffold(
       appBar: AppTopBar(title: Text(invitationStrings.title)),
       body: BlocBuilder<InvitationCubit, String?>(
         builder: (BuildContext context, String? code) => code == null
-            ? AppStatusView(icon: AppIcons.qrCode, title: invitationStrings.loading)
+            ? AppStatusView(
+                icon: AppIcons.qrCode,
+                title: invitationStrings.loading,
+              )
             : _InvitationBody(code: code),
       ),
     );
@@ -38,36 +42,65 @@ class _InvitationBody extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: code));
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(appStrings.app.sync.invitation.copied)));
+      ..showSnackBar(
+        SnackBar(content: Text(appStrings.app.sync.invitation.copied)),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$invitation$es invitationStrings = appStrings.app.sync.invitation;
+    final AppTranslations$app$sync$invitation$es invitationStrings =
+        appStrings.app.sync.invitation;
     final InvitationCubit cubit = context.read<InvitationCubit>();
     final ThemeData theme = Theme.of(context);
     final TextTheme textTheme = theme.textTheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
       children: <Widget>[
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppRadii.large),
-              child: AppQrCode(data: code, semanticLabel: invitationStrings.qrLabel),
+              child: AppQrCode(
+                data: code,
+                semanticLabel: invitationStrings.qrLabel,
+              ),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
           invitationStrings.message,
-          style: textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text(invitationStrings.codeLabel, style: textTheme.labelLarge),
-        const SizedBox(height: AppSpacing.xs),
-        SelectableText(code, style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace')),
+        // Los lectores de pantalla lo leen como un texto con nombre, no como un
+        // campo sin él.
+        Semantics(
+          container: true,
+          label: invitationStrings.codeLabel,
+          value: code,
+          excludeSemantics: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(invitationStrings.codeLabel, style: textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.xs),
+              SelectableText(
+                code,
+                style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -86,7 +119,8 @@ class _InvitationBody extends StatelessWidget {
                 icon: AppIcons.share2,
                 variant: AppButtonVariant.outline,
                 size: AppButtonSize.medium,
-                onPressed: () => unawaited(cubit.share(subject: invitationStrings.title)),
+                onPressed: () =>
+                    unawaited(cubit.share(subject: invitationStrings.title)),
               ),
           ],
         ),
@@ -107,15 +141,29 @@ class _WarningNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppThemeColors colors = AppThemeColors.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(color: colors.bgWarningSubtle, borderRadius: BorderRadius.circular(AppRadii.small)),
+      decoration: BoxDecoration(
+        color: colors.bgWarningSubtle,
+        borderRadius: BorderRadius.circular(AppRadii.small),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s300),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            ExcludeSemantics(child: Icon(AppIcons.triangleAlert, size: AppSizes.iconCompact, color: colors.textWarning)),
+            ExcludeSemantics(
+              child: Icon(
+                AppIcons.triangleAlert,
+                size: AppSizes.iconCompact,
+                color: colors.textWarning,
+              ),
+            ),
             const SizedBox(width: AppSpacing.s300),
-            Expanded(child: Text(message, style: Theme.of(context).textTheme.bodyMedium)),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
           ],
         ),
       ),
