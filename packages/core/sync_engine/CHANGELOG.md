@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.5 - 2027-01-01
+
+### Añadido
+
+- Sincronización a través de un buzón remoto (§10.4.11 de la spec), para dispositivos que no coinciden en la misma red. Solo se usa si quien compone registra un `SyncMailboxConnector` y el hogar tiene una dirección.
+- `HouseholdMailbox`: la dirección del buzón del hogar. La elige el creador con `setAddress` y llega a los demás al sincronizar.
+- `MailboxSync`: sube lo que le falta al buzón y recoge lo que falta aquí. Crea el buzón si no existe, así que un servidor vaciado se vuelve a llenar.
+- `SyncStatus.mailbox`: dirección, última sincronización y problema del buzón (`MailboxProblem`), aparte de los errores de la red de casa.
+- `SyncModule.mailboxInterval`: cada cuánto se consulta con la app abierta (30 segundos).
+- En `testing.dart`, `SyncSimulator` admite un buzón que falla y dispositivos que nunca coinciden.
+
+### Cambiado
+
+- `HouseholdInvitation.relayUrl` ya se usa: lleva la dirección del buzón. Unirse a un hogar en el que ya se está adopta la de la invitación.
+- `HouseholdService.expel` deja pendiente cerrar el buzón anterior; se hace en cuanto hay conexión.
+- `SyncController.pause()` termina cuando los cambios pendientes están en el buzón o no se pueden subir.
+- `SyncStatus.pendingChanges` cuenta como entregados los cambios que ya tiene el buzón.
+
+### Interno
+
+- `RecordSealer`: el cifrado de los registros, común a las sesiones y al buzón.
+- Da formato a los archivos que cambian.
+
 ## 0.1.4 - 2026-12-31
 
 ### Añadido

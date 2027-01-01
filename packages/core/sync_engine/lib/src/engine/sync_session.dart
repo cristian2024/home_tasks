@@ -9,6 +9,7 @@ import 'package:equatable/equatable.dart';
 import '../household/household_keys.dart';
 import '../sync_engine_exception.dart';
 import 'record_applier.dart';
+import 'record_sealer.dart';
 import 'sync_message.dart';
 
 /// Una sesión de sincronización con otro dispositivo, sobre un canal ya
@@ -30,12 +31,12 @@ class SyncSession {
     required SyncCipher cipher,
     this.batchSize = 200,
     this.timeout = const Duration(seconds: 30),
-  })  : _channel = channel,
-        _device = device,
-        _keys = keys,
-        _log = log,
-        _applier = applier,
-        _cipher = cipher;
+  }) : _channel = channel,
+       _device = device,
+       _keys = keys,
+       _log = log,
+       _applier = applier,
+       _cipher = cipher;
 
   /// Versión del protocolo.
   static const int protocol = 1;
@@ -54,6 +55,7 @@ class SyncSession {
   final ChangeLog _log;
   final RecordApplier _applier;
   final SyncCipher _cipher;
+  late final RecordSealer _sealer = RecordSealer(_keys, _cipher);
 
   /// Ejecuta la sesión y cierra el canal al terminar, también si falla.
   ///
@@ -61,41 +63,80 @@ class SyncSession {
   /// [SyncProtocolException] si envía algo inesperado y
   /// [SyncTransportException] si el canal se cierra o no responde.
   Future<SyncSessionResult> run() async {
-    final StreamQueue<Uint8List> incoming = StreamQueue<Uint8List>(_channel.messages);
+    final StreamQueue<Uint8List> incoming = StreamQueue<Uint8List>(
+      _channel.messages,
+    );
     try {
       final Uint8List nonce = await _cipher.randomBytes(_nonceLength);
-      await _send(HelloMessage(protocol: protocol, deviceId: _device.deviceId, deviceName: _device.name, nonce: nonce));
+      await _send(
+        HelloMessage(
+          protocol: protocol,
+          deviceId: _device.deviceId,
+          deviceName: _device.name,
+          nonce: nonce,
+        ),
+      );
       final HelloMessage hello = await _receive<HelloMessage>(incoming);
       if (hello.protocol != protocol) {
-        throw SyncProtocolException('Versión de protocolo ${hello.protocol}; se esperaba $protocol');
+        throw SyncProtocolException(
+          'Versión de protocolo ${hello.protocol}; se esperaba $protocol',
+        );
       }
       if (hello.deviceId == _device.deviceId) {
-        throw const SyncProtocolException('El otro dispositivo tiene el mismo id');
+        throw const SyncProtocolException(
+          'El otro dispositivo tiene el mismo id',
+        );
       }
-      final _Peers peers = _Peers(_device.deviceId, nonce, hello.deviceId, hello.nonce);
+      final _Peers peers = _Peers(
+        _device.deviceId,
+        nonce,
+        hello.deviceId,
+        hello.nonce,
+      );
 
       final Uint8List authKey = await _keys.authKey();
-      await _send(ProofMessage(await _cipher.mac(peers.proof(mine: true), key: authKey)));
+      await _send(
+        ProofMessage(await _cipher.mac(peers.proof(mine: true), key: authKey)),
+      );
       final ProofMessage proof = await _receive<ProofMessage>(incoming);
-      if (!await _cipher.verifyMac(peers.proof(mine: false), proof.mac, key: authKey)) {
-        throw SyncAuthenticationException('${hello.deviceId} no conoce la clave del hogar');
+      if (!await _cipher.verifyMac(
+        peers.proof(mine: false),
+        proof.mac,
+        key: authKey,
+      )) {
+        throw SyncAuthenticationException(
+          '${hello.deviceId} no conoce la clave del hogar',
+        );
       }
 
       final Uint8List recordsKey = await _keys.recordsKey();
       final VersionVector local = await _log.vector();
-      await _send(VectorMessage(await _cipher.encrypt(
-        Uint8List.fromList(utf8.encode(jsonEncode(local.toJson()))),
-        key: recordsKey,
-        associatedData: peers.vectorData(mine: true),
-      )));
-      final VersionVector remote = await _decryptVector(await _receive<VectorMessage>(incoming), recordsKey, peers);
+      await _send(
+        VectorMessage(
+          await _cipher.encrypt(
+            Uint8List.fromList(utf8.encode(jsonEncode(local.toJson()))),
+            key: recordsKey,
+            associatedData: peers.vectorData(mine: true),
+          ),
+        ),
+      );
+      final VersionVector remote = await _decryptVector(
+        await _receive<VectorMessage>(incoming),
+        recordsKey,
+        peers,
+      );
 
       final List<ChangeRecord> missing = await _log.missingFor(remote);
       for (int start = 0; start < missing.length; start += batchSize) {
-        final int end = start + batchSize < missing.length ? start + batchSize : missing.length;
-        await _send(RecordsMessage(<SealedRecord>[
-          for (final ChangeRecord record in missing.sublist(start, end)) await _seal(record, recordsKey),
-        ]));
+        final int end = start + batchSize < missing.length
+            ? start + batchSize
+            : missing.length;
+        await _send(
+          RecordsMessage(<SealedRecord>[
+            for (final ChangeRecord record in missing.sublist(start, end))
+              await _seal(record, recordsKey),
+          ]),
+        );
       }
       await _send(const DoneMessage());
 
@@ -106,10 +147,13 @@ class SyncSession {
           break;
         }
         if (message is! RecordsMessage) {
-          throw SyncProtocolException('Mensaje inesperado: ${message.runtimeType}');
+          throw SyncProtocolException(
+            'Mensaje inesperado: ${message.runtimeType}',
+          );
         }
         outcome += await _applier.apply(<ChangeRecord>[
-          for (final SealedRecord sealed in message.records) await _open(sealed, recordsKey),
+          for (final SealedRecord sealed in message.records)
+            await _open(sealed, recordsKey),
         ]);
       }
       return SyncSessionResult(
@@ -130,7 +174,9 @@ class SyncSession {
   Future<SyncMessage> _next(StreamQueue<Uint8List> incoming) async {
     try {
       if (!await incoming.hasNext.timeout(timeout)) {
-        throw const SyncTransportException('El otro dispositivo cerró el canal');
+        throw const SyncTransportException(
+          'El otro dispositivo cerró el canal',
+        );
       }
       return SyncMessage.decode(await incoming.next);
     } on TimeoutException {
@@ -138,18 +184,29 @@ class SyncSession {
     }
   }
 
-  Future<T> _receive<T extends SyncMessage>(StreamQueue<Uint8List> incoming) async {
+  Future<T> _receive<T extends SyncMessage>(
+    StreamQueue<Uint8List> incoming,
+  ) async {
     final SyncMessage message = await _next(incoming);
     if (message is! T) {
-      throw SyncProtocolException('Se esperaba $T y llegó ${message.runtimeType}');
+      throw SyncProtocolException(
+        'Se esperaba $T y llegó ${message.runtimeType}',
+      );
     }
     return message;
   }
 
-  Future<VersionVector> _decryptVector(VectorMessage message, Uint8List key, _Peers peers) async {
+  Future<VersionVector> _decryptVector(
+    VectorMessage message,
+    Uint8List key,
+    _Peers peers,
+  ) async {
     try {
-      final Uint8List plain =
-          await _cipher.decrypt(message.ciphertext, key: key, associatedData: peers.vectorData(mine: false));
+      final Uint8List plain = await _cipher.decrypt(
+        message.ciphertext,
+        key: key,
+        associatedData: peers.vectorData(mine: false),
+      );
       return VersionVector.fromJson(jsonDecode(utf8.decode(plain)));
     } on SyncCipherException catch (error) {
       throw SyncProtocolException('Vector ilegible: ${error.message}');
@@ -158,34 +215,15 @@ class SyncSession {
     }
   }
 
-  Future<SealedRecord> _seal(ChangeRecord record, Uint8List key) async => SealedRecord(
+  Future<SealedRecord> _seal(ChangeRecord record, Uint8List key) async =>
+      SealedRecord(
         deviceId: record.deviceId,
         seq: record.seq,
-        ciphertext: await _cipher.encrypt(
-          Uint8List.fromList(utf8.encode(jsonEncode(record.toJson()))),
-          key: key,
-          associatedData: _keys.recordAssociatedData(record.deviceId, record.seq),
-        ),
+        ciphertext: await _sealer.seal(record, key),
       );
 
-  Future<ChangeRecord> _open(SealedRecord sealed, Uint8List key) async {
-    try {
-      final Uint8List plain = await _cipher.decrypt(
-        sealed.ciphertext,
-        key: key,
-        associatedData: _keys.recordAssociatedData(sealed.deviceId, sealed.seq),
-      );
-      final ChangeRecord record = ChangeRecord.fromJson(jsonDecode(utf8.decode(plain)));
-      if (record.deviceId != sealed.deviceId || record.seq != sealed.seq) {
-        throw const FormatException('No coincide con sus datos asociados');
-      }
-      return record;
-    } on SyncCipherException catch (error) {
-      throw SyncProtocolException('Registro ilegible: ${error.message}');
-    } on FormatException catch (error) {
-      throw SyncProtocolException('Registro inválido: ${error.message}');
-    }
-  }
+  Future<ChangeRecord> _open(SealedRecord sealed, Uint8List key) => _sealer
+      .open(sealed.ciphertext, key, deviceId: sealed.deviceId, seq: sealed.seq);
 }
 
 /// Los dos lados de una sesión y sus nonces, para construir los datos del
@@ -203,8 +241,11 @@ class _Peers {
   Uint8List vectorData({required bool mine}) => _data('vector', mine: mine);
 
   /// `<uso>|<emisor>|<receptor>` + nonce del emisor + nonce del receptor.
-  Uint8List _data(String purpose, {required bool mine}) => Uint8List.fromList(<int>[
-        ...utf8.encode(mine ? '$purpose|$_mine|$_theirs' : '$purpose|$_theirs|$_mine'),
+  Uint8List _data(String purpose, {required bool mine}) =>
+      Uint8List.fromList(<int>[
+        ...utf8.encode(
+          mine ? '$purpose|$_mine|$_theirs' : '$purpose|$_theirs|$_mine',
+        ),
         ...(mine ? _myNonce : _theirNonce),
         ...(mine ? _theirNonce : _myNonce),
       ]);
@@ -237,5 +278,11 @@ class SyncSessionResult extends Equatable {
   final ApplyOutcome outcome;
 
   @override
-  List<Object?> get props => <Object?>[peer, remoteVector, localVector, sent, outcome];
+  List<Object?> get props => <Object?>[
+    peer,
+    remoteVector,
+    localVector,
+    sent,
+    outcome,
+  ];
 }
