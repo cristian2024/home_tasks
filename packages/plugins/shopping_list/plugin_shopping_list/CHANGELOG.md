@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 - 2026-12-31
+
+### Corregido
+
+- En Categorías, con el texto grande los botones pasan debajo del nombre, que ya no se parte.
+
+### Interno
+
+- Requiere design_system 0.3.7.
+
+
 ## 0.3.1 - 2026-12-17
 
 ### Corregido

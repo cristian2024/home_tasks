@@ -52,16 +52,19 @@ import 'src/shopping_list_dependencies.dart';
 /// `ShoppingListQuery` y `ShoppingListWriter` (`shopping_list_contract`) y
 /// publica `ShoppingItemPurchased` en el `EventBus`.
 class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
-  ShoppingListPlugin({required ServiceLocator locator, LocalizationCoordinator? localization})
-      : _locator = locator,
-        _localization = localization ?? LocalizationCoordinator.instance;
+  ShoppingListPlugin({
+    required ServiceLocator locator,
+    LocalizationCoordinator? localization,
+  }) : _locator = locator,
+       _localization = localization ?? LocalizationCoordinator.instance;
 
   static const String pluginId = 'shopping_list';
 
   final ServiceLocator _locator;
   final LocalizationCoordinator _localization;
 
-  ShoppingListDependencies get _dependencies => _locator.get<ShoppingListDependencies>();
+  ShoppingListDependencies get _dependencies =>
+      _locator.get<ShoppingListDependencies>();
 
   @override
   String get id => pluginId;
@@ -76,7 +79,7 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
   IconData get icon => AppIcons.shoppingCart;
 
   @override
-  String get version => '0.3.1';
+  String get version => '0.3.2';
 
   /// La lista: desde la grilla del inicio se abre directamente.
   @override
@@ -111,21 +114,35 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
     await _locator.pushScope(
       pluginId,
       init: (ServiceLocator locator) async {
-        final ShoppingListRepository repository = locator.get<ShoppingListRepository>();
-        final IdGenerator ids =
-            locator.isRegistered<IdGenerator>() ? locator.get<IdGenerator>() : const UuidV4Generator();
-        final Clock clock = locator.isRegistered<Clock>() ? locator.get<Clock>() : const SystemClock();
+        final ShoppingListRepository repository = locator
+            .get<ShoppingListRepository>();
+        final IdGenerator ids = locator.isRegistered<IdGenerator>()
+            ? locator.get<IdGenerator>()
+            : const UuidV4Generator();
+        final Clock clock = locator.isRegistered<Clock>()
+            ? locator.get<Clock>()
+            : const SystemClock();
         final EventBus eventBus;
         if (locator.isRegistered<EventBus>()) {
           eventBus = locator.get<EventBus>();
         } else {
           eventBus = EventBus();
-          locator.registerSingleton(eventBus, dispose: (EventBus bus) => bus.dispose());
+          locator.registerSingleton(
+            eventBus,
+            dispose: (EventBus bus) => bus.dispose(),
+          );
         }
         await EnsureDefaultShoppingCategories(repository, ids)();
 
-        final CreateShoppingItem createItem = CreateShoppingItem(repository, ids, clock);
-        final MarkShoppingItemPending markPending = MarkShoppingItemPending(repository, clock);
+        final CreateShoppingItem createItem = CreateShoppingItem(
+          repository,
+          ids,
+          clock,
+        );
+        final MarkShoppingItemPending markPending = MarkShoppingItemPending(
+          repository,
+          clock,
+        );
         locator.registerSingleton(
           ShoppingListDependencies(
             createItem: createItem,
@@ -134,11 +151,20 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
             deleteItems: DeleteShoppingItems(repository, clock),
             restoreItem: RestoreShoppingItem(repository, ids, clock),
             revertItem: RevertShoppingItem(repository, clock),
-            markPurchased: MarkShoppingItemPurchased(repository, ids, clock, eventBus),
+            markPurchased: MarkShoppingItemPurchased(
+              repository,
+              ids,
+              clock,
+              eventBus,
+            ),
             undoPurchase: UndoShoppingPurchase(repository, clock),
             markPending: markPending,
             clearPurchased: ClearPurchasedShoppingItems(repository, clock),
-            createCategory: CreateShoppingCategory(repository, ids, categoryName),
+            createCategory: CreateShoppingCategory(
+              repository,
+              ids,
+              categoryName,
+            ),
             renameCategory: RenameShoppingCategory(repository, categoryName),
             countCategoryUsage: CountShoppingCategoryUsage(repository),
             deleteCategory: DeleteShoppingCategory(repository, clock),
@@ -147,7 +173,9 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
             watchCategories: WatchShoppingCategories(repository),
             buildExport: const BuildShoppingExport(),
             // Se busca al usarlo: la app puede no registrar ninguno.
-            shareService: () => _locator.isRegistered<ShareService>() ? _locator.get<ShareService>() : null,
+            shareService: () => _locator.isRegistered<ShareService>()
+                ? _locator.get<ShareService>()
+                : null,
             preferences: locator.isRegistered<ShoppingListPreferences>()
                 ? locator.get<ShoppingListPreferences>()
                 : InMemoryShoppingListPreferences(),
@@ -174,75 +202,82 @@ class ShoppingListPlugin implements HomePlugin, HomePluginEntryRoute {
   Future<void> dispose() => _locator.dropScope(pluginId);
 
   @override
-  Widget buildDashboardTile(BuildContext context) => ShoppingListDashboardTile(watchList: _dependencies.watchList);
+  Widget buildDashboardTile(BuildContext context) =>
+      ShoppingListDashboardTile(watchList: _dependencies.watchList);
 
   @override
   List<RouteBase> get routes => <RouteBase>[
-        GoRoute(
-          path: ShoppingListRoutes.base,
-          builder: (BuildContext context, GoRouterState state) {
-            final ShoppingListDependencies deps = _dependencies;
-            final ShareService? share = deps.shareService();
-            return BlocProvider<ShoppingListCubit>(
-              create: (_) => _listCubit(deps),
-              child: ShoppingListScreen(
-                exportSheet: share == null
-                    ? null
-                    : (ShoppingListState list) => ShoppingExportSheet(
-                          allEntries: list.snapshot.entries,
-                          filteredEntries: list.filtered,
-                          isFiltered: !list.filter.isDefault,
-                          initialGrouping: list.grouping,
-                          buildExport: deps.buildExport,
-                          shareService: share,
-                          now: deps.now(),
-                        ),
-              ),
-            );
-          },
-        ),
-        GoRoute(
-          path: ShoppingListRoutes.bought,
-          builder: (BuildContext context, GoRouterState state) => BlocProvider<ShoppingListCubit>(
-            create: (_) => _listCubit(_dependencies),
-            child: BoughtItemsScreen(today: () => CalendarDay.localDayOf(_dependencies.now())),
+    GoRoute(
+      path: ShoppingListRoutes.base,
+      builder: (BuildContext context, GoRouterState state) {
+        final ShoppingListDependencies deps = _dependencies;
+        final ShareService? share = deps.shareService();
+        return BlocProvider<ShoppingListCubit>(
+          create: (_) => _listCubit(deps),
+          child: ShoppingListScreen(
+            exportSheet: share == null
+                ? null
+                : (ShoppingListState list) => ShoppingExportSheet(
+                    allEntries: list.snapshot.entries,
+                    filteredEntries: list.filtered,
+                    isFiltered: !list.filter.isDefault,
+                    initialGrouping: list.grouping,
+                    buildExport: deps.buildExport,
+                    shareService: share,
+                    now: deps.now(),
+                  ),
           ),
-        ),
-        GoRoute(
-          path: ShoppingListRoutes.waiting,
-          builder: (BuildContext context, GoRouterState state) => BlocProvider<ShoppingListCubit>(
+        );
+      },
+    ),
+    GoRoute(
+      path: ShoppingListRoutes.bought,
+      builder: (BuildContext context, GoRouterState state) =>
+          BlocProvider<ShoppingListCubit>(
+            create: (_) => _listCubit(_dependencies),
+            child: BoughtItemsScreen(
+              today: () => CalendarDay.localDayOf(_dependencies.now()),
+            ),
+          ),
+    ),
+    GoRoute(
+      path: ShoppingListRoutes.waiting,
+      builder: (BuildContext context, GoRouterState state) =>
+          BlocProvider<ShoppingListCubit>(
             create: (_) => _listCubit(_dependencies),
             child: const WaitingItemsScreen(),
           ),
-        ),
-        GoRoute(
-          path: ShoppingListRoutes.create,
-          builder: (BuildContext context, GoRouterState state) => _itemForm(null),
-        ),
-        GoRoute(
-          path: ShoppingListRoutes.editPattern,
-          builder: (BuildContext context, GoRouterState state) => _itemForm(state.pathParameters['id']),
-        ),
-        GoRoute(
-          path: ShoppingListRoutes.categories,
-          builder: (BuildContext context, GoRouterState state) {
-            final ShoppingListDependencies deps = _dependencies;
-            return BlocProvider<ShoppingCategoriesCubit>(
-              create: (_) => ShoppingCategoriesCubit(
-                watchCategories: deps.watchCategories,
-                createCategory: deps.createCategory,
-                renameCategory: deps.renameCategory,
-                countUsage: deps.countCategoryUsage,
-                deleteCategory: deps.deleteCategory,
-                reorderCategories: deps.reorderCategories,
-              ),
-              child: const ShoppingCategoriesScreen(),
-            );
-          },
-        ),
-      ];
+    ),
+    GoRoute(
+      path: ShoppingListRoutes.create,
+      builder: (BuildContext context, GoRouterState state) => _itemForm(null),
+    ),
+    GoRoute(
+      path: ShoppingListRoutes.editPattern,
+      builder: (BuildContext context, GoRouterState state) =>
+          _itemForm(state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: ShoppingListRoutes.categories,
+      builder: (BuildContext context, GoRouterState state) {
+        final ShoppingListDependencies deps = _dependencies;
+        return BlocProvider<ShoppingCategoriesCubit>(
+          create: (_) => ShoppingCategoriesCubit(
+            watchCategories: deps.watchCategories,
+            createCategory: deps.createCategory,
+            renameCategory: deps.renameCategory,
+            countUsage: deps.countCategoryUsage,
+            deleteCategory: deps.deleteCategory,
+            reorderCategories: deps.reorderCategories,
+          ),
+          child: const ShoppingCategoriesScreen(),
+        );
+      },
+    ),
+  ];
 
-  ShoppingListCubit _listCubit(ShoppingListDependencies deps) => ShoppingListCubit(
+  ShoppingListCubit _listCubit(ShoppingListDependencies deps) =>
+      ShoppingListCubit(
         watchList: deps.watchList,
         markPurchased: deps.markPurchased,
         undoPurchase: deps.undoPurchase,

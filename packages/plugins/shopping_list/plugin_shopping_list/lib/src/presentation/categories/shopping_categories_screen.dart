@@ -13,7 +13,8 @@ class ShoppingCategoriesScreen extends StatefulWidget {
   const ShoppingCategoriesScreen({super.key});
 
   @override
-  State<ShoppingCategoriesScreen> createState() => _ShoppingCategoriesScreenState();
+  State<ShoppingCategoriesScreen> createState() =>
+      _ShoppingCategoriesScreenState();
 }
 
 class _ShoppingCategoriesScreenState extends State<ShoppingCategoriesScreen> {
@@ -33,11 +34,14 @@ class _ShoppingCategoriesScreenState extends State<ShoppingCategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ShoppingListTranslations$shoppingList$categories$es categoryStrings = shoppingListStrings.shoppingList.categories;
-    final ShoppingCategoriesCubit cubit = context.read<ShoppingCategoriesCubit>();
+    final ShoppingListTranslations$shoppingList$categories$es categoryStrings =
+        shoppingListStrings.shoppingList.categories;
+    final ShoppingCategoriesCubit cubit = context
+        .read<ShoppingCategoriesCubit>();
     return BlocConsumer<ShoppingCategoriesCubit, ShoppingCategoriesState>(
-      listenWhen: (ShoppingCategoriesState previous, ShoppingCategoriesState current) =>
-          current.error != null && current.error != previous.error,
+      listenWhen:
+          (ShoppingCategoriesState previous, ShoppingCategoriesState current) =>
+              current.error != null && current.error != previous.error,
       listener: (BuildContext context, ShoppingCategoriesState state) {
         cubit.clearError();
         ScaffoldMessenger.of(context)
@@ -45,13 +49,19 @@ class _ShoppingCategoriesScreenState extends State<ShoppingCategoriesScreen> {
           ..showSnackBar(SnackBar(content: Text(errorMessage(state.error!))));
       },
       builder: (BuildContext context, ShoppingCategoriesState state) {
-        final ShoppingCategoriesState(:List<ShoppingCategory> categories) = state;
+        final ShoppingCategoriesState(:List<ShoppingCategory> categories) =
+            state;
         return Scaffold(
           appBar: AppTopBar(title: Text(categoryStrings.title)),
           body: state.loading
               ? const AppLoadingView()
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
                   children: <Widget>[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -81,8 +91,13 @@ class _ShoppingCategoriesScreenState extends State<ShoppingCategoriesScreen> {
                         padding: EdgeInsets.zero,
                         child: Column(
                           children: <Widget>[
-                            for (int i = 0; i < categories.length; i++) ...<Widget>[
-                              if (i > 0) const Divider(height: AppSizes.strokeThin),
+                            for (
+                              int i = 0;
+                              i < categories.length;
+                              i++
+                            ) ...<Widget>[
+                              if (i > 0)
+                                const Divider(height: AppSizes.strokeThin),
                               _CategoryRow(
                                 key: ValueKey<String>(categories[i].id),
                                 category: categories[i],
@@ -117,10 +132,12 @@ class _CategoryRow extends StatelessWidget {
   final ValueChanged<int> onMove;
 
   Future<void> _rename(BuildContext context) async {
-    final ShoppingCategoriesCubit cubit = context.read<ShoppingCategoriesCubit>();
+    final ShoppingCategoriesCubit cubit = context
+        .read<ShoppingCategoriesCubit>();
     final String? name = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => _RenameDialog(initialName: categoryName(category)),
+      builder: (BuildContext context) =>
+          _RenameDialog(initialName: categoryName(category)),
     );
     if (name != null) {
       await cubit.rename(category.id, name);
@@ -128,8 +145,10 @@ class _CategoryRow extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context) async {
-    final ShoppingListTranslations$shoppingList$categories$es categoryStrings = shoppingListStrings.shoppingList.categories;
-    final ShoppingCategoriesCubit cubit = context.read<ShoppingCategoriesCubit>();
+    final ShoppingListTranslations$shoppingList$categories$es categoryStrings =
+        shoppingListStrings.shoppingList.categories;
+    final ShoppingCategoriesCubit cubit = context
+        .read<ShoppingCategoriesCubit>();
     final int usage = await cubit.usage(category.id);
     if (!context.mounted) {
       return;
@@ -138,7 +157,9 @@ class _CategoryRow extends StatelessWidget {
     if (await showAppConfirmDialog(
       context,
       title: categoryStrings.deleteTitle(name: name),
-      message: usage == 0 ? categoryStrings.deleteUnused : categoryStrings.deleteInUse(n: usage),
+      message: usage == 0
+          ? categoryStrings.deleteUnused
+          : categoryStrings.deleteInUse(n: usage),
       confirmLabel: categoryStrings.delete(name: name),
       destructive: true,
     )) {
@@ -148,39 +169,37 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ShoppingListTranslations$shoppingList$categories$es categoryStrings = shoppingListStrings.shoppingList.categories;
+    final ShoppingListTranslations$shoppingList$categories$es categoryStrings =
+        shoppingListStrings.shoppingList.categories;
     final String name = categoryName(category);
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: AppSpacing.md),
-      title: Text(name),
-      trailing: Wrap(
-        children: <Widget>[
-          AppIconButton(
-            icon: AppIcons.arrowUp,
-            tooltip: categoryStrings.moveUp(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: isFirst ? null : () => onMove(-1),
-          ),
-          AppIconButton(
-            icon: AppIcons.arrowDown,
-            tooltip: categoryStrings.moveDown(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: isLast ? null : () => onMove(1),
-          ),
-          AppIconButton(
-            icon: AppIcons.pencil,
-            tooltip: categoryStrings.rename(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: () => _rename(context),
-          ),
-          AppIconButton(
-            icon: AppIcons.trash2,
-            tooltip: categoryStrings.delete(name: name),
-            variant: AppIconButtonVariant.subtle,
-            onPressed: () => _delete(context),
-          ),
-        ],
-      ),
+    return AppActionsTile(
+      title: name,
+      actions: <Widget>[
+        AppIconButton(
+          icon: AppIcons.arrowUp,
+          tooltip: categoryStrings.moveUp(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: isFirst ? null : () => onMove(-1),
+        ),
+        AppIconButton(
+          icon: AppIcons.arrowDown,
+          tooltip: categoryStrings.moveDown(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: isLast ? null : () => onMove(1),
+        ),
+        AppIconButton(
+          icon: AppIcons.pencil,
+          tooltip: categoryStrings.rename(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: () => _rename(context),
+        ),
+        AppIconButton(
+          icon: AppIcons.trash2,
+          tooltip: categoryStrings.delete(name: name),
+          variant: AppIconButtonVariant.subtle,
+          onPressed: () => _delete(context),
+        ),
+      ],
     );
   }
 }
@@ -196,7 +215,9 @@ class _RenameDialog extends StatefulWidget {
 }
 
 class _RenameDialogState extends State<_RenameDialog> {
-  late final TextEditingController _name = TextEditingController(text: widget.initialName);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initialName,
+  );
 
   @override
   void dispose() {
@@ -206,7 +227,8 @@ class _RenameDialogState extends State<_RenameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ShoppingListTranslations$shoppingList$categories$es categoryStrings = shoppingListStrings.shoppingList.categories;
+    final ShoppingListTranslations$shoppingList$categories$es categoryStrings =
+        shoppingListStrings.shoppingList.categories;
     return AlertDialog(
       title: Text(categoryStrings.renameTitle),
       content: SizedBox(
