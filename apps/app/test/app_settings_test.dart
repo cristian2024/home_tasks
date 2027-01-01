@@ -10,7 +10,8 @@ import 'helpers/in_memory_app_settings_repository.dart';
 
 void main() {
   group('SharedPreferencesAppSettingsRepository', () {
-    const SharedPreferencesAppSettingsRepository repository = SharedPreferencesAppSettingsRepository();
+    const SharedPreferencesAppSettingsRepository repository =
+        SharedPreferencesAppSettingsRepository();
 
     test('sin nada guardado devuelve los valores por defecto', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -18,36 +19,67 @@ void main() {
       expect(await repository.load(), const AppSettings());
     });
 
-    test('guarda y lee el tema y el idioma; con idioma nulo borra la clave', () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
+    test(
+      'guarda y lee el tema y el idioma; con idioma nulo borra la clave',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
 
-      await repository.save(const AppSettings(theme: AppThemePreference.dark, languageCode: 'en'));
-      expect(await repository.load(), const AppSettings(theme: AppThemePreference.dark, languageCode: 'en'));
+        await repository.save(
+          const AppSettings(theme: AppThemePreference.dark, languageCode: 'en'),
+        );
+        expect(
+          await repository.load(),
+          const AppSettings(theme: AppThemePreference.dark, languageCode: 'en'),
+        );
 
-      await repository.save(const AppSettings(theme: AppThemePreference.light));
-      final SharedPreferences preferences = await SharedPreferences.getInstance();
-      expect(preferences.containsKey(SharedPreferencesAppSettingsRepository.languageKey), isFalse);
-      expect(await repository.load(), const AppSettings(theme: AppThemePreference.light));
-    });
+        await repository.save(
+          const AppSettings(theme: AppThemePreference.light),
+        );
+        final SharedPreferences preferences =
+            await SharedPreferences.getInstance();
+        expect(
+          preferences.containsKey(
+            SharedPreferencesAppSettingsRepository.languageKey,
+          ),
+          isFalse,
+        );
+        expect(
+          await repository.load(),
+          const AppSettings(theme: AppThemePreference.light),
+        );
+      },
+    );
 
     test('guarda y lee la vista del inicio', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
 
       await repository.save(const AppSettings(homeLayout: HomeLayout.grid));
-      final SharedPreferences preferences = await SharedPreferences.getInstance();
-      expect(preferences.getString(SharedPreferencesAppSettingsRepository.homeLayoutKey), 'grid');
-      expect(await repository.load(), const AppSettings(homeLayout: HomeLayout.grid));
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
+      expect(
+        preferences.getString(
+          SharedPreferencesAppSettingsRepository.homeLayoutKey,
+        ),
+        'grid',
+      );
+      expect(
+        await repository.load(),
+        const AppSettings(homeLayout: HomeLayout.grid),
+      );
     });
 
-    test('un valor que ya no se reconoce se lee como el valor por defecto', () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        SharedPreferencesAppSettingsRepository.themeKey: 'sepia',
-        SharedPreferencesAppSettingsRepository.languageKey: '',
-        SharedPreferencesAppSettingsRepository.homeLayoutKey: 'mosaico',
-      });
+    test(
+      'un valor que ya no se reconoce se lee como el valor por defecto',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          SharedPreferencesAppSettingsRepository.themeKey: 'sepia',
+          SharedPreferencesAppSettingsRepository.languageKey: '',
+          SharedPreferencesAppSettingsRepository.homeLayoutKey: 'mosaico',
+        });
 
-      expect(await repository.load(), const AppSettings());
-    });
+        expect(await repository.load(), const AppSettings());
+      },
+    );
   });
 
   group('AppSettingsController', () {
@@ -59,7 +91,10 @@ void main() {
       localization = LocalizationCoordinator();
     });
 
-    AppSettingsController build({AppSettings initial = const AppSettings(), String system = 'es'}) {
+    AppSettingsController build({
+      AppSettings initial = const AppSettings(),
+      String system = 'es',
+    }) {
       final AppSettingsController controller = AppSettingsController(
         repository: repository,
         localization: localization,
@@ -70,13 +105,19 @@ void main() {
       return controller;
     }
 
-    test('al crearse aplica el idioma guardado o, si no hay, el del sistema', () {
-      build(system: 'en');
-      expect(localization.languageCode.value, 'en');
+    test(
+      'al crearse aplica el idioma guardado o, si no hay, el del sistema',
+      () {
+        build(system: 'en');
+        expect(localization.languageCode.value, 'en');
 
-      build(initial: const AppSettings(languageCode: 'es'), system: 'en');
-      expect(localization.languageCode.value, 'es');
-    });
+        build(
+          initial: const AppSettings(languageCode: 'es'),
+          system: 'en',
+        );
+        expect(localization.languageCode.value, 'es');
+      },
+    );
 
     test('guarda cada cambio una sola vez', () async {
       final AppSettingsController controller = build();
@@ -90,28 +131,39 @@ void main() {
     });
 
     test('cambiar la vista del inicio la guarda sin tocar el resto', () async {
-      final AppSettingsController controller = build(initial: const AppSettings(theme: AppThemePreference.dark));
+      final AppSettingsController controller = build(
+        initial: const AppSettings(theme: AppThemePreference.dark),
+      );
 
       await controller.setHomeLayout(HomeLayout.grid);
       await controller.setHomeLayout(HomeLayout.grid);
 
-      expect(repository.saved, const AppSettings(theme: AppThemePreference.dark, homeLayout: HomeLayout.grid));
+      expect(
+        repository.saved,
+        const AppSettings(
+          theme: AppThemePreference.dark,
+          homeLayout: HomeLayout.grid,
+        ),
+      );
       expect(repository.saves, 1);
     });
 
-    test('los cambios de idioma del sistema solo se aplican sin idioma fijado', () async {
-      final AppSettingsController controller = build();
+    test(
+      'los cambios de idioma del sistema solo se aplican sin idioma fijado',
+      () async {
+        final AppSettingsController controller = build();
 
-      controller.systemLocalesChanged(const <Locale>[Locale('en', 'US')]);
-      expect(localization.languageCode.value, 'en');
+        controller.systemLocalesChanged(const <Locale>[Locale('en', 'US')]);
+        expect(localization.languageCode.value, 'en');
 
-      await controller.setLanguage('es');
-      controller.systemLocalesChanged(const <Locale>[Locale('en', 'GB')]);
-      expect(localization.languageCode.value, 'es');
+        await controller.setLanguage('es');
+        controller.systemLocalesChanged(const <Locale>[Locale('en', 'GB')]);
+        expect(localization.languageCode.value, 'es');
 
-      await controller.setLanguage(null);
-      expect(localization.languageCode.value, 'en');
-      expect(repository.saved.languageCode, isNull);
-    });
+        await controller.setLanguage(null);
+        expect(localization.languageCode.value, 'en');
+        expect(repository.saved.languageCode, isNull);
+      },
+    );
   });
 }

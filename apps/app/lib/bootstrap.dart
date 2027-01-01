@@ -100,14 +100,16 @@ Future<AppEnvironment> bootstrapApp({
   DeviceEnvironment? device,
   DataSpace? space,
   List<DependencyModule>? adapters,
-  AppSettingsRepository settingsRepository = const SharedPreferencesAppSettingsRepository(),
+  AppSettingsRepository settingsRepository =
+      const SharedPreferencesAppSettingsRepository(),
   AssetBundle? assetBundle,
   ServiceLocator? locator,
   LocalizationCoordinator? localization,
   List<PluginFactory> pluginFactories = appPluginFactories,
 }) async {
   final ServiceLocator services = locator ?? ServiceLocator.instance;
-  final LocalizationCoordinator l10n = localization ?? LocalizationCoordinator.instance;
+  final LocalizationCoordinator l10n =
+      localization ?? LocalizationCoordinator.instance;
   l10n.register(
     'app',
     (String code) => i18n.LocaleSettings.setLocaleRawSync(code),
@@ -116,7 +118,11 @@ Future<AppEnvironment> bootstrapApp({
       return value is String ? value : null;
     },
   );
-  await injectTranslations(l10n, bundle: assetBundle ?? rootBundle, packages: injectedTranslationPackages);
+  await injectTranslations(
+    l10n,
+    bundle: assetBundle ?? rootBundle,
+    packages: injectedTranslationPackages,
+  );
   final AppSettings savedSettings = await settingsRepository.load();
   final AppSettingsController settings = AppSettingsController(
     repository: settingsRepository,
@@ -126,10 +132,14 @@ Future<AppEnvironment> bootstrapApp({
   );
 
   services
-    ..registerSingleton<EventBus>(EventBus(), dispose: (EventBus bus) => bus.dispose())
+    ..registerSingleton<EventBus>(
+      EventBus(),
+      dispose: (EventBus bus) => bus.dispose(),
+    )
     ..registerSingleton<IdGenerator>(const UuidV4Generator())
     ..registerSingleton<Clock>(const SystemClock());
-  for (final DependencyModule adapter in adapters ?? appAdaptersFor(space: space)) {
+  for (final DependencyModule adapter
+      in adapters ?? appAdaptersFor(space: space)) {
     await adapter.register(services);
   }
 
@@ -143,12 +153,13 @@ Future<AppEnvironment> bootstrapApp({
     PluginLifecycleManager(
       registry: registry,
       preferences: services.get<PluginPreferenceRepository>(),
-      onError: (String pluginId, Object error, StackTrace stackTrace) => developer.log(
-        'El plugin $pluginId falló',
-        name: 'home_utility_app',
-        error: error,
-        stackTrace: stackTrace,
-      ),
+      onError: (String pluginId, Object error, StackTrace stackTrace) =>
+          developer.log(
+            'El plugin $pluginId falló',
+            name: 'home_utility_app',
+            error: error,
+            stackTrace: stackTrace,
+          ),
     ),
   );
   await plugins.load();
@@ -156,16 +167,26 @@ Future<AppEnvironment> bootstrapApp({
   final SyncServices? sync = SyncServices.of(services);
   await sync?.controller.start();
 
-  final AppShortcutService? shortcutService = device?.shortcuts ??
-      (services.isRegistered<AppShortcutService>() ? services.get<AppShortcutService>() : null);
+  final AppShortcutService? shortcutService =
+      device?.shortcuts ??
+      (services.isRegistered<AppShortcutService>()
+          ? services.get<AppShortcutService>()
+          : null);
   final AppShortcutsPublisher? shortcuts = shortcutService == null
       ? null
-      : (AppShortcutsPublisher(service: shortcutService, plugins: plugins, localization: l10n)..start());
+      : (AppShortcutsPublisher(
+          service: shortcutService,
+          plugins: plugins,
+          localization: l10n,
+        )..start());
 
   SpaceHouseholdTracker? householdTracker;
   if (device != null && space != null && sync != null) {
-    householdTracker =
-        SpaceHouseholdTracker(directory: device.spaces, spaceId: space.id, households: sync.households);
+    householdTracker = SpaceHouseholdTracker(
+      directory: device.spaces,
+      spaceId: space.id,
+      households: sync.households,
+    );
     await householdTracker.start();
   }
 

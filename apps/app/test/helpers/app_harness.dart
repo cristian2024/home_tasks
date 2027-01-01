@@ -28,7 +28,11 @@ import 'in_memory_app_settings_repository.dart';
 
 /// Plugin mínimo para probar la app con más de un módulo.
 class FakeHomePlugin implements HomePlugin {
-  FakeHomePlugin(this.id, {this.available = true, this.failOnInitialize = false});
+  FakeHomePlugin(
+    this.id, {
+    this.available = true,
+    this.failOnInitialize = false,
+  });
 
   @override
   final String id;
@@ -67,12 +71,19 @@ class FakeHomePlugin implements HomePlugin {
 
   @override
   List<RouteBase> get routes => <RouteBase>[
-        GoRoute(path: route, builder: (_, _) => Scaffold(appBar: AppBar(title: Text('Pantalla $id')))),
-      ];
+    GoRoute(
+      path: route,
+      builder: (_, _) => Scaffold(appBar: AppBar(title: Text('Pantalla $id'))),
+    ),
+  ];
 
   @override
-  Widget buildDashboardTile(BuildContext context) =>
-      Card(child: ListTile(title: Text('Tarjeta $id'), onTap: () => GoRouter.of(context).push(route)));
+  Widget buildDashboardTile(BuildContext context) => Card(
+    child: ListTile(
+      title: Text('Tarjeta $id'),
+      onTap: () => GoRouter.of(context).push(route),
+    ),
+  );
 }
 
 /// Entorno de la app sin base de datos: plugin real con hardware falso y
@@ -96,17 +107,20 @@ class AppHarness {
     InMemoryTaskListRepository? tasks,
     SyncServices? sync,
     AppShortcutService? shortcuts,
-  })  : extraPlugins = extraPlugins,
-        items = items ?? InMemoryHouseholdItemRepository(),
-        shoppingItems = shoppingItems ?? InMemoryShoppingListRepository(),
-        tasks = tasks ?? InMemoryTaskListRepository(),
-        locator = locator ?? ServiceLocator(),
-        preferences = InMemoryPluginPreferenceRepository(),
-        settingsRepository = InMemoryAppSettingsRepository(savedSettings) {
+  }) : extraPlugins = extraPlugins,
+       items = items ?? InMemoryHouseholdItemRepository(),
+       shoppingItems = shoppingItems ?? InMemoryShoppingListRepository(),
+       tasks = tasks ?? InMemoryTaskListRepository(),
+       locator = locator ?? ServiceLocator(),
+       preferences = InMemoryPluginPreferenceRepository(),
+       settingsRepository = InMemoryAppSettingsRepository(savedSettings) {
     // Como bootstrapApp: el EventBus va en el scope raíz, compartido por
     // todos los plugins.
     this.locator
-      ..registerSingleton<EventBus>(EventBus(), dispose: (EventBus bus) => bus.dispose())
+      ..registerSingleton<EventBus>(
+        EventBus(),
+        dispose: (EventBus bus) => bus.dispose(),
+      )
       ..registerSingleton<HouseholdItemRepository>(this.items)
       ..registerSingleton<ShoppingListRepository>(this.shoppingItems)
       ..registerSingleton<TaskListRepository>(this.tasks);
@@ -121,13 +135,15 @@ class AppHarness {
     localization.register(
       'fakes',
       (_) {},
-      translate: (String key) => key.endsWith('.name') ? 'Módulo ${key.split('.').first}' : null,
+      translate: (String key) =>
+          key.endsWith('.name') ? 'Módulo ${key.split('.').first}' : null,
     );
     final PluginRegistry registry = createPluginRegistry(
       locator: this.locator,
       localization: localization,
       factories: <PluginFactory>[
-        (ServiceLocator locator, LocalizationCoordinator localization) => ItemTrackerPlugin(
+        (ServiceLocator locator, LocalizationCoordinator localization) =>
+            ItemTrackerPlugin(
               locator: locator,
               localization: localization,
               cameraScannerFactory: FakeCameraScanner.new,
@@ -136,15 +152,18 @@ class AppHarness {
             )..registerLocalization(),
         if (includeShoppingList)
           (ServiceLocator locator, LocalizationCoordinator localization) =>
-              ShoppingListPlugin(locator: locator, localization: localization)..registerLocalization(),
+              ShoppingListPlugin(locator: locator, localization: localization)
+                ..registerLocalization(),
         if (includeTaskList)
           (ServiceLocator locator, LocalizationCoordinator localization) =>
-              TaskListPlugin(locator: locator, localization: localization)..registerLocalization(),
+              TaskListPlugin(locator: locator, localization: localization)
+                ..registerLocalization(),
         for (final HomePlugin plugin in extraPlugins) (_, _) => plugin,
       ],
     );
-    final PluginController plugins =
-        PluginController(PluginLifecycleManager(registry: registry, preferences: preferences));
+    final PluginController plugins = PluginController(
+      PluginLifecycleManager(registry: registry, preferences: preferences),
+    );
     environment = AppEnvironment(
       locator: this.locator,
       localization: localization,
@@ -159,7 +178,11 @@ class AppHarness {
       sync: sync,
       shortcuts: shortcuts == null
           ? null
-          : AppShortcutsPublisher(service: shortcuts, plugins: plugins, localization: localization),
+          : AppShortcutsPublisher(
+              service: shortcuts,
+              plugins: plugins,
+              localization: localization,
+            ),
     );
   }
 
@@ -180,7 +203,12 @@ class AppHarness {
     // Como bootstrapApp.
     await environment.sync?.controller.start();
     environment.shortcuts?.start();
-    await tester.pumpWidget(HomeUtilityApp(environment: environment, initialLocation: initialLocation));
+    await tester.pumpWidget(
+      HomeUtilityApp(
+        environment: environment,
+        initialLocation: initialLocation,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
