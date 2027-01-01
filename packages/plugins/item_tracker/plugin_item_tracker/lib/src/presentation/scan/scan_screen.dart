@@ -1,7 +1,6 @@
 import 'package:core_hardware/core_hardware.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:item_tracker_domain/item_tracker_domain.dart';
@@ -9,6 +8,7 @@ import 'package:item_tracker_domain/item_tracker_domain.dart';
 import '../../domain/use_cases/create_item.dart';
 import '../../i18n/strings.g.dart';
 import '../code/item_code.dart';
+import '../common/announce.dart';
 import '../common/item_tracker_l10n.dart';
 import '../item_tracker_routes.dart';
 import 'scan_bloc.dart';
@@ -85,14 +85,14 @@ class ScanScreen extends StatelessWidget {
       return;
     }
     if (outcome.fromScanner) {
-      // Anuncio para TalkBack / VoiceOver (§14.4).
-      await SemanticsService.sendAnnouncement(
-        View.of(context),
+      // Anuncio para TalkBack / VoiceOver (§14.4). No se espera: con VoiceOver
+      // activo, iOS no lo confirma nunca y la pantalla no seguiría.
+      announce(
+        context,
         itemTrackerStrings.itemTracker.scan.readAnnouncement(
           type: identifierTypeLabel(outcome.type),
           value: outcome.rawValue,
         ),
-        Directionality.of(context),
       );
     }
     if (!context.mounted) {
