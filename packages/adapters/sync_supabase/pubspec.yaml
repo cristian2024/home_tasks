@@ -1,0 +1,30 @@
+name: sync_supabase
+description: Adaptador de SyncMailbox (core_sync) sobre un proyecto de Supabase - buzón cifrado para sincronizar fuera de casa, por HTTPS y sin su SDK.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  core_di:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/core/core_di
+      tag_pattern: core_di-v{{version}}
+    version: ^0.1.2
+  core_sync: ^0.1.2
+  equatable: ^3.0.0
+  http: ^1.6.0
+
+dev_dependencies:
+  core_utils:
+    git:
+      url: https://github.com/cristian2024/flutter_shared.git
+      path: packages/shared/core_utils
+      tag_pattern: core_utils-v{{version}}
+    version: ^0.1.2
+  flutter_lints: ^6.0.0
+  test: ^1.28.0
