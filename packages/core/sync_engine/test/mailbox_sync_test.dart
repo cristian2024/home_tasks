@@ -142,6 +142,20 @@ void main() {
     expect(a.store.entities.keys, unorderedEquals(<String>['leche', 'pan']));
   });
 
+  test('los resultados se comparan por valor', () async {
+    final SimulatedDevice a = (await _apart(1, server)).single;
+    await a.mailboxSync.sync(_address);
+
+    expect(
+      await a.mailboxSync.sync(_address),
+      await a.mailboxSync.sync(_address),
+    );
+    expect(
+      MailboxSetting.fromJson(const MailboxSetting(address: 'x').toJson()),
+      const MailboxSetting(address: 'x'),
+    );
+  });
+
   test('sin nada nuevo hace una sola petición', () async {
     final SimulatedDevice a = (await _apart(1, server)).single;
     await a.mailboxSync.sync(_address);
@@ -301,9 +315,18 @@ void main() {
       final MailboxAccess old = await _accessOf(a);
       await a.households.expel(devices.last.deviceId);
 
-      server.failure = MailboxFailure.unreachable;
-      await a.mailboxSync.closePending();
-      expect(await a.households.mailboxes.closings(householdId), hasLength(1));
+      for (final MailboxFailure failure in <MailboxFailure>[
+        MailboxFailure.unreachable,
+        MailboxFailure.paused,
+        MailboxFailure.full,
+      ]) {
+        server.failure = failure;
+        await a.mailboxSync.closePending();
+        expect(
+          await a.households.mailboxes.closings(householdId),
+          hasLength(1),
+        );
+      }
 
       server.failure = null;
       await a.mailboxSync.closePending();
@@ -330,6 +353,14 @@ void main() {
           MailboxClosing(
             address: _address,
             access: MailboxAccess(mailboxId: 'otro', token: 't'),
+          ),
+        );
+
+        await store.addClosing(
+          householdId,
+          MailboxClosing(
+            address: ' ',
+            access: MailboxAccess(mailboxId: 'sin-servidor', token: 't'),
           ),
         );
 
