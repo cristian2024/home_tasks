@@ -44,8 +44,10 @@ Future<T?> showAppActionSheet<T>(
 }) => showAppBottomSheet<T>(
   context,
   builder: (BuildContext context) => Semantics(
-    label: label,
-    namesRoute: true,
+    // Con el título a la vista, es él quien nombra la hoja: así no se lee dos
+    // veces.
+    label: showLabel ? null : label,
+    namesRoute: !showLabel,
     explicitChildNodes: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,6 +56,7 @@ Future<T?> showAppActionSheet<T>(
         if (showLabel)
           Semantics(
             header: true,
+            namesRoute: true,
             child: Text(label, style: Theme.of(context).textTheme.titleLarge),
           ),
         _ActionGroup<T>(actions: actions),

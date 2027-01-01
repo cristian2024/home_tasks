@@ -123,59 +123,66 @@ class _AppliedOption extends StatelessWidget {
     final AppThemeColors colors = AppThemeColors.of(context);
     final String? description = this.description;
     return MergeSemantics(
-      child: Material(
-        color: colors.bgBrandSubtle,
-        borderRadius: BorderRadius.circular(AppRadii.small),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AppSizes.minTouchTarget,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s300),
-              child: Row(
-                children: <Widget>[
-                  ExcludeSemantics(
-                    child: Icon(
-                      AppIcons.check,
-                      size: AppSizes.iconCompact,
-                      color: colors.textBrand,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: Material(
+          color: colors.bgBrandSubtle,
+          borderRadius: BorderRadius.circular(AppRadii.small),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSizes.minTouchTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s300),
+                child: Row(
+                  children: <Widget>[
+                    ExcludeSemantics(
+                      child: Icon(
+                        AppIcons.check,
+                        size: AppSizes.iconCompact,
+                        color: colors.textBrand,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: <Widget>[
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              label,
-                              style: textTheme.labelLarge?.copyWith(
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            if (description != null)
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: <Widget>[
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
                               Text(
-                                description,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: colors.textSecondary,
+                                label,
+                                style: textTheme.labelLarge?.copyWith(
+                                  color: colors.textPrimary,
                                 ),
                               ),
-                          ],
-                        ),
-                        AppBadge(label: appliedLabel, tone: AppBadgeTone.brand),
-                      ],
+                              if (description != null)
+                                Text(
+                                  description,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          AppBadge(
+                            label: appliedLabel,
+                            tone: AppBadgeTone.brand,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

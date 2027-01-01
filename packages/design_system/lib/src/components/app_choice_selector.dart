@@ -104,7 +104,13 @@ class AppChoiceSelector<T> extends StatelessWidget {
                   Icon(icon, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: AppSpacing.md),
                 ],
-                Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
+                // El nombre ya lo lleva el grupo de opciones: aquí se leería
+                // dos veces.
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(label, style: theme.textTheme.labelLarge),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/app_sizes.dart';
 import '../tokens/app_spacing.dart';
+import '../tokens/app_text_scale.dart';
 import '../tokens/app_theme_colors.dart';
 import 'field_error.dart';
 
@@ -57,6 +58,9 @@ class AppTextField extends FormField<String> {
   /// Parte de [maxLength] a partir de la cual se muestra el contador.
   static const double counterThreshold = 0.8;
   static const int multilineMinLines = 2;
+
+  /// Líneas que puede ocupar [hint] con el texto grande.
+  static const int largeHintLines = 3;
 
   final String label;
   final TextEditingController? controller;
@@ -262,6 +266,10 @@ class AppTextFieldState extends FormFieldState<String> {
             autofocus: field.autofocus,
             decoration: InputDecoration(
               hintText: field.hint,
+              // Con el texto grande, el ejemplo no cabe en una línea.
+              hintMaxLines: AppTextScale.isLarge(context)
+                  ? AppTextField.largeHintLines
+                  : null,
               error: shownError == null ? null : FieldError(shownError),
               helperText: field.helperText,
               helperMaxLines: 3,

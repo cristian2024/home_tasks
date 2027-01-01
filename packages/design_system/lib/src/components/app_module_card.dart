@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/app_spacing.dart';
+import '../tokens/app_text_scale.dart';
 import '../tokens/app_theme_colors.dart';
 import 'app_card.dart';
 import 'app_icon_box.dart';
 
 /// Tarjeta de un módulo en la pantalla de inicio: icono, [title], un [summary]
 /// corto con sus [badges] y, debajo, sus [actions] (normalmente [AppButton]) a
-/// partes iguales.
+/// partes iguales. Con el texto grande, las acciones van una debajo de otra.
 ///
 /// Con [onTap], toda la tarjeta es un botón que se anuncia con su título, su
 /// resumen y sus etiquetas. No combinarlo con [actions].
@@ -76,12 +77,19 @@ class AppModuleCard extends StatelessWidget {
           ),
           if (actions.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
-            Row(
-              spacing: AppSpacing.sm,
-              children: <Widget>[
-                for (final Widget action in actions) Expanded(child: action),
-              ],
-            ),
+            if (AppTextScale.isLarge(context))
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: actions,
+              )
+            else
+              Row(
+                spacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final Widget action in actions) Expanded(child: action),
+                ],
+              ),
           ],
         ],
       ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../tokens/app_spacing.dart';
+import '../tokens/app_text_scale.dart';
 
 /// Grilla desplazable de accesos rápidos ([AppShortcutTile]).
 ///
@@ -24,14 +25,19 @@ class AppShortcutGrid extends StatelessWidget {
   final EdgeInsets padding;
 
   /// Columnas para [width], el ancho sin los márgenes.
-  static int columnsFor(double width) =>
-      math.max(minColumns, width ~/ minTileWidth);
+  /// Con el texto ampliado ([textScale]), las casillas son más anchas y caben
+  /// menos.
+  static int columnsFor(double width, {double textScale = 1}) =>
+      math.max(minColumns, width ~/ (minTileWidth * math.max(1, textScale)));
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (BuildContext context, BoxConstraints constraints) {
       final double width = constraints.maxWidth - padding.horizontal;
-      final int columns = columnsFor(width);
+      final int columns = columnsFor(
+        width,
+        textScale: AppTextScale.of(context),
+      );
       final double tileWidth = (width / columns).floorToDouble();
       return SingleChildScrollView(
         padding: padding,

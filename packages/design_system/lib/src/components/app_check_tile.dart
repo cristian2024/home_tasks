@@ -203,10 +203,14 @@ class _AppCheckTileState extends State<AppCheckTile> {
         color: widget.highlighted
             ? colors.bgBrandSubtle
             : colors.bgBrandSubtle.withValues(alpha: 0),
-        child: InkWell(
-          onTap: widget.onTap,
-          onFocusChange: (bool focused) => setState(() => _focused = focused),
-          child: row,
+        // Con [semanticLabel], el botón es el nodo que envuelve la fila.
+        child: Semantics(
+          button: semanticLabel == null && widget.onTap != null ? true : null,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: (bool focused) => setState(() => _focused = focused),
+            child: row,
+          ),
         ),
       ),
     );
