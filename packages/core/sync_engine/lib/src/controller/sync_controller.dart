@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:core_sync/core_sync.dart';
 import 'package:core_utils/core_utils.dart';
 
+import '../engine/mailbox_sync.dart';
 import '../engine/sync_engine.dart';
 import '../engine/sync_session.dart';
 import '../household/household_keys.dart';
 import '../household/household_service.dart';
 import '../sync_engine_exception.dart';
+import 'mailbox_status.dart';
 import 'sync_status.dart';
 
 /// Decide cuándo sincronizar y publica el estado.
@@ -19,6 +22,9 @@ import 'sync_status.dart';
 /// - con [syncNow] (el botón «Sincronizar ahora») y al volver a primer plano
 ///   ([resume]).
 ///
+/// Si el hogar tiene buzón remoto, sincroniza también con él en esos momentos,
+/// cada [mailboxInterval] y al pasar a segundo plano ([pause]).
+///
 /// Acepta las sesiones que abren los demás.
 class SyncController {
   SyncController({
@@ -29,16 +35,23 @@ class SyncController {
     required SyncStateRepository state,
     required HlcClock hlcClock,
     Clock clock = const SystemClock(),
+    MailboxSync? mailbox,
     this.debounce = const Duration(seconds: 2),
+    this.mailboxInterval = const Duration(seconds: 30),
   }) : _engine = engine,
        _households = households,
        _log = log,
        _transports = transports,
        _state = state,
        _hlcClock = hlcClock,
-       _clock = clock;
+       _clock = clock,
+       _mailbox = mailbox;
 
   final Duration debounce;
+
+  /// Cada cuánto se consulta el buzón remoto con la app abierta.
+  final Duration mailboxInterval;
+
   final SyncEngine _engine;
   final HouseholdService _households;
   final ChangeLog _log;
@@ -46,6 +59,7 @@ class SyncController {
   final SyncStateRepository _state;
   final HlcClock _hlcClock;
   final Clock _clock;
+  final MailboxSync? _mailbox;
 
   final StreamController<SyncStatus> _statusChanges =
       StreamController<SyncStatus>.broadcast(sync: true);
@@ -66,6 +80,21 @@ class SyncController {
   int _sessions = 0;
   int _ownSeq = 0;
   Timer? _debounceTimer;
+
+  /// Con hogar, arrancado y en primer plano.
+  bool _active = false;
+  String? _mailboxAddress;
+
+  /// Lo que se sabe que tiene el buzón.
+  VersionVector? _mailboxVector;
+  Future<void>? _mailboxTask;
+
+  /// Algo cambió con una sincronización del buzón en curso: hay que repetirla.
+  bool _mailboxAgain = false;
+
+  /// Servidores que se dejaron de usar y aún no saben cuál es el nuevo.
+  final Set<String> _formerAddresses = <String>{};
+  Timer? _mailboxTimer;
 
   SyncStatus get status => _status;
 
@@ -101,6 +130,10 @@ class SyncController {
         ),
       )
       ..add(_log.watchVector().listen(_onVector));
+    final MailboxSync? mailbox = _mailbox;
+    if (mailbox != null) {
+      _subscriptions.add(mailbox.watchAddress().listen(_onMailboxAddress));
+    }
   }
 
   /// Detiene los transportes y deja de seguir el hogar y los cambios. Corta
@@ -115,21 +148,34 @@ class SyncController {
     }
     _subscriptions.clear();
     await _householdTask;
+    _deactivate();
     await _stopTransports();
+    _mailbox?.cancel();
     await _engine.closeSessions();
     await Future.wait(List<Future<void>>.of(_runningSessions));
     await _state.saveLastHlc(_hlcClock.last);
     _update(_status.copyWith(phase: SyncPhase.disabled));
   }
 
-  /// La app pasa a segundo plano: detiene los transportes.
+  /// La app pasa a segundo plano: detiene los transportes y sube al buzón los
+  /// cambios que falten. Termina cuando están subidos o no se puede.
   Future<void> pause() async {
     _paused = true;
     _debounceTimer?.cancel();
     await _householdTask;
+    _deactivate();
     await _stopTransports();
     await _state.saveLastHlc(_hlcClock.last);
     _update(_status.copyWith(phase: SyncPhase.disabled));
+    final int uploaded = _mailboxVector?[_hlcClock.deviceId] ?? 0;
+    if (_started && _mailboxAddress != null && uploaded < _ownSeq) {
+      await _syncMailbox();
+    }
+  }
+
+  void _deactivate() {
+    _active = false;
+    _mailboxTimer?.cancel();
   }
 
   /// La app vuelve a primer plano: arranca los transportes y sincroniza.
@@ -139,9 +185,17 @@ class SyncController {
     await syncNow();
   }
 
-  /// Sincroniza con todos los dispositivos visibles, uno detrás de otro.
+  /// Sincroniza con todos los dispositivos visibles, uno detrás de otro, y a
+  /// la vez con el buzón remoto.
   Future<void> syncNow() async {
     await _householdTask;
+    await Future.wait(<Future<void>>[
+      _syncVisible(),
+      if (_active) _syncMailbox(),
+    ]);
+  }
+
+  Future<void> _syncVisible() async {
     for (final SyncTransport transport in _transports.all) {
       for (final SyncEndpoint endpoint in List<SyncEndpoint>.of(
         _endpoints[transport.id] ?? const <SyncEndpoint>[],
@@ -152,8 +206,19 @@ class SyncController {
   }
 
   Future<void> _onHousehold(Household? household) {
+    if (household != _household) {
+      // Lo que esté en curso usa la clave anterior.
+      _mailbox?.cancel();
+      _mailboxVector = null;
+      _formerAddresses.clear();
+    }
     _household = household;
+    if (household == null) {
+      _mailboxAddress = null;
+      _updateMailboxAddress();
+    }
     return _householdTask = _householdTask.then((_) async {
+      _deactivate();
       await _stopTransports();
       final HouseholdKeys? keys = household == null
           ? null
@@ -188,6 +253,8 @@ class SyncController {
           phase: _sessions > 0 ? SyncPhase.syncing : SyncPhase.idle,
         ),
       );
+      _active = true;
+      await _loadMailbox();
     });
   }
 
@@ -251,13 +318,15 @@ class SyncController {
   Future<void> _accept(SyncChannel channel) =>
       _session(() => _engine.accept(channel));
 
-  Future<void> _session(Future<SyncSessionResult> Function() run) {
-    late final Future<void> session;
-    session = _runSession(
-      run,
-    ).whenComplete(() => _runningSessions.remove(session));
-    _runningSessions.add(session);
-    return session;
+  Future<void> _session(Future<SyncSessionResult> Function() run) =>
+      _track(_runSession(run));
+
+  /// Anota [task] para que [stop] la espere.
+  Future<void> _track(Future<void> task) {
+    late final Future<void> tracked;
+    tracked = task.whenComplete(() => _runningSessions.remove(tracked));
+    _runningSessions.add(tracked);
+    return tracked;
   }
 
   Future<void> _runSession(Future<SyncSessionResult> Function() run) async {
@@ -289,26 +358,161 @@ class SyncController {
       _status.copyWith(
         phase: _sessions > 0
             ? SyncPhase.syncing
-            : (_transportSubscriptions.isEmpty
-                  ? SyncPhase.disabled
-                  : SyncPhase.idle),
+            : (_active ? SyncPhase.idle : SyncPhase.disabled),
         lastError: () => error,
       ),
     );
   }
 
   void _updatePending() {
-    if (_peerVectors.isEmpty) {
+    final List<VersionVector> delivered = <VersionVector>[
+      ..._peerVectors.values,
+      ?_mailboxVector,
+    ];
+    if (delivered.isEmpty) {
       return;
     }
-    final int delivered = _peerVectors.values
+    final int deliveredSeq = delivered
         .map((VersionVector vector) => vector[_hlcClock.deviceId])
-        .reduce((int a, int b) => a > b ? a : b);
-    _update(
-      _status.copyWith(
-        pendingChanges: _ownSeq > delivered ? _ownSeq - delivered : 0,
-      ),
+        .reduce(max);
+    _update(_status.copyWith(pendingChanges: max(0, _ownSeq - deliveredSeq)));
+  }
+
+  Future<void> _loadMailbox() async {
+    final String? address = await _mailbox?.address();
+    if (!_active) {
+      return;
+    }
+    _mailboxAddress = address;
+    _updateMailboxAddress();
+    _mailboxTimer?.cancel();
+    if (address == null) {
+      return;
+    }
+    _mailboxTimer = Timer.periodic(
+      mailboxInterval,
+      (_) => unawaited(_syncMailbox()),
     );
+    unawaited(_syncMailbox());
+  }
+
+  /// Estado del buzón con la dirección actual. Si es la misma, lo conserva.
+  void _updateMailboxAddress() {
+    final String? address = _mailboxAddress;
+    if (_status.mailbox?.address != address) {
+      _update(
+        _status.copyWith(
+          mailbox: () =>
+              address == null ? null : MailboxStatus(address: address),
+        ),
+      );
+    }
+  }
+
+  void _onMailboxAddress(String? address) {
+    final String? former = _mailboxAddress;
+    if (!_active || address == former) {
+      return;
+    }
+    _mailboxAddress = address;
+    _mailboxVector = null;
+    if (former != null &&
+        (_household?.isCreator(_hlcClock.deviceId) ?? false)) {
+      // Quien solo sincroniza por ahí no se enteraría del cambio.
+      _formerAddresses.add(former);
+      unawaited(_syncMailbox());
+    }
+    unawaited(_loadMailbox());
+  }
+
+  /// Sincroniza con el buzón. Si ya lo está haciendo, lo repite al acabar y
+  /// devuelve el mismo futuro.
+  Future<void> _syncMailbox() {
+    final Future<void>? running = _mailboxTask;
+    if (running != null) {
+      _mailboxAgain = true;
+      return running;
+    }
+    return _mailboxTask = _track(
+      Future<void>.microtask(_runMailbox),
+    ).whenComplete(() => _mailboxTask = null);
+  }
+
+  Future<void> _runMailbox() async {
+    final MailboxSync? mailbox = _mailbox;
+    do {
+      _mailboxAgain = false;
+      final String? address = _mailboxAddress;
+      if (mailbox != null && _started && address != null) {
+        await _syncWithMailbox(mailbox, address);
+      }
+      while (mailbox != null && _started && _formerAddresses.isNotEmpty) {
+        final String former = _formerAddresses.first;
+        _formerAddresses.remove(former);
+        await _sayGoodbye(mailbox, former);
+      }
+    } while (_mailboxAgain && _started);
+  }
+
+  Future<void> _syncWithMailbox(MailboxSync mailbox, String address) async {
+    final Household? household = _household;
+    _updateMailbox(
+      address,
+      (MailboxStatus status) => status.copyWith(syncing: true),
+    );
+    MailboxProblem? problem;
+    try {
+      final MailboxSyncResult result = await mailbox.sync(address);
+      if (household == _household && address == _mailboxAddress) {
+        _mailboxVector = result.delivered;
+        _updatePending();
+        final DateTime now = _clock.nowUtc();
+        _update(_status.copyWith(lastSyncAt: now));
+        _updateMailbox(
+          address,
+          (MailboxStatus status) => status.copyWith(lastSyncAt: now),
+        );
+      }
+      problem = result.unreadable > 0 ? MailboxProblem.unreadable : null;
+      await mailbox.closePending();
+    } on SyncMailboxException catch (error) {
+      problem = MailboxProblem.of(error.failure);
+    } on InvalidMailboxAddressException {
+      problem = MailboxProblem.invalidAddress;
+    } on SyncTransportException {
+      // El corte es nuestro (se detuvo o cambió el hogar): no es un problema.
+      problem = null;
+    } on NotInHouseholdException {
+      problem = null;
+    } on Object {
+      problem = MailboxProblem.unknown;
+    }
+    _updateMailbox(
+      address,
+      (MailboxStatus status) =>
+          status.copyWith(syncing: false, problem: () => problem),
+    );
+  }
+
+  /// Deja en un servidor que ya no se usa el cambio de dirección. Si no
+  /// responde, los demás la reciben en casa o con el QR.
+  Future<void> _sayGoodbye(MailboxSync mailbox, String address) async {
+    try {
+      await mailbox.sync(address);
+    } on Object {
+      // Lo mismo da por qué: ya no es el servidor del hogar.
+    }
+  }
+
+  /// Cambia el estado del buzón si sigue siendo el de [address].
+  void _updateMailbox(
+    String address,
+    MailboxStatus Function(MailboxStatus status) change,
+  ) {
+    final MailboxStatus? mailbox = _status.mailbox;
+    if (mailbox != null && mailbox.address == address) {
+      _update(_status.copyWith(mailbox: () => change(mailbox)));
+    }
   }
 
   void _update(SyncStatus status) {

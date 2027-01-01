@@ -9,6 +9,9 @@ class HouseholdKeys {
   HouseholdKeys(this.household, Uint8List key, this._cipher)
     : _key = Uint8List.fromList(key);
 
+  /// Bytes del id de un buzón: múltiplo de 3, para que no lleve relleno.
+  static const int _mailboxIdLength = 18;
+
   final Household household;
   final Uint8List _key;
   final SyncCipher _cipher;
@@ -27,6 +30,19 @@ class HouseholdKeys {
       key: await _derive('discovery'),
     );
     return base64Url.encode(mac.sublist(0, 12));
+  }
+
+  /// Acceso al buzón remoto del hogar en esta época. El id es un MAC truncado
+  /// y el token una clave propia: ninguno revela el hogar ni descifra nada.
+  Future<MailboxAccess> mailboxAccess() async {
+    final Uint8List mac = await _cipher.mac(
+      _bytes('mailbox'),
+      key: await _derive('mailbox-id'),
+    );
+    return MailboxAccess(
+      mailboxId: base64Url.encode(mac.sublist(0, _mailboxIdLength)),
+      token: base64Url.encode(await _derive('mailbox-token')),
+    );
   }
 
   /// Datos asociados al cifrar un registro: lo ligan al hogar, a la época y a

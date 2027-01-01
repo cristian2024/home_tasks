@@ -11,10 +11,12 @@ import 'package:core_utils/core_utils.dart';
 
 import '../controller/sync_controller.dart';
 import '../engine/local_recorder.dart';
+import '../engine/mailbox_sync.dart';
 import '../engine/sync_engine.dart';
 import '../engine/sync_session.dart';
 import '../household/household_invitation.dart';
 import '../household/household_keys.dart';
+import '../household/household_mailbox.dart';
 import '../household/household_service.dart';
 import '../inbox/conflict_inbox.dart';
 import '../sync_module.dart';
@@ -33,7 +35,9 @@ class SimulatedDevice {
     required InMemorySyncNetwork network,
     required Clock clock,
     required IdGenerator ids,
+    SyncMailboxConnector? mailboxes,
     Duration debounce = const Duration(milliseconds: 10),
+    Duration mailboxInterval = const Duration(seconds: 30),
   }) async {
     final ServiceLocator services = ServiceLocator();
     final InMemorySyncTransport transport = network.transport();
@@ -52,6 +56,9 @@ class SimulatedDevice {
       ..registerSingleton<SyncCipher>(
         FakeSyncCipher(random: Random(name.hashCode)),
       );
+    if (mailboxes != null) {
+      services.registerSingleton<SyncMailboxConnector>(mailboxes);
+    }
     SyncTransports.of(services).add(transport);
     SyncParticipants.of(services).add(store);
     await SyncModule(
@@ -59,6 +66,7 @@ class SimulatedDevice {
       clock: clock,
       ids: ids,
       debounce: debounce,
+      mailboxInterval: mailboxInterval,
     ).register(services);
     return SimulatedDevice._(name, services, transport, store);
   }
@@ -75,6 +83,8 @@ class SimulatedDevice {
   SyncEngine get engine => services.get<SyncEngine>();
   HouseholdService get households => services.get<HouseholdService>();
   SyncController get controller => services.get<SyncController>();
+  HouseholdMailbox get mailbox => services.get<HouseholdMailbox>();
+  MailboxSync get mailboxSync => services.get<MailboxSync>();
   ConflictInbox get inbox => services.get<ConflictInbox>();
   SyncStateRepository get state => services.get<SyncStateRepository>();
 
@@ -115,6 +125,19 @@ class SimulatedDevice {
     }
   }
 
+  /// Sincroniza con el buzón del hogar. Devuelve `null` si no tiene o falla.
+  Future<MailboxSyncResult?> syncWithMailbox() async {
+    final String? address = await mailboxSync.address();
+    if (address == null) {
+      return null;
+    }
+    try {
+      return await mailboxSync.sync(address);
+    } on SyncMailboxException {
+      return null;
+    }
+  }
+
   /// Espera a que terminen las sesiones aceptadas.
   Future<void> settle() async {
     while (_accepted.isNotEmpty) {
@@ -146,11 +169,18 @@ class SyncSimulator {
     this.clock,
     this.devices,
     this._random,
+    this.mailbox,
+    this.devicesMeet,
   );
 
+  /// Con [mailbox], el hogar usa ese servidor como buzón remoto y los fallos
+  /// aleatorios incluyen los suyos. Con [devicesMeet] `false`, los
+  /// dispositivos nunca se ven en la red: solo les queda el buzón.
   static Future<SyncSimulator> create({
     required int devices,
     required int seed,
+    InMemoryMailboxServer? mailbox,
+    bool devicesMeet = true,
   }) async {
     final Random random = Random(seed);
     final InMemorySyncNetwork network = InMemorySyncNetwork();
@@ -163,18 +193,38 @@ class SyncSimulator {
           network: network,
           clock: clock,
           ids: ids,
+          mailboxes: mailbox == null
+              ? null
+              : InMemoryMailboxConnector(<String, InMemoryMailboxServer>{
+                  mailboxAddress: mailbox,
+                }),
         ),
     ];
+    await created.first.households.create();
+    if (mailbox != null) {
+      await created.first.mailbox.setAddress(mailboxAddress);
+    }
     final HouseholdInvitation invitation = await created.first.households
-        .create();
+        .invitation();
     for (final SimulatedDevice device in created.skip(1)) {
       await device.households.join(invitation);
     }
     for (final SimulatedDevice device in created) {
       await device.advertise();
     }
-    return SyncSimulator._(seed, network, clock, created, random);
+    return SyncSimulator._(
+      seed,
+      network,
+      clock,
+      created,
+      random,
+      mailbox,
+      devicesMeet,
+    );
   }
+
+  /// Dirección del buzón del hogar cuando se crea con uno.
+  static const String mailboxAddress = 'https://buzon.example';
 
   static const List<String> _entities = <String>[
     'leche',
@@ -191,6 +241,8 @@ class SyncSimulator {
   final FixedClock clock;
   final List<SimulatedDevice> devices;
   final Random _random;
+  final InMemoryMailboxServer? mailbox;
+  final bool devicesMeet;
 
   /// Sesiones que terminaron bien y que fallaron o no se vieron.
   int completedSessions = 0;
@@ -206,7 +258,10 @@ class SyncSimulator {
       if (roll < 6) {
         await randomEdit(_pick(devices));
       } else if (roll < 9) {
-        await _syncPair(_pick(devices), _pick(devices));
+        await _syncStep();
+      } else if (mailbox case final InMemoryMailboxServer server
+          when !devicesMeet || _random.nextBool()) {
+        _disturb(server);
       } else {
         final SimulatedDevice a = _pick(devices);
         final SimulatedDevice b = _pick(devices);
@@ -215,6 +270,47 @@ class SyncSimulator {
         } else {
           network.heal(a.deviceId, b.deviceId);
         }
+      }
+    }
+  }
+
+  Future<void> _syncStep() async {
+    if (mailbox != null && (!devicesMeet || _random.nextBool())) {
+      await _syncWithMailbox(_pick(devices));
+    } else {
+      await _syncPair(_pick(devices), _pick(devices));
+    }
+  }
+
+  /// Un fallo del buzón al azar, o su arreglo.
+  void _disturb(InMemoryMailboxServer server) {
+    switch (_random.nextInt(4)) {
+      case 0:
+        server.failure = _pick(const <MailboxFailure>[
+          MailboxFailure.unreachable,
+          MailboxFailure.paused,
+          MailboxFailure.full,
+        ]);
+      case 1:
+        server.loseNextResponse = true;
+      case 2:
+        server.wipe();
+      default:
+        server.failure = null;
+    }
+  }
+
+  /// Arregla el buzón y sincroniza con él todos los dispositivos, en orden
+  /// aleatorio, hasta que convergen (como mucho [maxRounds] rondas).
+  Future<void> convergeThroughMailbox({int maxRounds = 3}) async {
+    mailbox!
+      ..failure = null
+      ..loseNextResponse = false;
+    for (int round = 0; round < maxRounds && !converged; round++) {
+      final List<SimulatedDevice> shuffled = List<SimulatedDevice>.of(devices)
+        ..shuffle(_random);
+      for (final SimulatedDevice device in shuffled) {
+        await _syncWithMailbox(device);
       }
     }
   }
@@ -296,6 +392,14 @@ class SyncSimulator {
       return;
     }
     if (await a.syncWith(b) == null) {
+      failedSessions++;
+    } else {
+      completedSessions++;
+    }
+  }
+
+  Future<void> _syncWithMailbox(SimulatedDevice device) async {
+    if (await device.syncWithMailbox() == null) {
       failedSessions++;
     } else {
       completedSessions++;

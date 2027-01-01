@@ -9,6 +9,7 @@ import 'package:core_utils/core_utils.dart';
 import '../sync_engine_exception.dart';
 import 'household_invitation.dart';
 import 'household_keys.dart';
+import 'mailbox_store.dart';
 
 /// Identidad del dispositivo y hogar al que pertenece: crearlo, unirse con una
 /// invitación, salir y expulsar (solo el creador).
@@ -25,7 +26,8 @@ class HouseholdService {
   }) : _state = state,
        _secrets = secrets,
        _cipher = cipher,
-       _ids = ids;
+       _ids = ids,
+       mailboxes = MailboxStore(secrets);
 
   /// Clave del [SecretStore] donde se guarda la del hogar [householdId] (en
   /// base64url).
@@ -41,6 +43,10 @@ class HouseholdService {
     'Usar secretKeyFor(householdId); se quitará en una versión futura',
   )
   static const String secretKey = legacySecretKey;
+
+  /// Buzones remotos de los hogares. Para elegir el del hogar actual, usar
+  /// `HouseholdMailbox`.
+  final MailboxStore mailboxes;
 
   final SyncStateRepository _state;
   final SecretStore _secrets;
@@ -109,12 +115,13 @@ class HouseholdService {
     return HouseholdInvitation(
       household: household,
       key: base64Url.decode(key),
+      relayUrl: (await mailboxes.read(household.id))?.address,
     );
   }
 
   /// Se une al hogar de [invitation]. Los datos locales se conservan y se
   /// fusionan al sincronizar. Si ya está en ese hogar, adopta la época de la
-  /// invitación cuando es más nueva. Lanza [AlreadyInHouseholdException] si
+  /// invitación cuando es más nueva y su buzón remoto si trae uno. Lanza [AlreadyInHouseholdException] si
   /// está en otro hogar.
   Future<void> join(HouseholdInvitation invitation) async {
     await _requireDevice();
@@ -122,6 +129,8 @@ class HouseholdService {
     if (current != null && current.id != invitation.household.id) {
       throw AlreadyInHouseholdException(current.id);
     }
+    // Antes que el hogar: quien lo siga ya encuentra su buzón.
+    await _adoptMailbox(invitation);
     if (current == null || invitation.household.epoch > current.epoch) {
       await _save(invitation.household, invitation.key);
     }
@@ -138,6 +147,7 @@ class HouseholdService {
         await _secrets.delete(legacySecretKey);
       }
       await _secrets.delete(secretKeyFor(household.id));
+      await mailboxes.delete(household.id);
     }
     await _state.clearHousehold();
   }
@@ -154,12 +164,35 @@ class HouseholdService {
     if (!household.isCreator((await _requireDevice()).deviceId)) {
       throw const NotHouseholdCreatorException();
     }
+    final String? address = (await mailboxes.read(household.id))?.address;
+    final HouseholdKeys? oldKeys = await keys();
+    if (address != null && oldKeys != null) {
+      // El expulsado conoce este buzón: se cierra cuando haya conexión.
+      await mailboxes.addClosing(
+        household.id,
+        MailboxClosing(address: address, access: await oldKeys.mailboxAccess()),
+      );
+    }
     final HouseholdInvitation invitation = await _save(
       household.nextEpoch(),
       await _cipher.newKey(),
     );
     await _state.removePeer(deviceId);
     return invitation;
+  }
+
+  /// Conserva la marca de la dirección actual: un cambio sincronizado más
+  /// nuevo que ella sigue ganando, y uno más viejo no deshace la invitación.
+  Future<void> _adoptMailbox(HouseholdInvitation invitation) async {
+    final String? address = invitation.relayUrl;
+    final String householdId = invitation.household.id;
+    final MailboxSetting? setting = await mailboxes.read(householdId);
+    if (address != null && address != setting?.address) {
+      await mailboxes.save(
+        householdId,
+        MailboxSetting(address: address, hlc: setting?.hlc),
+      );
+    }
   }
 
   /// La clave va antes que el hogar: un hogar guardado sin su clave por
@@ -178,7 +211,11 @@ class HouseholdService {
       await _secrets.write(legacySecretKey, encoded);
     }
     await _state.saveHousehold(household);
-    return HouseholdInvitation(household: household, key: key);
+    return HouseholdInvitation(
+      household: household,
+      key: key,
+      relayUrl: (await mailboxes.read(household.id))?.address,
+    );
   }
 
   /// Clave de [household] (en base64url), o `null` si no la hay. Si falta la

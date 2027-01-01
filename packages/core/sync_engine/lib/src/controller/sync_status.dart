@@ -1,6 +1,8 @@
 import 'package:core_sync/core_sync.dart';
 import 'package:equatable/equatable.dart';
 
+import 'mailbox_status.dart';
+
 /// En qué está la sincronización.
 enum SyncPhase {
   /// Sin hogar o detenida.
@@ -38,6 +40,7 @@ class SyncStatus extends Equatable {
     this.pendingChanges,
     List<SyncEndpoint> visibleDevices = const <SyncEndpoint>[],
     this.lastError,
+    this.mailbox,
   }) : lastSyncAt = lastSyncAt?.toUtc(),
        visibleDevices = List<SyncEndpoint>.unmodifiable(visibleDevices);
 
@@ -47,7 +50,7 @@ class SyncStatus extends Equatable {
   final DateTime? lastSyncAt;
 
   /// Cambios propios que aún no tiene ningún dispositivo con el que se haya
-  /// sincronizado desde que arrancó la app; `null` si aún no se sabe.
+  /// sincronizado desde que arrancó la app, ni el buzón; `null` si aún no se sabe.
   final int? pendingChanges;
 
   /// Dispositivos del hogar visibles ahora.
@@ -56,18 +59,24 @@ class SyncStatus extends Equatable {
   /// Error de la última sesión, o `null` si terminó bien.
   final SyncErrorKind? lastError;
 
+  /// Buzón remoto, o `null` si el hogar no usa uno. Sus problemas van aquí y
+  /// no en [lastError]: la red de casa sigue funcionando.
+  final MailboxStatus? mailbox;
+
   SyncStatus copyWith({
     SyncPhase? phase,
     DateTime? lastSyncAt,
     int? pendingChanges,
     List<SyncEndpoint>? visibleDevices,
     SyncErrorKind? Function()? lastError,
+    MailboxStatus? Function()? mailbox,
   }) => SyncStatus(
     phase: phase ?? this.phase,
     lastSyncAt: lastSyncAt ?? this.lastSyncAt,
     pendingChanges: pendingChanges ?? this.pendingChanges,
     visibleDevices: visibleDevices ?? this.visibleDevices,
     lastError: lastError == null ? this.lastError : lastError(),
+    mailbox: mailbox == null ? this.mailbox : mailbox(),
   );
 
   @override
@@ -77,5 +86,6 @@ class SyncStatus extends Equatable {
     pendingChanges,
     visibleDevices,
     lastError,
+    mailbox,
   ];
 }

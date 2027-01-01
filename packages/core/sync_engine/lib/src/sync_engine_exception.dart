@@ -20,10 +20,11 @@ final class AlreadyInHouseholdException extends SyncEngineException {
     : super('El dispositivo ya pertenece al hogar $householdId');
 }
 
-/// Solo el dispositivo que creó el hogar puede expulsar a otros.
+/// Solo el dispositivo que creó el hogar puede expulsar a otros o elegir su
+/// buzón.
 final class NotHouseholdCreatorException extends SyncEngineException {
   const NotHouseholdCreatorException()
-    : super('Solo el creador del hogar puede expulsar dispositivos');
+    : super('Solo el creador del hogar puede hacerlo');
 }
 
 /// El otro dispositivo no demostró conocer la clave del hogar.
@@ -34,4 +35,9 @@ final class SyncAuthenticationException extends SyncEngineException {
 /// El otro dispositivo envió algo que no sigue el protocolo.
 final class SyncProtocolException extends SyncEngineException {
   const SyncProtocolException(super.message);
+}
+
+/// La dirección del buzón remoto no es válida.
+final class InvalidMailboxAddressException extends SyncEngineException {
+  const InvalidMailboxAddressException(super.message);
 }

@@ -7,7 +7,7 @@ import 'package:equatable/equatable.dart';
 import 'invitation_codec.dart';
 
 /// Lo que lleva el QR para unirse a un hogar: el hogar, su época, su clave y,
-/// en la fase 2, la URL del relay.
+/// si tiene, la dirección de su buzón remoto.
 class HouseholdInvitation extends Equatable {
   HouseholdInvitation({
     required this.household,
@@ -99,7 +99,7 @@ class HouseholdInvitation extends Equatable {
   final Household household;
   final Uint8List key;
 
-  /// Relay de la fase 2 (reservado).
+  /// Dirección del buzón remoto del hogar.
   final String? relayUrl;
 
   /// Texto para el QR y para copiar: `HOMETASKS:` seguido de los campos en

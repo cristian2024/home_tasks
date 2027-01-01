@@ -19,6 +19,8 @@ Future<List<SimulatedDevice>> household(
   InMemorySyncNetwork? network,
   FixedClock? clock,
   bool advertise = true,
+  Map<String, InMemoryMailboxServer>? servers,
+  Duration mailboxInterval = const Duration(seconds: 30),
 }) async {
   final InMemorySyncNetwork sharedNetwork = network ?? InMemorySyncNetwork();
   final FixedClock sharedClock =
@@ -31,6 +33,8 @@ Future<List<SimulatedDevice>> household(
         network: sharedNetwork,
         clock: sharedClock,
         ids: ids,
+        mailboxes: servers == null ? null : InMemoryMailboxConnector(servers),
+        mailboxInterval: mailboxInterval,
       ),
   ];
   for (final SimulatedDevice device in devices) {

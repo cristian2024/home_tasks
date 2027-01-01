@@ -9,6 +9,7 @@ import 'package:equatable/equatable.dart';
 import '../household/household_keys.dart';
 import '../sync_engine_exception.dart';
 import 'record_applier.dart';
+import 'record_sealer.dart';
 import 'sync_message.dart';
 
 /// Una sesión de sincronización con otro dispositivo, sobre un canal ya
@@ -54,6 +55,7 @@ class SyncSession {
   final ChangeLog _log;
   final RecordApplier _applier;
   final SyncCipher _cipher;
+  late final RecordSealer _sealer = RecordSealer(_keys, _cipher);
 
   /// Ejecuta la sesión y cierra el canal al terminar, también si falla.
   ///
@@ -217,36 +219,11 @@ class SyncSession {
       SealedRecord(
         deviceId: record.deviceId,
         seq: record.seq,
-        ciphertext: await _cipher.encrypt(
-          Uint8List.fromList(utf8.encode(jsonEncode(record.toJson()))),
-          key: key,
-          associatedData: _keys.recordAssociatedData(
-            record.deviceId,
-            record.seq,
-          ),
-        ),
+        ciphertext: await _sealer.seal(record, key),
       );
 
-  Future<ChangeRecord> _open(SealedRecord sealed, Uint8List key) async {
-    try {
-      final Uint8List plain = await _cipher.decrypt(
-        sealed.ciphertext,
-        key: key,
-        associatedData: _keys.recordAssociatedData(sealed.deviceId, sealed.seq),
-      );
-      final ChangeRecord record = ChangeRecord.fromJson(
-        jsonDecode(utf8.decode(plain)),
-      );
-      if (record.deviceId != sealed.deviceId || record.seq != sealed.seq) {
-        throw const FormatException('No coincide con sus datos asociados');
-      }
-      return record;
-    } on SyncCipherException catch (error) {
-      throw SyncProtocolException('Registro ilegible: ${error.message}');
-    } on FormatException catch (error) {
-      throw SyncProtocolException('Registro inválido: ${error.message}');
-    }
-  }
+  Future<ChangeRecord> _open(SealedRecord sealed, Uint8List key) => _sealer
+      .open(sealed.ciphertext, key, deviceId: sealed.deviceId, seq: sealed.seq);
 }
 
 /// Los dos lados de una sesión y sus nonces, para construir los datos del

@@ -1,6 +1,8 @@
 import 'package:core_sync/core_sync.dart';
 import 'package:equatable/equatable.dart';
 
+import '../household/household_mailbox.dart';
+
 /// Aplica los registros recibidos: avanza el HLC, los pasa al participante de
 /// su colección, guarda los conflictos nuevos y los añade al log para
 /// reenviarlos.
@@ -11,11 +13,13 @@ class RecordApplier {
     required ConflictRepository conflicts,
     required SyncStateRepository state,
     required HlcClock hlcClock,
+    HouseholdMailbox? mailbox,
   }) : _log = log,
        _participants = participants,
        _conflicts = conflicts,
        _state = state,
-       _hlcClock = hlcClock;
+       _hlcClock = hlcClock,
+       _mailbox = mailbox;
 
   /// Colección del motor con las resoluciones de conflictos: el id de la
   /// entidad es el del conflicto y el campo [resolvedOptionField], la opción.
@@ -27,6 +31,7 @@ class RecordApplier {
   final ConflictRepository _conflicts;
   final SyncStateRepository _state;
   final HlcClock _hlcClock;
+  final HouseholdMailbox? _mailbox;
 
   /// Aplica [records]. Se salta los que ya tiene. Rechaza, sin aplicarlos ni
   /// guardarlos, los de una marca demasiado adelantada: volverán a llegar en
@@ -75,6 +80,9 @@ class RecordApplier {
       byCollection[conflictsCollection] ?? const <ChangeRecord>[],
     );
     await _log.append(accepted);
+    await _mailbox?.applyRemote(
+      byCollection[HouseholdMailbox.collection] ?? const <ChangeRecord>[],
+    );
     await _state.saveLastHlc(_hlcClock.last);
     return ApplyOutcome(
       applied: accepted.length,
