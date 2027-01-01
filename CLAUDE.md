@@ -182,7 +182,7 @@
 - **Diseño:** §10.4 de la spec. P2P en la WiFi de casa, cifrado de extremo a extremo, gossip con vectores de versiones y un HLC por campo. Isar sigue siendo la fuente de verdad: sin red, la app funciona igual.
 - **Paquetes:**
   - `hlc` (Dart puro): reloj lógico híbrido.
-  - `core_sync` (contratos, Dart puro): registros de cambio, vector, hogar, conflictos y los contratos `SyncTransport`, `SyncParticipant`, `SyncCipher`, `ChangeLog`, `SyncStateRepository` y `ConflictRepository`. En `testing.dart`, sus tests de contrato, los dobles en memoria, `InMemorySyncNetwork` (con cortes de red) y `FakeSyncCipher` (no es seguro).
+  - `core_sync` (contratos, Dart puro): registros de cambio, vector, hogar, conflictos y los contratos `SyncTransport`, `SyncParticipant`, `SyncCipher`, `ChangeLog`, `SyncStateRepository`, `ConflictRepository` y `SyncMailbox` (buzón remoto, §10.4.11 de la spec). En `testing.dart`, sus tests de contrato, los dobles en memoria, `InMemorySyncNetwork` (con cortes de red), `InMemoryMailboxServer` (falla a voluntad) y `FakeSyncCipher` (no es seguro).
   - `core_secrets`: contrato `SecretStore`.
   - `sync_engine`: motor, bandeja, hogar, controlador y `SyncModule`. En `testing.dart`, `SyncSimulator` y `SimulatedDevice`.
   - Adaptadores: `sync_isar`, `sync_lan`, `sync_crypto_cryptography` y `secret_store_secure_storage`.
@@ -219,6 +219,14 @@
 - **Días de calendario:** una fecha sin hora (fecha límite) se guarda como medianoche UTC de ese día y se compara con el día local de `now`: `CalendarDay` y `Clock.today()` de `core_utils`.
 - **Categorías:** la lógica común está en `packages/shared/categories`; cada plugin guarda las suyas y declara su alias (`typedef TaskCategory = ListCategory`).
 - **Menú ⋮ de una pantalla:** hoja inferior con `showAppActionSheet` (`design_system`).
+
+## Ambiente mock
+- `flutter run -t lib/main_mock.dart` (en `apps/app`): la app real sobre un teléfono simulado (`MockWorld`, en `lib/mock/`), igual en cada arranque. `MockCubit` tiene los mandos y el panel los muestra.
+- Un adaptador nuevo en `appAdaptersFor` necesita su doble en `MockWorld`, y lo que se pueda provocar (un fallo, un permiso), su mando en el panel.
+- `main.dart` no importa nada de `lib/mock/`; lo comprueba `mock_environment_test.dart`.
+
+## Avisos al lector de pantalla
+- No hacer `await` de `SemanticsService.sendAnnouncement`: con VoiceOver activo, iOS no lo confirma nunca y el código que sigue no se ejecuta. Lanzarlo con `unawaited` (en item_tracker, `announce`).
 
 ## Trampas de los widget tests de listas
 - **`router.push` devuelve un futuro que se completa al volver.** Si se hace `await`, el test se cuelga. Lanzarlo con `unawaited` y luego `pumpAndSettle()`.

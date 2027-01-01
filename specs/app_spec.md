@@ -1094,7 +1094,7 @@ La regla 10 del §5.2 impide importar `bonsoir`, `cryptography` o `flutter_secur
   - Puede incluir referencias a binarios por `sha256` (`BlobRef`), reservadas y sin implementar.
   - No lleva el hogar: se registra también antes de pertenecer a uno. El `householdId` va en los datos asociados del cifrado al enviarlo (§10.4.6).
 - **HLC:** orden total; el desempate final es por `deviceId`. Cada dispositivo avanza su reloj con los HLC que recibe.
-- **Vector de versiones:** `{deviceId: último seq}`. Dice qué cambios tiene un dispositivo de cada autor, sirve para el gossip y, en la fase 2, como cursor del buzón remoto.
+- **Vector de versiones:** `{deviceId: último seq}`. Dice qué cambios tiene un dispositivo de cada autor, sirve para el gossip y como cursor del buzón remoto (§10.4.11).
 - **Metadatos en las entidades** (`SyncMetadata`, value object con `Equatable`):
   - un mapa campo → HLC;
   - para los campos que son conjuntos (p. ej. `categoryIds`), un HLC por elemento añadido o quitado;
@@ -1153,7 +1153,7 @@ Los borrados de la lista de compras (items, categorías, deshacer compra) pasan 
 #### 10.4.6. Hogar, emparejamiento y cifrado
 
 - **Crear un hogar:** se generan `householdId` (UUID v4), una clave simétrica aleatoria de 256 bits y la época 1. La clave va al `SecretStore`, con un nombre por hogar (`sync.household.<householdId>.key`); el resto, a `SyncStateRepository`. El dispositivo que lo crea queda como creador.
-- **Unirse:** se escanea con `CameraIdentifierScanner` un QR con `{versión, householdId, época, clave, creador, URL del relay (opcional, fase 2)}`. Si el usuario lleva al hogar los datos del espacio abierto (§10.4.10), se **fusionan**; no se sobrescribe nada.
+- **Unirse:** se escanea con `CameraIdentifierScanner` un QR con `{versión, householdId, época, clave, creador, dirección del buzón remoto (opcional, §10.4.11)}`. Si el usuario lleva al hogar los datos del espacio abierto (§10.4.10), se **fusionan**; no se sobrescribe nada.
 - **Salir:** se borran la clave y el hogar; los datos locales se conservan.
 - **Expulsar:** solo el dispositivo creador. Abre una época nueva con una clave nueva y muestra el QR nuevo, que el resto vuelve a escanear. El expulsado se queda en la época vieja y no recibe ni descifra nada nuevo.
 - **Cifrado de extremo a extremo** (también en la LAN): AEAD XChaCha20-Poly1305 detrás de `SyncCipher`. Cada registro se cifra por separado (datos asociados: `householdId`, época, `deviceId` y `seq`), así que un relay podrá guardarlo sin leerlo. Las claves de cada uso se derivan con HKDF.
@@ -1218,6 +1218,63 @@ Los borrados de la lista de compras (items, categorías, deshacer compra) pasan 
 - **Borrar un espacio** (nunca el activo): primero se quita de la lista y después se borran su base (`DataSpaceStorage`, una base abierta no se borra) y la clave de su hogar. Si el proceso muere entre medias, el siguiente arranque borra las bases `space_*` que no están en la lista.
 - **Migración:** el primer arranque crea un espacio sobre la base de siempre, sin copiar nada, y anota su hogar. La clave antigua (`sync.household.key`) se copia a la del hogar la primera vez que se lee y se conserva mientras sea la del hogar actual, para que volver a una versión anterior siga sincronizando.
 
+
+#### 10.4.11. Fuera de casa: buzón remoto (fase 2)
+
+Dos dispositivos que no coinciden en la misma WiFi se ponen al día con un **buzón** en internet: uno deja sus cambios cifrados y los demás los recogen cuando se abren. La WiFi de casa sigue funcionando igual y a la vez. Isar sigue siendo la fuente de verdad: sin buzón o sin internet, la app funciona igual.
+
+- **Por qué no es un `SyncTransport`:** un transporte une a dos dispositivos encendidos a la vez, que se autentican entre ellos y se responden. Un buzón solo guarda y devuelve. Es otro contrato, `SyncMailbox` (`core_sync`), y el motor usa los dos.
+- **Un solo adaptador para toda la app** (`packages/adapters/sync_supabase`), no uno por funcionalidad: solo mueve registros ya cifrados, todos con la misma forma. Usa HTTPS directamente, sin el SDK de Supabase. Cambiar de servidor es otro adaptador que pase `syncMailboxContract`.
+
+**Contrato**
+
+| Operación | Qué hace |
+| :--- | :--- |
+| `create` | Crea el buzón. Repetirla no cambia nada. |
+| `vector` | Hasta qué `seq` de cada dispositivo tiene todo el buzón. |
+| `push` | Guarda registros cifrados, todos o ninguno. Una posición ocupada conserva el primero. |
+| `pull` | Los registros que no incluye un vector, por partes. |
+| `close` | Borra el contenido y cierra el buzón para siempre. |
+
+- Todas se pueden repetir sin riesgo: si se pierde la respuesta, se reintenta.
+- El vector de versiones es el cursor: no hay que guardar por dónde se iba.
+- Los fallos llegan como `SyncMailboxException` con su motivo: sin red, servidor pausado, lleno, no existe, acceso denegado o cerrado.
+
+**Acceso y privacidad**
+
+- **Sin cuentas ni contraseñas.** El id del buzón y su token se derivan de la clave del hogar y de la época. Quien tiene el QR puede entrar; nadie más.
+- El servidor guarda solo el hash del token. Las tablas no son accesibles directamente, solo mediante funciones que comprueban el token.
+- El contenido va cifrado con la clave del hogar, que nunca sale de los dispositivos. El servidor sí ve cuándo hay cambios, cuántos y de qué `deviceId`.
+
+**Dirección del servidor**
+
+- La escribe en Configuración quien creó el hogar. No va dentro de la app: compartir el APK no da acceso al servidor de nadie.
+- Viaja en el QR y, para los dispositivos que ya están en el hogar, como un dato más que se sincroniza en casa.
+
+**Cuándo**
+
+- Al abrir la app y al volver a ella, tras un cambio local (con la misma espera que en la WiFi), cada 30 segundos en primer plano y al pasar a segundo plano, para no dejar sin subir el último cambio.
+- Con la app cerrada no se recibe nada y no hay notificaciones.
+
+**Casos**
+
+- **Expulsar:** la época nueva da otro buzón, vacío. Los dispositivos lo llenan y el creador cierra el anterior.
+- **Servidor vacío:** si el buzón no existe, se crea y cada dispositivo sube lo que falta. Es el mismo camino que al expulsar.
+- **Servidor pausado** (el plan gratuito de Supabase pausa los proyectos con poco uso): la app lo explica y sigue sincronizando en casa.
+- **Registro rechazado** por una marca de tiempo demasiado adelantada: no impide recibir los siguientes.
+
+**Criterios de aceptación**
+
+| AC | Criterio |
+| :--- | :--- |
+| S-15 | Dos dispositivos que nunca coinciden encendidos convergen a través del buzón. |
+| S-16 | Un corte en cualquier momento no pierde ni duplica cambios. |
+| S-17 | El expulsado no lee ni escribe en el buzón nuevo. |
+| S-18 | Un servidor vaciado se vuelve a llenar sin que el usuario haga nada. |
+| S-19 | Con el servidor pausado o sin internet, la app y la WiFi de casa funcionan igual y el estado lo explica. |
+| S-20 | Lo guardado en el servidor no contiene texto de los datos ni el id del hogar. |
+
+**Fuera de esta fase:** segundo plano, notificaciones, fotos y compactación del log.
 
 ---
 
@@ -1466,7 +1523,16 @@ abstract final class AppSizes {
 - **Pruebas de BLoC**: Uso de `bloc_test` para verificar emisiones de estado ante eventos.
 - **Pruebas de Integración/Widget**: Verificación de renderizado de la pantalla `HomeDashboardScreen` y la correcta reacción ante plugins desactivados.
 
-### 17.2. Comando de Verificación Completa
+### 17.2. Ambiente mock
+
+`apps/app/lib/main_mock.dart` arranca la app real sobre un teléfono simulado, para probar a mano casos que con uno de verdad no se pueden provocar cuando se quiere.
+
+- **Simulado:** datos (en memoria), reloj (parado), ids (en orden), cámara, NFC, permisos, compartir, almacén de claves y red. No toca los datos reales.
+- **Repetible:** el mismo escenario y los mismos pasos dan siempre lo mismo.
+- **Panel:** adelantar el reloj, leer un código, quitar permisos, ver lo compartido y empezar de nuevo. Cuando la app use el buzón remoto (§10.4.11), también sus fallos: sin internet, pausado, lleno o vaciado.
+- **No se publica:** `main.dart` no importa nada de `lib/mock/`.
+
+### 17.3. Comando de Verificación Completa
 ```bash
 melos run verify   # analyze + verify:arch + test (lo que ejecuta la CI)
 ```
@@ -1548,9 +1614,8 @@ Antes de dar por completada la implementación de la primera iteración, verific
 
 1. **Cifrado de Base de Datos Local**: Evaluar en la versión `v1.1.0` la inclusión de la clave de cifrado Isar mediante `flutter_secure_storage` si se añaden datos con nivel alto de sensibilidad personal.
 2. **Sincronización, fase 2**: la fase 1 (P2P en la red local) está en el §10.4. Queda pendiente:
-   - **Supabase como buzón remoto:** un adaptador más de `SyncTransport`. Hace push de los registros cifrados y pull desde el vector de versiones como cursor. El QR ya reserva la URL del relay.
+   - **Buzón remoto en Supabase:** el diseño está en el §10.4.11. Falta construirlo, salvo el contrato.
    - **Compactación del log:** una instantánea cuando todos los dispositivos conocidos confirmaron un tramo.
-   - **Volver a poblar un servidor vacío** desde un dispositivo.
    - **Tamaño máximo por cambio.**
    - **Binarios (fotos):** referencias por `sha256` ya reservadas en el formato.
    - **Autenticación del hogar:** contraseña y administrador, como adaptadores sobre `householdId` y `deviceId`.
