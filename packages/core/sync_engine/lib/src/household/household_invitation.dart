@@ -9,10 +9,17 @@ import 'invitation_codec.dart';
 /// Lo que lleva el QR para unirse a un hogar: el hogar, su época, su clave y,
 /// en la fase 2, la URL del relay.
 class HouseholdInvitation extends Equatable {
-  HouseholdInvitation({required this.household, required Uint8List key, this.relayUrl})
-      : key = Uint8List.fromList(key) {
+  HouseholdInvitation({
+    required this.household,
+    required Uint8List key,
+    this.relayUrl,
+  }) : key = Uint8List.fromList(key) {
     if (key.length != SyncCipher.keyLength) {
-      throw ArgumentError.value(key.length, 'key', 'Se esperaban ${SyncCipher.keyLength} bytes');
+      throw ArgumentError.value(
+        key.length,
+        'key',
+        'Se esperaban ${SyncCipher.keyLength} bytes',
+      );
     }
   }
 
@@ -22,7 +29,10 @@ class HouseholdInvitation extends Equatable {
   factory HouseholdInvitation.parse(String text) {
     final String compact = text.replaceAll(RegExp(r'\s'), '');
     if (compact.toUpperCase().startsWith(_prefix)) {
-      return _parseCompact(compact.substring(_prefix.length).toUpperCase(), text);
+      return _parseCompact(
+        compact.substring(_prefix.length).toUpperCase(),
+        text,
+      );
     }
     if (compact.startsWith(_legacyPrefix)) {
       return _parseLegacy(compact.substring(_legacyPrefix.length), text);

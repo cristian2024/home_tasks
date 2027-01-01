@@ -15,8 +15,15 @@ void main() {
   late InMemorySecretStore secrets;
   late HouseholdService service;
 
-  HouseholdService serviceFor(InMemorySyncStateRepository state, InMemorySecretStore secrets) =>
-      HouseholdService(state: state, secrets: secrets, cipher: FakeSyncCipher(), ids: SequentialIds());
+  HouseholdService serviceFor(
+    InMemorySyncStateRepository state,
+    InMemorySecretStore secrets,
+  ) => HouseholdService(
+    state: state,
+    secrets: secrets,
+    cipher: FakeSyncCipher(),
+    ids: SequentialIds(),
+  );
 
   setUp(() {
     state = InMemorySyncStateRepository();
@@ -25,14 +32,25 @@ void main() {
   });
 
   group('identidad del dispositivo', () {
-    test('ensureDevice la crea una vez y renameDevice cambia el nombre', () async {
-      final DeviceIdentity created = await service.ensureDevice(defaultName: 'Teléfono');
+    test(
+      'ensureDevice la crea una vez y renameDevice cambia el nombre',
+      () async {
+        final DeviceIdentity created = await service.ensureDevice(
+          defaultName: 'Teléfono',
+        );
 
-      expect(created, DeviceIdentity(deviceId: 'id-001', name: 'Teléfono'));
-      expect(await service.ensureDevice(defaultName: 'Otro'), created);
-      expect(await service.renameDevice('Teléfono de Ana'), DeviceIdentity(deviceId: 'id-001', name: 'Teléfono de Ana'));
-      expect(await state.readDevice(), DeviceIdentity(deviceId: 'id-001', name: 'Teléfono de Ana'));
-    });
+        expect(created, DeviceIdentity(deviceId: 'id-001', name: 'Teléfono'));
+        expect(await service.ensureDevice(defaultName: 'Otro'), created);
+        expect(
+          await service.renameDevice('Teléfono de Ana'),
+          DeviceIdentity(deviceId: 'id-001', name: 'Teléfono de Ana'),
+        );
+        expect(
+          await state.readDevice(),
+          DeviceIdentity(deviceId: 'id-001', name: 'Teléfono de Ana'),
+        );
+      },
+    );
 
     test('sin identidad, las operaciones del hogar fallan', () async {
       await expectLater(service.create(), throwsStateError);
@@ -43,72 +61,101 @@ void main() {
   group('hogar', () {
     setUp(() => service.ensureDevice(defaultName: 'Teléfono'));
 
-    test('create guarda el hogar y la clave, y devuelve la invitación', () async {
-      final HouseholdInvitation invitation = await service.create();
+    test(
+      'create guarda el hogar y la clave, y devuelve la invitación',
+      () async {
+        final HouseholdInvitation invitation = await service.create();
 
-      expect(invitation.household, Household(id: 'id-002', epoch: 1, creatorDeviceId: 'id-001'));
-      expect(await service.current(), invitation.household);
-      expect(secrets.values, <String, String>{
-        HouseholdService.secretKeyFor(invitation.household.id): base64Url.encode(invitation.key),
-      });
-      expect(await service.invitation(), invitation);
-      expect((await service.keys())!.household, invitation.household);
-    });
+        expect(
+          invitation.household,
+          Household(id: 'id-002', epoch: 1, creatorDeviceId: 'id-001'),
+        );
+        expect(await service.current(), invitation.household);
+        expect(secrets.values, <String, String>{
+          HouseholdService.secretKeyFor(invitation.household.id): base64Url
+              .encode(invitation.key),
+        });
+        expect(await service.invitation(), invitation);
+        expect((await service.keys())!.household, invitation.household);
+      },
+    );
 
     test('create falla si ya hay hogar', () async {
       await service.create();
 
-      await expectLater(service.create(), throwsA(isA<AlreadyInHouseholdException>()));
+      await expectLater(
+        service.create(),
+        throwsA(isA<AlreadyInHouseholdException>()),
+      );
     });
 
     test('sin hogar no hay claves ni invitación', () async {
       expect(await service.keys(), isNull);
-      await expectLater(service.invitation(), throwsA(isA<NotInHouseholdException>()));
+      await expectLater(
+        service.invitation(),
+        throwsA(isA<NotInHouseholdException>()),
+      );
     });
 
     test('sin la clave no hay claves aunque haya hogar', () async {
       final HouseholdInvitation invitation = await service.create();
-      await secrets.delete(HouseholdService.secretKeyFor(invitation.household.id));
+      await secrets.delete(
+        HouseholdService.secretKeyFor(invitation.household.id),
+      );
 
       expect(await service.keys(), isNull);
     });
 
-    test('join se une, adopta una época más nueva e ignora una más vieja', () async {
-      final HouseholdInvitation first = await _otherHousehold(epoch: 1);
-      final HouseholdInvitation second = await _otherHousehold(epoch: 2);
+    test(
+      'join se une, adopta una época más nueva e ignora una más vieja',
+      () async {
+        final HouseholdInvitation first = await _otherHousehold(epoch: 1);
+        final HouseholdInvitation second = await _otherHousehold(epoch: 2);
 
-      await service.join(first);
-      expect(await service.current(), first.household);
+        await service.join(first);
+        expect(await service.current(), first.household);
 
-      await service.join(second);
-      await service.join(first);
-      expect(await service.current(), second.household);
-      expect((await service.invitation()).key, second.key);
-    });
+        await service.join(second);
+        await service.join(first);
+        expect(await service.current(), second.household);
+        expect((await service.invitation()).key, second.key);
+      },
+    );
 
     test('join a otro hogar falla', () async {
       await service.create();
 
-      await expectLater(service.join(await _otherHousehold()), throwsA(isA<AlreadyInHouseholdException>()));
+      await expectLater(
+        service.join(await _otherHousehold()),
+        throwsA(isA<AlreadyInHouseholdException>()),
+      );
     });
 
     test('join sin identidad falla', () async {
-      final HouseholdService fresh = serviceFor(InMemorySyncStateRepository(), InMemorySecretStore());
+      final HouseholdService fresh = serviceFor(
+        InMemorySyncStateRepository(),
+        InMemorySecretStore(),
+      );
 
       await expectLater(fresh.join(await _otherHousehold()), throwsStateError);
     });
 
-    test('leave borra el hogar, la clave y los dispositivos conocidos', () async {
-      await service.create();
-      await state.savePeer(SyncPeer(deviceId: 'b', name: 'b', lastSyncedAt: DateTime.utc(2026)));
+    test(
+      'leave borra el hogar, la clave y los dispositivos conocidos',
+      () async {
+        await service.create();
+        await state.savePeer(
+          SyncPeer(deviceId: 'b', name: 'b', lastSyncedAt: DateTime.utc(2026)),
+        );
 
-      await service.leave();
-      await service.leave();
+        await service.leave();
+        await service.leave();
 
-      expect(await service.current(), isNull);
-      expect(secrets.values, isEmpty);
-      expect(await state.peers(), isEmpty);
-    });
+        expect(await service.current(), isNull);
+        expect(secrets.values, isEmpty);
+        expect(await state.peers(), isEmpty);
+      },
+    );
 
     test('watch emite los cambios del hogar', () async {
       final Future<List<Household?>> emitted = service.watch().take(3).toList();
@@ -119,29 +166,49 @@ void main() {
       expect(await emitted, <Household?>[null, invitation.household, null]);
     });
 
-    test('expel, solo del creador, abre una época con otra clave y olvida al expulsado', () async {
-      final HouseholdInvitation original = await service.create();
-      await state.savePeer(SyncPeer(deviceId: 'b', name: 'b', lastSyncedAt: DateTime.utc(2026)));
-      await state.savePeer(SyncPeer(deviceId: 'c', name: 'c', lastSyncedAt: DateTime.utc(2026)));
+    test(
+      'expel, solo del creador, abre una época con otra clave y olvida al expulsado',
+      () async {
+        final HouseholdInvitation original = await service.create();
+        await state.savePeer(
+          SyncPeer(deviceId: 'b', name: 'b', lastSyncedAt: DateTime.utc(2026)),
+        );
+        await state.savePeer(
+          SyncPeer(deviceId: 'c', name: 'c', lastSyncedAt: DateTime.utc(2026)),
+        );
 
-      final HouseholdInvitation rotated = await service.expel('b');
+        final HouseholdInvitation rotated = await service.expel('b');
 
-      expect(rotated.household, original.household.nextEpoch());
-      expect(rotated.key, isNot(original.key));
-      expect(await service.invitation(), rotated);
-      expect((await state.peers()).map((SyncPeer peer) => peer.deviceId), <String>['c']);
-    });
+        expect(rotated.household, original.household.nextEpoch());
+        expect(rotated.key, isNot(original.key));
+        expect(await service.invitation(), rotated);
+        expect(
+          (await state.peers()).map((SyncPeer peer) => peer.deviceId),
+          <String>['c'],
+        );
+      },
+    );
 
     test('expel falla sin hogar o si no es el creador', () async {
-      await expectLater(service.expel('b'), throwsA(isA<NotInHouseholdException>()));
+      await expectLater(
+        service.expel('b'),
+        throwsA(isA<NotInHouseholdException>()),
+      );
 
       await service.join(await _otherHousehold());
-      await expectLater(service.expel('b'), throwsA(isA<NotHouseholdCreatorException>()));
+      await expectLater(
+        service.expel('b'),
+        throwsA(isA<NotHouseholdCreatorException>()),
+      );
     });
   });
 
   group('clave por hogar', () {
-    final Household legacyHousehold = Household(id: 'hogar-antiguo', epoch: 1, creatorDeviceId: 'id-001');
+    final Household legacyHousehold = Household(
+      id: 'hogar-antiguo',
+      epoch: 1,
+      creatorDeviceId: 'id-001',
+    );
     late String legacyKey;
 
     /// Estado de una versión con un solo hogar: el hogar guardado y su clave
@@ -153,7 +220,8 @@ void main() {
       await secrets.write(HouseholdService.legacySecretKey, legacyKey);
     }
 
-    String keyOf(String householdId) => secrets.values[HouseholdService.secretKeyFor(householdId)]!;
+    String keyOf(String householdId) =>
+        secrets.values[HouseholdService.secretKeyFor(householdId)]!;
 
     test('migra la clave antigua del hogar actual y la conserva', () async {
       await legacySetup();
@@ -168,59 +236,89 @@ void main() {
       expect(base64Url.encode((await service.invitation()).key), legacyKey);
     });
 
-    test('dos servicios sobre el mismo almacén, cada uno en su hogar, no se pisan', () async {
-      // Ids propios (id-101…), como otro espacio con su propio hogar.
-      final HouseholdService other = HouseholdService(
-        state: InMemorySyncStateRepository(),
-        secrets: secrets,
-        cipher: FakeSyncCipher(),
-        ids: _OffsetIds(100),
-      );
-      await service.ensureDevice(defaultName: 'Teléfono');
-      await other.ensureDevice(defaultName: 'Teléfono');
+    test(
+      'dos servicios sobre el mismo almacén, cada uno en su hogar, no se pisan',
+      () async {
+        // Ids propios (id-101…), como otro espacio con su propio hogar.
+        final HouseholdService other = HouseholdService(
+          state: InMemorySyncStateRepository(),
+          secrets: secrets,
+          cipher: FakeSyncCipher(),
+          ids: _OffsetIds(100),
+        );
+        await service.ensureDevice(defaultName: 'Teléfono');
+        await other.ensureDevice(defaultName: 'Teléfono');
 
-      final HouseholdInvitation mine = await service.create();
-      final HouseholdInvitation theirs = await other.create();
+        final HouseholdInvitation mine = await service.create();
+        final HouseholdInvitation theirs = await other.create();
 
-      expect(mine.household.id, isNot(theirs.household.id));
-      expect(await service.invitation(), mine);
-      expect(await other.invitation(), theirs);
+        expect(mine.household.id, isNot(theirs.household.id));
+        expect(await service.invitation(), mine);
+        expect(await other.invitation(), theirs);
 
-      await other.leave();
-      expect(await service.invitation(), mine);
-    });
+        await other.leave();
+        expect(await service.invitation(), mine);
+      },
+    );
 
-    test('con la clave antigua de otro hogar, un hogar nuevo usa la suya', () async {
-      await legacySetup();
-      final HouseholdService other = serviceFor(InMemorySyncStateRepository(), secrets);
-      await other.ensureDevice(defaultName: 'Teléfono');
+    test(
+      'con la clave antigua de otro hogar, un hogar nuevo usa la suya',
+      () async {
+        await legacySetup();
+        final HouseholdService other = serviceFor(
+          InMemorySyncStateRepository(),
+          secrets,
+        );
+        await other.ensureDevice(defaultName: 'Teléfono');
 
-      final HouseholdInvitation created = await other.create();
+        final HouseholdInvitation created = await other.create();
 
-      expect(keyOf(created.household.id), base64Url.encode(created.key));
-      expect(secrets.values[HouseholdService.legacySecretKey], legacyKey);
-      await other.leave();
-      expect(secrets.values[HouseholdService.legacySecretKey], legacyKey, reason: 'no es la de su hogar');
-    });
+        expect(keyOf(created.household.id), base64Url.encode(created.key));
+        expect(secrets.values[HouseholdService.legacySecretKey], legacyKey);
+        await other.leave();
+        expect(
+          secrets.values[HouseholdService.legacySecretKey],
+          legacyKey,
+          reason: 'no es la de su hogar',
+        );
+      },
+    );
 
-    test('expel de un hogar antiguo mantiene al día la clave antigua', () async {
-      await legacySetup();
+    test(
+      'expel de un hogar antiguo mantiene al día la clave antigua',
+      () async {
+        await legacySetup();
 
-      final HouseholdInvitation rotated = await service.expel('b');
+        final HouseholdInvitation rotated = await service.expel('b');
 
-      expect(keyOf(legacyHousehold.id), base64Url.encode(rotated.key));
-      expect(secrets.values[HouseholdService.legacySecretKey], base64Url.encode(rotated.key));
-    });
+        expect(keyOf(legacyHousehold.id), base64Url.encode(rotated.key));
+        expect(
+          secrets.values[HouseholdService.legacySecretKey],
+          base64Url.encode(rotated.key),
+        );
+      },
+    );
 
-    test('join a una época nueva de un hogar antiguo mantiene al día la clave antigua', () async {
-      await legacySetup();
-      final Uint8List newKey = await FakeSyncCipher().newKey();
+    test(
+      'join a una época nueva de un hogar antiguo mantiene al día la clave antigua',
+      () async {
+        await legacySetup();
+        final Uint8List newKey = await FakeSyncCipher().newKey();
 
-      await service.join(HouseholdInvitation(household: legacyHousehold.nextEpoch(), key: newKey));
+        await service.join(
+          HouseholdInvitation(
+            household: legacyHousehold.nextEpoch(),
+            key: newKey,
+          ),
+        );
 
-      expect(secrets.values[HouseholdService.legacySecretKey], base64Url.encode(newKey));
-      expect(keyOf(legacyHousehold.id), base64Url.encode(newKey));
-    });
+        expect(
+          secrets.values[HouseholdService.legacySecretKey],
+          base64Url.encode(newKey),
+        );
+        expect(keyOf(legacyHousehold.id), base64Url.encode(newKey));
+      },
+    );
 
     test('leave de un hogar antiguo borra las dos claves', () async {
       await legacySetup();
@@ -237,16 +335,22 @@ void main() {
 
       failing.failWrites = true;
       await expectLater(flaky.keys(), throwsA(isA<_WriteFailure>()));
-      expect(failing.values, <String, String>{HouseholdService.legacySecretKey: legacyKey});
+      expect(failing.values, <String, String>{
+        HouseholdService.legacySecretKey: legacyKey,
+      });
 
       failing.failWrites = false;
       expect(await flaky.keys(), isNotNull);
-      expect(failing.values[HouseholdService.secretKeyFor(legacyHousehold.id)], legacyKey);
+      expect(
+        failing.values[HouseholdService.secretKeyFor(legacyHousehold.id)],
+        legacyKey,
+      );
     });
 
     test('si la copia no coincide, falla sin tocar la clave antigua', () async {
       await legacySetup();
-      final _FailingSecretStore corrupting = _FailingSecretStore(secrets.values)..corruptWrites = true;
+      final _FailingSecretStore corrupting = _FailingSecretStore(secrets.values)
+        ..corruptWrites = true;
 
       await expectLater(serviceFor(state, corrupting).keys(), throwsStateError);
       expect(corrupting.values[HouseholdService.legacySecretKey], legacyKey);
@@ -265,48 +369,65 @@ void main() {
       expect(invitation.encode(), startsWith('HOMETASKS:'));
       expect(HouseholdInvitation.parse(invitation.encode()), invitation);
       expect(HouseholdInvitation.parse(withRelay.encode()), withRelay);
-      expect(HouseholdInvitation.parse(withRelay.encode()).relayUrl, 'https://relay.example');
+      expect(
+        HouseholdInvitation.parse(withRelay.encode()).relayUrl,
+        'https://relay.example',
+      );
     });
 
     test('copia la clave y rechaza una de otra longitud', () async {
       final Uint8List key = Uint8List(SyncCipher.keyLength);
-      final HouseholdInvitation invitation =
-          HouseholdInvitation(household: Household(id: 'h', epoch: 1, creatorDeviceId: 'a'), key: key);
+      final HouseholdInvitation invitation = HouseholdInvitation(
+        household: Household(id: 'h', epoch: 1, creatorDeviceId: 'a'),
+        key: key,
+      );
 
       key[0] = 1;
 
       expect(invitation.key[0], 0);
       expect(
-        () => HouseholdInvitation(household: invitation.household, key: Uint8List(16)),
+        () => HouseholdInvitation(
+          household: invitation.household,
+          key: Uint8List(16),
+        ),
         throwsArgumentError,
       );
     });
 
-    test('con UUID, el código es corto y solo lleva caracteres del modo alfanumérico del QR', () {
-      final HouseholdInvitation invitation = HouseholdInvitation(
-        household: Household(
-          id: '0b6f4a0e-3c2d-4e5f-8a9b-1c2d3e4f5a6b',
-          epoch: 300,
-          creatorDeviceId: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-        ),
-        key: Uint8List.fromList(List<int>.generate(SyncCipher.keyLength, (int i) => i * 7)),
-      );
+    test(
+      'con UUID, el código es corto y solo lleva caracteres del modo alfanumérico del QR',
+      () {
+        final HouseholdInvitation invitation = HouseholdInvitation(
+          household: Household(
+            id: '0b6f4a0e-3c2d-4e5f-8a9b-1c2d3e4f5a6b',
+            epoch: 300,
+            creatorDeviceId: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+          ),
+          key: Uint8List.fromList(
+            List<int>.generate(SyncCipher.keyLength, (int i) => i * 7),
+          ),
+        );
 
-      final String code = invitation.encode();
+        final String code = invitation.encode();
 
-      expect(code, matches(RegExp(r'^HOMETASKS:[A-Z2-7]+$')));
-      expect(code.length, lessThanOrEqualTo(121));
-      expect(HouseholdInvitation.parse(code), invitation);
-    });
+        expect(code, matches(RegExp(r'^HOMETASKS:[A-Z2-7]+$')));
+        expect(code.length, lessThanOrEqualTo(121));
+        expect(HouseholdInvitation.parse(code), invitation);
+      },
+    );
 
-    test('parse acepta el código en minúsculas y con espacios o saltos de línea', () async {
-      final HouseholdInvitation invitation = await _otherHousehold();
-      final String code = invitation.encode();
-      final String spaced = '  ${code.substring(0, 20)} \n${code.substring(20)}\t';
+    test(
+      'parse acepta el código en minúsculas y con espacios o saltos de línea',
+      () async {
+        final HouseholdInvitation invitation = await _otherHousehold();
+        final String code = invitation.encode();
+        final String spaced =
+            '  ${code.substring(0, 20)} \n${code.substring(20)}\t';
 
-      expect(HouseholdInvitation.parse(code.toLowerCase()), invitation);
-      expect(HouseholdInvitation.parse(spaced), invitation);
-    });
+        expect(HouseholdInvitation.parse(code.toLowerCase()), invitation);
+        expect(HouseholdInvitation.parse(spaced), invitation);
+      },
+    );
 
     test('parse rechaza un código compacto dañado', () async {
       final String code = (await _otherHousehold()).encode();
@@ -320,25 +441,25 @@ void main() {
         'HOMETASKS:1$body',
         'HOMETASKS:Z${body.substring(1)}',
       ]) {
-        expect(() => HouseholdInvitation.parse(text), throwsFormatException, reason: text);
+        expect(
+          () => HouseholdInvitation.parse(text),
+          throwsFormatException,
+          reason: text,
+        );
       }
     });
 
     test('parse sigue leyendo las invitaciones de la versión 1', () async {
       final HouseholdInvitation invitation = await _otherHousehold();
-      final String legacy = 'hometasks-sync:${base64Url.encode(utf8.encode(jsonEncode(<String, Object?>{
-            'v': 1,
-            'id': invitation.household.id,
-            'epoch': invitation.household.epoch,
-            'creator': invitation.household.creatorDeviceId,
-            'key': base64Url.encode(invitation.key),
-          })))}';
+      final String legacy =
+          'hometasks-sync:${base64Url.encode(utf8.encode(jsonEncode(<String, Object?>{'v': 1, 'id': invitation.household.id, 'epoch': invitation.household.epoch, 'creator': invitation.household.creatorDeviceId, 'key': base64Url.encode(invitation.key)})))}';
 
       expect(HouseholdInvitation.parse(legacy), invitation);
     });
 
     test('parse rechaza lo que no es una invitación válida', () {
-      String encoded(Map<String, Object?> json) => 'hometasks-sync:${base64Url.encode(utf8.encode(jsonEncode(json)))}';
+      String encoded(Map<String, Object?> json) =>
+          'hometasks-sync:${base64Url.encode(utf8.encode(jsonEncode(json)))}';
       final Map<String, Object?> valid = <String, Object?>{
         'v': 1,
         'id': 'h',
@@ -353,44 +474,80 @@ void main() {
         'hometasks-sync:%%%',
         encoded(<String, Object?>{...valid, 'v': 2}),
         encoded(<String, Object?>{...valid, 'epoch': 0}),
-        encoded(<String, Object?>{...valid, 'key': base64Url.encode(Uint8List(3))}),
+        encoded(<String, Object?>{
+          ...valid,
+          'key': base64Url.encode(Uint8List(3)),
+        }),
         'hometasks-sync:${base64Url.encode(utf8.encode('[1]'))}',
       ]) {
-        expect(() => HouseholdInvitation.parse(text), throwsFormatException, reason: text);
+        expect(
+          () => HouseholdInvitation.parse(text),
+          throwsFormatException,
+          reason: text,
+        );
       }
     });
   });
 
   group('HouseholdKeys', () {
-    test('los dispositivos del hogar derivan lo mismo; otra época u otro hogar, no', () async {
-      final FakeSyncCipher cipher = FakeSyncCipher();
-      final Uint8List key = await cipher.newKey();
-      final Household household = Household(id: 'household-secret-id', epoch: 1, creatorDeviceId: 'a');
-      final HouseholdKeys keys = HouseholdKeys(household, key, cipher);
-      final HouseholdKeys same = HouseholdKeys(household, Uint8List.fromList(key), cipher);
-      final HouseholdKeys nextEpoch = HouseholdKeys(household.nextEpoch(), key, cipher);
+    test(
+      'los dispositivos del hogar derivan lo mismo; otra época u otro hogar, no',
+      () async {
+        final FakeSyncCipher cipher = FakeSyncCipher();
+        final Uint8List key = await cipher.newKey();
+        final Household household = Household(
+          id: 'household-secret-id',
+          epoch: 1,
+          creatorDeviceId: 'a',
+        );
+        final HouseholdKeys keys = HouseholdKeys(household, key, cipher);
+        final HouseholdKeys same = HouseholdKeys(
+          household,
+          Uint8List.fromList(key),
+          cipher,
+        );
+        final HouseholdKeys nextEpoch = HouseholdKeys(
+          household.nextEpoch(),
+          key,
+          cipher,
+        );
 
-      expect(await same.discoveryId(), await keys.discoveryId());
-      expect(await same.authKey(), await keys.authKey());
-      expect(await nextEpoch.discoveryId(), isNot(await keys.discoveryId()));
-      expect(await nextEpoch.recordsKey(), isNot(await keys.recordsKey()));
-      expect(await keys.authKey(), isNot(await keys.recordsKey()));
-      expect(await keys.discoveryId(), isNot(contains(household.id)));
-      expect(keys.recordAssociatedData('a', 1), isNot(keys.recordAssociatedData('a', 2)));
-    });
+        expect(await same.discoveryId(), await keys.discoveryId());
+        expect(await same.authKey(), await keys.authKey());
+        expect(await nextEpoch.discoveryId(), isNot(await keys.discoveryId()));
+        expect(await nextEpoch.recordsKey(), isNot(await keys.recordsKey()));
+        expect(await keys.authKey(), isNot(await keys.recordsKey()));
+        expect(await keys.discoveryId(), isNot(contains(household.id)));
+        expect(
+          keys.recordAssociatedData('a', 1),
+          isNot(keys.recordAssociatedData('a', 2)),
+        );
+      },
+    );
   });
 
   test('las excepciones describen el error', () {
-    expect(const NotInHouseholdException().toString(), startsWith('NotInHouseholdException: '));
+    expect(
+      const NotInHouseholdException().toString(),
+      startsWith('NotInHouseholdException: '),
+    );
     expect(const AlreadyInHouseholdException('h').message, contains('h'));
     expect(const NotHouseholdCreatorException().message, isNotEmpty);
-    expect(const SyncAuthenticationException('x').toString(), 'SyncAuthenticationException: x');
+    expect(
+      const SyncAuthenticationException('x').toString(),
+      'SyncAuthenticationException: x',
+    );
     expect(const SyncProtocolException('y').message, 'y');
   });
 }
 
-Future<HouseholdInvitation> _otherHousehold({int epoch = 1}) async => HouseholdInvitation(
-      household: Household(id: 'other-house', epoch: epoch, creatorDeviceId: 'other-device'),
+Future<HouseholdInvitation> _otherHousehold({int epoch = 1}) async =>
+    HouseholdInvitation(
+      household: Household(
+        id: 'other-house',
+        epoch: epoch,
+        creatorDeviceId: 'other-device',
+      ),
       key: await FakeSyncCipher().newKey(),
     );
 

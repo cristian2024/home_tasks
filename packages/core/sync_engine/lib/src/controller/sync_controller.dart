@@ -30,13 +30,13 @@ class SyncController {
     required HlcClock hlcClock,
     Clock clock = const SystemClock(),
     this.debounce = const Duration(seconds: 2),
-  })  : _engine = engine,
-        _households = households,
-        _log = log,
-        _transports = transports,
-        _state = state,
-        _hlcClock = hlcClock,
-        _clock = clock;
+  }) : _engine = engine,
+       _households = households,
+       _log = log,
+       _transports = transports,
+       _state = state,
+       _hlcClock = hlcClock,
+       _clock = clock;
 
   final Duration debounce;
   final SyncEngine _engine;
@@ -47,10 +47,14 @@ class SyncController {
   final HlcClock _hlcClock;
   final Clock _clock;
 
-  final StreamController<SyncStatus> _statusChanges = StreamController<SyncStatus>.broadcast(sync: true);
-  final List<StreamSubscription<Object?>> _subscriptions = <StreamSubscription<Object?>>[];
-  final List<StreamSubscription<Object?>> _transportSubscriptions = <StreamSubscription<Object?>>[];
-  final Map<String, List<SyncEndpoint>> _endpoints = <String, List<SyncEndpoint>>{};
+  final StreamController<SyncStatus> _statusChanges =
+      StreamController<SyncStatus>.broadcast(sync: true);
+  final List<StreamSubscription<Object?>> _subscriptions =
+      <StreamSubscription<Object?>>[];
+  final List<StreamSubscription<Object?>> _transportSubscriptions =
+      <StreamSubscription<Object?>>[];
+  final Map<String, List<SyncEndpoint>> _endpoints =
+      <String, List<SyncEndpoint>>{};
   final Map<String, VersionVector> _peerVectors = <String, VersionVector>{};
   final Set<String> _syncingWith = <String>{};
   final Set<Future<void>> _runningSessions = <Future<void>>{};
@@ -91,7 +95,11 @@ class SyncController {
     _started = true;
     _ownSeq = (await _log.vector())[_hlcClock.deviceId];
     _subscriptions
-      ..add(_households.watch().listen((Household? household) => _onHousehold(household)))
+      ..add(
+        _households.watch().listen(
+          (Household? household) => _onHousehold(household),
+        ),
+      )
       ..add(_log.watchVector().listen(_onVector));
   }
 
@@ -135,7 +143,9 @@ class SyncController {
   Future<void> syncNow() async {
     await _householdTask;
     for (final SyncTransport transport in _transports.all) {
-      for (final SyncEndpoint endpoint in List<SyncEndpoint>.of(_endpoints[transport.id] ?? const <SyncEndpoint>[])) {
+      for (final SyncEndpoint endpoint in List<SyncEndpoint>.of(
+        _endpoints[transport.id] ?? const <SyncEndpoint>[],
+      )) {
         await _syncWith(transport, endpoint);
       }
     }
@@ -145,7 +155,9 @@ class SyncController {
     _household = household;
     return _householdTask = _householdTask.then((_) async {
       await _stopTransports();
-      final HouseholdKeys? keys = household == null ? null : await _households.keys();
+      final HouseholdKeys? keys = household == null
+          ? null
+          : await _households.keys();
       if (!_started || _paused || keys == null) {
         _update(_status.copyWith(phase: SyncPhase.disabled));
         return;
@@ -158,16 +170,30 @@ class SyncController {
       );
       for (final SyncTransport transport in _transports.all) {
         _transportSubscriptions
-          ..add(transport.incoming.listen((SyncChannel channel) => _accept(channel)))
-          ..add(transport.watchEndpoints().listen((List<SyncEndpoint> endpoints) => _onEndpoints(transport, endpoints)));
+          ..add(
+            transport.incoming.listen(
+              (SyncChannel channel) => _accept(channel),
+            ),
+          )
+          ..add(
+            transport.watchEndpoints().listen(
+              (List<SyncEndpoint> endpoints) =>
+                  _onEndpoints(transport, endpoints),
+            ),
+          );
         await transport.start(advertisement);
       }
-      _update(_status.copyWith(phase: _sessions > 0 ? SyncPhase.syncing : SyncPhase.idle));
+      _update(
+        _status.copyWith(
+          phase: _sessions > 0 ? SyncPhase.syncing : SyncPhase.idle,
+        ),
+      );
     });
   }
 
   Future<void> _stopTransports() async {
-    for (final StreamSubscription<Object?> subscription in _transportSubscriptions) {
+    for (final StreamSubscription<Object?> subscription
+        in _transportSubscriptions) {
       unawaited(subscription.cancel());
     }
     _transportSubscriptions.clear();
@@ -180,12 +206,21 @@ class SyncController {
 
   void _onEndpoints(SyncTransport transport, List<SyncEndpoint> endpoints) {
     final Set<String> known = <String>{
-      for (final SyncEndpoint endpoint in _endpoints[transport.id] ?? const <SyncEndpoint>[]) endpoint.deviceId,
+      for (final SyncEndpoint endpoint
+          in _endpoints[transport.id] ?? const <SyncEndpoint>[])
+        endpoint.deviceId,
     };
     _endpoints[transport.id] = endpoints;
-    _update(_status.copyWith(visibleDevices: <SyncEndpoint>[for (final List<SyncEndpoint> list in _endpoints.values) ...list]));
+    _update(
+      _status.copyWith(
+        visibleDevices: <SyncEndpoint>[
+          for (final List<SyncEndpoint> list in _endpoints.values) ...list,
+        ],
+      ),
+    );
     for (final SyncEndpoint endpoint in endpoints) {
-      if (!known.contains(endpoint.deviceId) && _hlcClock.deviceId.compareTo(endpoint.deviceId) < 0) {
+      if (!known.contains(endpoint.deviceId) &&
+          _hlcClock.deviceId.compareTo(endpoint.deviceId) < 0) {
         unawaited(_syncWith(transport, endpoint));
       }
     }
@@ -213,11 +248,14 @@ class SyncController {
     }
   }
 
-  Future<void> _accept(SyncChannel channel) => _session(() => _engine.accept(channel));
+  Future<void> _accept(SyncChannel channel) =>
+      _session(() => _engine.accept(channel));
 
   Future<void> _session(Future<SyncSessionResult> Function() run) {
     late final Future<void> session;
-    session = _runSession(run).whenComplete(() => _runningSessions.remove(session));
+    session = _runSession(
+      run,
+    ).whenComplete(() => _runningSessions.remove(session));
     _runningSessions.add(session);
     return session;
   }
@@ -228,7 +266,9 @@ class SyncController {
     SyncErrorKind? error;
     try {
       final SyncSessionResult result = await run();
-      _peerVectors[result.peer.deviceId] = result.remoteVector.merge(result.localVector);
+      _peerVectors[result.peer.deviceId] = result.remoteVector.merge(
+        result.localVector,
+      );
       _update(_status.copyWith(lastSyncAt: _clock.nowUtc()));
     } on SyncTransportException {
       // Si se detuvo, el corte es nuestro: no es un error que mostrar.
@@ -245,10 +285,16 @@ class SyncController {
       _sessions--;
     }
     _updatePending();
-    _update(_status.copyWith(
-      phase: _sessions > 0 ? SyncPhase.syncing : (_transportSubscriptions.isEmpty ? SyncPhase.disabled : SyncPhase.idle),
-      lastError: () => error,
-    ));
+    _update(
+      _status.copyWith(
+        phase: _sessions > 0
+            ? SyncPhase.syncing
+            : (_transportSubscriptions.isEmpty
+                  ? SyncPhase.disabled
+                  : SyncPhase.idle),
+        lastError: () => error,
+      ),
+    );
   }
 
   void _updatePending() {
@@ -258,7 +304,11 @@ class SyncController {
     final int delivered = _peerVectors.values
         .map((VersionVector vector) => vector[_hlcClock.deviceId])
         .reduce((int a, int b) => a > b ? a : b);
-    _update(_status.copyWith(pendingChanges: _ownSeq > delivered ? _ownSeq - delivered : 0));
+    _update(
+      _status.copyWith(
+        pendingChanges: _ownSeq > delivered ? _ownSeq - delivered : 0,
+      ),
+    );
   }
 
   void _update(SyncStatus status) {

@@ -46,12 +46,22 @@ class SyncModule implements DependencyModule {
     final SyncParticipants participants = SyncParticipants.of(services);
     final SyncTransports transports = SyncTransports.of(services);
 
-    final HouseholdService households =
-        HouseholdService(state: state, secrets: services.get<SecretStore>(), cipher: cipher, ids: ids);
-    final DeviceIdentity device = await households.ensureDevice(defaultName: deviceName);
+    final HouseholdService households = HouseholdService(
+      state: state,
+      secrets: services.get<SecretStore>(),
+      cipher: cipher,
+      ids: ids,
+    );
+    final DeviceIdentity device = await households.ensureDevice(
+      defaultName: deviceName,
+    );
     if (!services.isRegistered<HlcClock>()) {
       services.registerSingleton<HlcClock>(
-        HlcClock(deviceId: device.deviceId, clock: clock, last: await state.readLastHlc()),
+        HlcClock(
+          deviceId: device.deviceId,
+          clock: clock,
+          last: await state.readLastHlc(),
+        ),
       );
     }
     final HlcClock hlcClock = services.get<HlcClock>();
@@ -62,17 +72,25 @@ class SyncModule implements DependencyModule {
       state: state,
       hlcClock: hlcClock,
     );
-    final SyncEngine engine =
-        SyncEngine(households: households, state: state, log: log, applier: applier, cipher: cipher, clock: clock);
+    final SyncEngine engine = SyncEngine(
+      households: households,
+      state: state,
+      log: log,
+      applier: applier,
+      cipher: cipher,
+      clock: clock,
+    );
 
     services
       ..registerSingleton<HouseholdService>(households)
       ..registerSingleton<SyncEngine>(engine)
-      ..registerSingleton<ConflictInbox>(ConflictInbox(
-        conflicts: conflicts,
-        participants: participants,
-        recorder: LocalRecorder(log: log, hlcClock: hlcClock, ids: ids),
-      ))
+      ..registerSingleton<ConflictInbox>(
+        ConflictInbox(
+          conflicts: conflicts,
+          participants: participants,
+          recorder: LocalRecorder(log: log, hlcClock: hlcClock, ids: ids),
+        ),
+      )
       ..registerSingleton<SyncController>(
         SyncController(
           engine: engine,

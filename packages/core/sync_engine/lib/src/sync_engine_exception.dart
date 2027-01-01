@@ -10,17 +10,20 @@ sealed class SyncEngineException implements Exception {
 
 /// La operación necesita un hogar y el dispositivo no pertenece a ninguno.
 final class NotInHouseholdException extends SyncEngineException {
-  const NotInHouseholdException() : super('El dispositivo no pertenece a ningún hogar');
+  const NotInHouseholdException()
+    : super('El dispositivo no pertenece a ningún hogar');
 }
 
 /// El dispositivo ya pertenece a otro hogar: hay que salir antes.
 final class AlreadyInHouseholdException extends SyncEngineException {
-  const AlreadyInHouseholdException(String householdId) : super('El dispositivo ya pertenece al hogar $householdId');
+  const AlreadyInHouseholdException(String householdId)
+    : super('El dispositivo ya pertenece al hogar $householdId');
 }
 
 /// Solo el dispositivo que creó el hogar puede expulsar a otros.
 final class NotHouseholdCreatorException extends SyncEngineException {
-  const NotHouseholdCreatorException() : super('Solo el creador del hogar puede expulsar dispositivos');
+  const NotHouseholdCreatorException()
+    : super('Solo el creador del hogar puede expulsar dispositivos');
 }
 
 /// El otro dispositivo no demostró conocer la clave del hogar.

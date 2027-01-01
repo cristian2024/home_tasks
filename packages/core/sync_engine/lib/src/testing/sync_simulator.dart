@@ -38,17 +38,28 @@ class SimulatedDevice {
     final ServiceLocator services = ServiceLocator();
     final InMemorySyncTransport transport = network.transport();
     final KeyValueStore store = KeyValueStore(
-      recorder: () => LocalRecorder(log: services.get<ChangeLog>(), hlcClock: services.get<HlcClock>(), ids: ids),
+      recorder: () => LocalRecorder(
+        log: services.get<ChangeLog>(),
+        hlcClock: services.get<HlcClock>(),
+        ids: ids,
+      ),
     );
     services
       ..registerSingleton<ChangeLog>(InMemoryChangeLog())
       ..registerSingleton<SyncStateRepository>(InMemorySyncStateRepository())
       ..registerSingleton<ConflictRepository>(InMemoryConflictRepository())
       ..registerSingleton<SecretStore>(InMemorySecretStore())
-      ..registerSingleton<SyncCipher>(FakeSyncCipher(random: Random(name.hashCode)));
+      ..registerSingleton<SyncCipher>(
+        FakeSyncCipher(random: Random(name.hashCode)),
+      );
     SyncTransports.of(services).add(transport);
     SyncParticipants.of(services).add(store);
-    await SyncModule(deviceName: name, clock: clock, ids: ids, debounce: debounce).register(services);
+    await SyncModule(
+      deviceName: name,
+      clock: clock,
+      ids: ids,
+      debounce: debounce,
+    ).register(services);
     return SimulatedDevice._(name, services, transport, store);
   }
 
@@ -72,14 +83,18 @@ class SimulatedDevice {
   /// junto con `controller.start()`, que también acepta.
   Future<void> advertise() async {
     _incoming ??= transport.incoming.listen((SyncChannel channel) {
-      _accepted.add(engine.accept(channel).then<void>((_) {}, onError: (Object _) {}));
+      _accepted.add(
+        engine.accept(channel).then<void>((_) {}, onError: (Object _) {}),
+      );
     });
     final HouseholdKeys keys = (await households.keys())!;
-    await transport.start(SyncAdvertisement(
-      discoveryId: await keys.discoveryId(),
-      deviceId: deviceId,
-      deviceName: name,
-    ));
+    await transport.start(
+      SyncAdvertisement(
+        discoveryId: await keys.discoveryId(),
+        deviceId: deviceId,
+        deviceName: name,
+      ),
+    );
   }
 
   /// Sincroniza con [other] si lo ve y espera a que el otro termine. Devuelve
@@ -125,18 +140,33 @@ class SimulatedDevice {
 /// expect(simulator.converged, isTrue);
 /// ```
 class SyncSimulator {
-  SyncSimulator._(this.seed, this.network, this.clock, this.devices, this._random);
+  SyncSimulator._(
+    this.seed,
+    this.network,
+    this.clock,
+    this.devices,
+    this._random,
+  );
 
-  static Future<SyncSimulator> create({required int devices, required int seed}) async {
+  static Future<SyncSimulator> create({
+    required int devices,
+    required int seed,
+  }) async {
     final Random random = Random(seed);
     final InMemorySyncNetwork network = InMemorySyncNetwork();
     final FixedClock clock = FixedClock(DateTime.utc(2026, 10, 30, 12));
     final _SeededIds ids = _SeededIds(random);
     final List<SimulatedDevice> created = <SimulatedDevice>[
       for (int i = 0; i < devices; i++)
-        await SimulatedDevice.create('device-$i', network: network, clock: clock, ids: ids),
+        await SimulatedDevice.create(
+          'device-$i',
+          network: network,
+          clock: clock,
+          ids: ids,
+        ),
     ];
-    final HouseholdInvitation invitation = await created.first.households.create();
+    final HouseholdInvitation invitation = await created.first.households
+        .create();
     for (final SimulatedDevice device in created.skip(1)) {
       await device.households.join(invitation);
     }
@@ -146,7 +176,13 @@ class SyncSimulator {
     return SyncSimulator._(seed, network, clock, created, random);
   }
 
-  static const List<String> _entities = <String>['leche', 'pan', 'huevos', 'caja', 'cajón'];
+  static const List<String> _entities = <String>[
+    'leche',
+    'pan',
+    'huevos',
+    'caja',
+    'cajón',
+  ];
   static const List<String> _fields = <String>['name', 'quantity', 'urgent'];
   static const List<String> _tags = <String>['a', 'b', 'c'];
 
@@ -189,9 +225,16 @@ class SyncSimulator {
     final String entity = _pick(_entities);
     final int kind = _random.nextInt(10);
     if (kind < 6) {
-      await device.store.put(entity, <String, Object?>{_pick(_fields): '${device.name}:${_random.nextInt(100)}'});
+      await device.store.put(entity, <String, Object?>{
+        _pick(_fields): '${device.name}:${_random.nextInt(100)}',
+      });
     } else if (kind < 9) {
-      await device.store.setElement(entity, 'tags', _pick(_tags), present: _random.nextBool());
+      await device.store.setElement(
+        entity,
+        'tags',
+        _pick(_tags),
+        present: _random.nextBool(),
+      );
     } else {
       await device.store.delete(entity);
     }
@@ -202,11 +245,12 @@ class SyncSimulator {
   Future<void> converge({int maxRounds = 5}) async {
     network.healAll();
     for (int round = 0; round < maxRounds && !converged; round++) {
-      final List<(SimulatedDevice, SimulatedDevice)> pairs = <(SimulatedDevice, SimulatedDevice)>[
-        for (final SimulatedDevice a in devices)
-          for (final SimulatedDevice b in devices)
-            if (a != b) (a, b),
-      ]..shuffle(_random);
+      final List<(SimulatedDevice, SimulatedDevice)> pairs =
+          <(SimulatedDevice, SimulatedDevice)>[
+            for (final SimulatedDevice a in devices)
+              for (final SimulatedDevice b in devices)
+                if (a != b) (a, b),
+          ]..shuffle(_random);
       for (final (SimulatedDevice a, SimulatedDevice b) in pairs) {
         await _syncPair(a, b);
       }
@@ -216,7 +260,10 @@ class SyncSimulator {
   /// Si todos los dispositivos tienen el mismo estado.
   bool get converged {
     final Map<String, Object?> first = devices.first.store.snapshot();
-    return devices.every((SimulatedDevice device) => _equality.equals(device.store.snapshot(), first));
+    return devices.every(
+      (SimulatedDevice device) =>
+          _equality.equals(device.store.snapshot(), first),
+    );
   }
 
   /// Si todos los dispositivos tienen los mismos registros.
@@ -232,8 +279,9 @@ class SyncSimulator {
 
   /// Estado de cada dispositivo, por nombre.
   Map<String, Object?> get states => <String, Object?>{
-        for (final SimulatedDevice device in devices) device.name: device.store.snapshot(),
-      };
+    for (final SimulatedDevice device in devices)
+      device.name: device.store.snapshot(),
+  };
 
   Future<void> dispose() async {
     for (final SimulatedDevice device in devices) {
@@ -265,7 +313,10 @@ class _SeededIds implements IdGenerator {
 
   @override
   String newId() {
-    String hex(int length) => List<String>.generate(length, (_) => _random.nextInt(16).toRadixString(16)).join();
+    String hex(int length) => List<String>.generate(
+      length,
+      (_) => _random.nextInt(16).toRadixString(16),
+    ).join();
     return '${hex(8)}-${hex(4)}-4${hex(3)}-${'89ab'[_random.nextInt(4)]}${hex(3)}-${hex(12)}';
   }
 }

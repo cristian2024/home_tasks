@@ -22,21 +22,24 @@ class HouseholdService {
     required SecretStore secrets,
     required SyncCipher cipher,
     IdGenerator ids = const UuidV4Generator(),
-  })  : _state = state,
-        _secrets = secrets,
-        _cipher = cipher,
-        _ids = ids;
+  }) : _state = state,
+       _secrets = secrets,
+       _cipher = cipher,
+       _ids = ids;
 
   /// Clave del [SecretStore] donde se guarda la del hogar [householdId] (en
   /// base64url).
-  static String secretKeyFor(String householdId) => 'sync.household.$householdId.key';
+  static String secretKeyFor(String householdId) =>
+      'sync.household.$householdId.key';
 
   /// Clave del [SecretStore] de las versiones con un solo hogar. Se lee para
   /// migrar a [secretKeyFor] y se mantiene al día mientras sea la del hogar
   /// actual, para que una versión anterior siga sincronizando.
   static const String legacySecretKey = 'sync.household.key';
 
-  @Deprecated('Usar secretKeyFor(householdId); se quitará en una versión futura')
+  @Deprecated(
+    'Usar secretKeyFor(householdId); se quitará en una versión futura',
+  )
   static const String secretKey = legacySecretKey;
 
   final SyncStateRepository _state;
@@ -50,14 +53,20 @@ class HouseholdService {
     if (device != null) {
       return device;
     }
-    final DeviceIdentity created = DeviceIdentity(deviceId: _ids.newId(), name: defaultName);
+    final DeviceIdentity created = DeviceIdentity(
+      deviceId: _ids.newId(),
+      name: defaultName,
+    );
     await _state.saveDevice(created);
     return created;
   }
 
   /// Cambia el nombre con el que lo ven los demás.
   Future<DeviceIdentity> renameDevice(String name) async {
-    final DeviceIdentity device = DeviceIdentity(deviceId: (await _requireDevice()).deviceId, name: name);
+    final DeviceIdentity device = DeviceIdentity(
+      deviceId: (await _requireDevice()).deviceId,
+      name: name,
+    );
     await _state.saveDevice(device);
     return device;
   }
@@ -81,7 +90,11 @@ class HouseholdService {
   Future<HouseholdInvitation> create() async {
     await _requireNoHousehold();
     final DeviceIdentity device = await _requireDevice();
-    final Household household = Household(id: _ids.newId(), epoch: 1, creatorDeviceId: device.deviceId);
+    final Household household = Household(
+      id: _ids.newId(),
+      epoch: 1,
+      creatorDeviceId: device.deviceId,
+    );
     return _save(household, await _cipher.newKey());
   }
 
@@ -93,7 +106,10 @@ class HouseholdService {
     if (household == null || key == null) {
       throw const NotInHouseholdException();
     }
-    return HouseholdInvitation(household: household, key: base64Url.decode(key));
+    return HouseholdInvitation(
+      household: household,
+      key: base64Url.decode(key),
+    );
   }
 
   /// Se une al hogar de [invitation]. Los datos locales se conservan y se
@@ -138,7 +154,10 @@ class HouseholdService {
     if (!household.isCreator((await _requireDevice()).deviceId)) {
       throw const NotHouseholdCreatorException();
     }
-    final HouseholdInvitation invitation = await _save(household.nextEpoch(), await _cipher.newKey());
+    final HouseholdInvitation invitation = await _save(
+      household.nextEpoch(),
+      await _cipher.newKey(),
+    );
     await _state.removePeer(deviceId);
     return invitation;
   }
@@ -186,13 +205,16 @@ class HouseholdService {
   /// Si la clave antigua es (aún) la del hogar [householdId].
   Future<bool> _legacyKeyBelongsTo(String householdId) async {
     final String? legacy = await _secrets.read(legacySecretKey);
-    return legacy != null && legacy == await _secrets.read(secretKeyFor(householdId));
+    return legacy != null &&
+        legacy == await _secrets.read(secretKeyFor(householdId));
   }
 
   Future<DeviceIdentity> _requireDevice() async {
     final DeviceIdentity? device = await _state.readDevice();
     if (device == null) {
-      throw StateError('Falta la identidad del dispositivo: llamar antes a ensureDevice');
+      throw StateError(
+        'Falta la identidad del dispositivo: llamar antes a ensureDevice',
+      );
     }
     return device;
   }

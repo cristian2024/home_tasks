@@ -21,16 +21,23 @@ Future<List<SimulatedDevice>> household(
   bool advertise = true,
 }) async {
   final InMemorySyncNetwork sharedNetwork = network ?? InMemorySyncNetwork();
-  final FixedClock sharedClock = clock ?? FixedClock(DateTime.utc(2026, 10, 30, 12));
+  final FixedClock sharedClock =
+      clock ?? FixedClock(DateTime.utc(2026, 10, 30, 12));
   final SequentialIds ids = SequentialIds();
   final List<SimulatedDevice> devices = <SimulatedDevice>[
     for (int i = 0; i < count; i++)
-      await SimulatedDevice.create('device-$i', network: sharedNetwork, clock: sharedClock, ids: ids),
+      await SimulatedDevice.create(
+        'device-$i',
+        network: sharedNetwork,
+        clock: sharedClock,
+        ids: ids,
+      ),
   ];
   for (final SimulatedDevice device in devices) {
     addTearDown(device.dispose);
   }
-  final HouseholdInvitation invitation = await devices.first.households.create();
+  final HouseholdInvitation invitation = await devices.first.households
+      .create();
   for (final SimulatedDevice device in devices.skip(1)) {
     await device.households.join(invitation);
   }

@@ -38,8 +38,8 @@ class SyncStatus extends Equatable {
     this.pendingChanges,
     List<SyncEndpoint> visibleDevices = const <SyncEndpoint>[],
     this.lastError,
-  })  : lastSyncAt = lastSyncAt?.toUtc(),
-        visibleDevices = List<SyncEndpoint>.unmodifiable(visibleDevices);
+  }) : lastSyncAt = lastSyncAt?.toUtc(),
+       visibleDevices = List<SyncEndpoint>.unmodifiable(visibleDevices);
 
   final SyncPhase phase;
 
@@ -62,15 +62,20 @@ class SyncStatus extends Equatable {
     int? pendingChanges,
     List<SyncEndpoint>? visibleDevices,
     SyncErrorKind? Function()? lastError,
-  }) =>
-      SyncStatus(
-        phase: phase ?? this.phase,
-        lastSyncAt: lastSyncAt ?? this.lastSyncAt,
-        pendingChanges: pendingChanges ?? this.pendingChanges,
-        visibleDevices: visibleDevices ?? this.visibleDevices,
-        lastError: lastError == null ? this.lastError : lastError(),
-      );
+  }) => SyncStatus(
+    phase: phase ?? this.phase,
+    lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+    pendingChanges: pendingChanges ?? this.pendingChanges,
+    visibleDevices: visibleDevices ?? this.visibleDevices,
+    lastError: lastError == null ? this.lastError : lastError(),
+  );
 
   @override
-  List<Object?> get props => <Object?>[phase, lastSyncAt, pendingChanges, visibleDevices, lastError];
+  List<Object?> get props => <Object?>[
+    phase,
+    lastSyncAt,
+    pendingChanges,
+    visibleDevices,
+    lastError,
+  ];
 }
