@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.7 - 2026-12-31
+
+### Añadido
+
+- `AppActionsTile`: fila con un nombre y varias acciones de icono, que pasan debajo con el texto grande.
+- `AppTextScale`: cuánto ha ampliado el texto el usuario y si se considera grande.
+
+### Corregido
+
+- Con el texto grande, `AppModuleCard` apila sus acciones y `AppShortcutGrid` usa casillas más anchas con el título entero: ya no se parten las palabras.
+- El ejemplo (`hint`) de `AppTextField` se ve entero con el texto grande.
+- Los lectores de pantalla dicen una sola vez el nombre de `AppChoiceSelector` y el título a la vista de `showAppActionSheet`.
+- `AppCheckTile` sin `semanticLabel` y la opción aplicada de `AppConflictCard` se anuncian como botones.
+- El número de `AppCodeView` se lee como texto, no como un campo sin nombre.
+
+### Interno
+
+- `dart format` en los componentes de esta versión.
+
 ## 0.3.6 - 2026-12-31
 
 ### Añadido

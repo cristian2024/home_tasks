@@ -4,6 +4,7 @@
 library;
 
 export 'src/components/app_action_sheet.dart';
+export 'src/components/app_actions_tile.dart';
 export 'src/components/app_badge.dart';
 export 'src/components/app_bottom_sheet.dart';
 export 'src/components/app_button.dart';
@@ -49,5 +50,6 @@ export 'src/tokens/app_layout.dart';
 export 'src/tokens/app_radii.dart';
 export 'src/tokens/app_sizes.dart';
 export 'src/tokens/app_spacing.dart';
+export 'src/tokens/app_text_scale.dart';
 export 'src/tokens/app_theme_colors.dart';
 export 'src/tokens/app_typography.dart';

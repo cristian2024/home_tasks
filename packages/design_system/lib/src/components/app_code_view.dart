@@ -12,7 +12,8 @@ import '../tokens/app_theme_colors.dart';
 /// Es blanco con el contenido oscuro en los dos temas, a propósito: muchos
 /// lectores no leen un código invertido. Por eso usa los colores primitivos y
 /// no los del tema. Mide siempre [width] y se centra; con el texto ampliado
-/// solo crece [caption], que se puede seleccionar.
+/// solo crece [caption], que se puede seleccionar. Los lectores de pantalla lo
+/// leen como texto, no como un campo que se pueda escribir.
 ///
 /// [child] dibuja el código en [contentWidth] y lleva su propia etiqueta para
 /// los lectores de pantalla.
@@ -45,7 +46,10 @@ class AppCodeView extends StatelessWidget {
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: BorderRadius.circular(AppRadii.large),
-            border: Border.all(color: AppThemeColors.of(context).borderDefault, width: AppSizes.strokeThin),
+            border: Border.all(
+              color: AppThemeColors.of(context).borderDefault,
+              width: AppSizes.strokeThin,
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.s600),
@@ -54,10 +58,17 @@ class AppCodeView extends StatelessWidget {
               spacing: AppSpacing.s300,
               children: <Widget>[
                 child,
-                SelectableText(
-                  caption,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: foregroundColor),
+                Semantics(
+                  container: true,
+                  label: caption,
+                  excludeSemantics: true,
+                  child: SelectableText(
+                    caption,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: foregroundColor),
+                  ),
                 ),
               ],
             ),

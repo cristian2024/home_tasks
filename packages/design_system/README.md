@@ -49,6 +49,7 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppPinnedPanel` | Panel fijo bajo la barra superior (p. ej. filtros): como mucho la mitad de la pantalla, con su propio desplazamiento y el `footer` siempre a la vista. |
 | `AppBadge` | Etiqueta corta con tono `critical`, `warning`, `neutral`, `brand` o `success`. |
 | `AppCheckTile` | Fila que se marca como hecha con su casilla, con una línea de datos y etiquetas. Hecha, el título se tacha en color secundario. Con `action` (`AppTileAction`) termina en un botón de icono discreto (p. ej. el lápiz); con `semanticLabel` se lee como un solo botón, y `semanticActions` añade acciones al menú del lector (p. ej. «Borrar»). `highlighted` la resalta. |
+| `AppActionsTile` | Fila con un nombre y varias acciones de icono (p. ej. ordenar, renombrar y borrar). Con el texto grande, las acciones pasan debajo del nombre. |
 | `AppSwitchTile` | Fila que activa o desactiva algo, con ayuda opcional. Toda la fila responde y se lee como un solo interruptor. |
 | `AppQuantityStepper` | Cantidad entera que se cambia con − y +. `format` escribe el valor con su unidad y `semanticFormat`, lo que leen los lectores de pantalla. Avisa en cada toque: quien lo usa decide cuándo guardar. |
 | `AppCodeView` | Recuadro de 280 para un código escaneable y su número, oscuro sobre blanco en los dos temas. El dibujo se pasa como `child` y ocupa `contentWidth`. |
@@ -76,6 +77,8 @@ final String? choice = await showAppChoiceDialog<String>(
 ## Accesibilidad
 
 Todo componente interactivo tiene etiqueta para lectores de pantalla (`Semantics` o `tooltip`), un área táctil mínima de 48, anillo de foco con el teclado y admite texto ampliado sin desbordar. Los tests lo comprueban con las guías de accesibilidad de Flutter.
+
+Lo que va en fila puede partir las palabras cuando el usuario amplía el texto. `AppTextScale.isLarge(context)` dice si es el caso, para apilarlo.
 
 ## Galería
 
