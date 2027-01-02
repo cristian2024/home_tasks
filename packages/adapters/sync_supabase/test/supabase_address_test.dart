@@ -51,6 +51,8 @@ void main() {
       'https://usuario:clave@abc.supabase.co',
       '$_url?a=1',
       'https://[',
+      'https://supabase.com/dashboard/project/abc',
+      'https://www.supabase.com',
     ]) {
       expect(
         () => SupabaseAddress.parse('$url#$_key'),
@@ -61,6 +63,24 @@ void main() {
     expect(
       () => SupabaseAddress(url: '$_url#otra', publishableKey: _key),
       throwsFormatException,
+    );
+  });
+
+  test('solo rechaza la web de Supabase, no un nombre parecido', () {
+    expect(SupabaseAddress.problemOfUrl('https://mi-supabase.com'), isNull);
+  });
+
+  test('dice qué falla en cada dato', () {
+    expect(SupabaseAddress.problemOfUrl(_url), isNull);
+    expect(
+      SupabaseAddress.problemOfUrl('abc'),
+      SupabaseAddressProblem.invalidUrl,
+    );
+    expect(SupabaseAddress.problemOfKey(_key), isNull);
+    expect(SupabaseAddress.problemOfKey(''), SupabaseAddressProblem.invalidKey);
+    expect(
+      SupabaseAddress.problemOfKey('sb_secret_abc123'),
+      SupabaseAddressProblem.secretKey,
     );
   });
 

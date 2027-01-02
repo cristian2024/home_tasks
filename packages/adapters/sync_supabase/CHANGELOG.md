@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 - 2027-01-02
+
+### Añadido
+
+- `SupabaseAddressException` dice qué falla (`SupabaseAddressProblem`): la dirección, la clave o que la clave es la secreta. Sigue siendo una `FormatException`.
+- `SupabaseAddress.problemOfUrl` y `problemOfKey`: comprueban cada dato por separado, para un formulario.
+
+### Corregido
+
+- `SupabaseAddress` rechaza las páginas de `supabase.com`, como la del panel: es fácil copiarla por error y parecía un fallo de conexión.
+
 ## 0.1.0 - 2027-01-01
 
 ### Añadido
