@@ -21,6 +21,7 @@ import 'package:sync_crypto_cryptography/sync_crypto_cryptography.dart';
 import 'package:sync_engine/sync_engine.dart';
 import 'package:sync_isar/sync_isar.dart';
 import 'package:sync_lan/sync_lan.dart';
+import 'package:sync_supabase/sync_supabase.dart';
 import 'package:task_list_isar/task_list_isar.dart';
 
 import 'spaces/space_defaults.dart';
@@ -34,7 +35,8 @@ const List<DependencyModule> deviceAdapters = <DependencyModule>[
 ];
 
 /// Bases de los espacios de datos: las de Isar, en la carpeta de documentos.
-const Future<DataSpaceStorage> Function() appSpaceStorage = IsarSpaceStorage.documents;
+const Future<DataSpaceStorage> Function() appSpaceStorage =
+    IsarSpaceStorage.documents;
 
 /// Adaptadores del espacio de datos [space] (sin él, la base de siempre).
 /// Cada uno abre sus recursos y registra sus contratos en el
@@ -45,24 +47,33 @@ const Future<DataSpaceStorage> Function() appSpaceStorage = IsarSpaceStorage.doc
 /// datos sigan accesibles (AC-02).
 ///
 /// La sincronización: `SyncIsar` (estado y log en la misma base),
-/// almacén seguro para la clave del hogar, cifrado, transporte por la WiFi y,
-/// **al final**, `SyncModule`, que compone el motor con lo anterior. Con
+/// almacén seguro para la clave del hogar, cifrado, transporte por la WiFi,
+/// Supabase para sincronizar fuera de casa y, **al final**, `SyncModule`, que compone el motor con lo anterior. Con
 /// [deviceName], el nombre de este dispositivo si la base es nueva.
-List<DependencyModule> appAdaptersFor({DataSpace? space, String? deviceName}) => <DependencyModule>[
-      IsarStorage(
-        name: space?.databaseName ?? SpaceDefaults.legacyDatabaseName,
-        features: const <IsarFeature>[ItemTrackerIsar(), ShoppingListIsar(), TaskListIsar(), SyncIsar()],
-      ),
-      const NativeShare(),
-      const SharedPreferencesShoppingList(),
-      const MobileScannerHardware(),
-      const NfcManagerHardware(),
-      const PermissionHandlerHardware(),
-      const SecureStorageSecrets(),
-      const CryptographySyncCipher(),
-      const LanSyncTransport(),
-      deviceName == null ? const SyncModule() : SyncModule(deviceName: deviceName),
-    ];
+List<DependencyModule> appAdaptersFor({
+  DataSpace? space,
+  String? deviceName,
+}) => <DependencyModule>[
+  IsarStorage(
+    name: space?.databaseName ?? SpaceDefaults.legacyDatabaseName,
+    features: const <IsarFeature>[
+      ItemTrackerIsar(),
+      ShoppingListIsar(),
+      TaskListIsar(),
+      SyncIsar(),
+    ],
+  ),
+  const NativeShare(),
+  const SharedPreferencesShoppingList(),
+  const MobileScannerHardware(),
+  const NfcManagerHardware(),
+  const PermissionHandlerHardware(),
+  const SecureStorageSecrets(),
+  const CryptographySyncCipher(),
+  const LanSyncTransport(),
+  const SupabaseSyncMailbox(),
+  deviceName == null ? const SyncModule() : SyncModule(deviceName: deviceName),
+];
 
 /// Crea un plugin con los servicios de la app. Además de construirlo, debe
 /// registrar sus traducciones para que el catálogo pueda mostrar su nombre
@@ -75,7 +86,11 @@ typedef PluginFactory =
 
 /// Registro en tiempo de compilación de todos los plugins conocidos (§3.2).
 /// Para añadir un plugin: dependencia en `pubspec.yaml` y una entrada aquí.
-const List<PluginFactory> appPluginFactories = <PluginFactory>[_itemTracker, _shoppingList, _taskList];
+const List<PluginFactory> appPluginFactories = <PluginFactory>[
+  _itemTracker,
+  _shoppingList,
+  _taskList,
+];
 
 HomePlugin _itemTracker(
   ServiceLocator locator,

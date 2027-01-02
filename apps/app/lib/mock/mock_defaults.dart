@@ -9,6 +9,10 @@ abstract final class MockDefaults {
 
   static const String deviceName = 'Teléfono mock';
 
+  /// El único servidor que responde: dirección del proyecto y clave pública.
+  static const String serverAddress =
+      'https://mock.supabase.co#sb_publishable_mock';
+
   /// Semilla del cifrado simulado.
   static const int cipherSeed = 1;
 

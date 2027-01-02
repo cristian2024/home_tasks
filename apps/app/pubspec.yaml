@@ -1,7 +1,7 @@
 name: home_utility_app
 description: Aplicación de utilidades del hogar - ensambla los plugins registrados en tiempo de compilación.
 publish_to: none
-version: 1.11.4+24
+version: 1.12.0+25
 
 environment:
   sdk: ^3.11.0
@@ -48,7 +48,7 @@ dependencies:
       path: packages/shared/core_utils
       tag_pattern: core_utils-v{{version}}
     version: ^0.1.2
-  design_system: ^0.3.7
+  design_system: ^0.3.8
   equatable: ^3.0.0
   flutter:
     sdk: flutter
@@ -83,9 +83,10 @@ dependencies:
       tag_pattern: storage_isar-v{{version}}
     version: ^0.3.2
   sync_crypto_cryptography: ^0.1.0
-  sync_engine: ^0.1.2
+  sync_engine: ^0.1.6
   sync_isar: ^0.1.0
   sync_lan: ^0.1.0
+  sync_supabase: ^0.1.1
   task_list_isar: ^0.1.0
 
 dev_dependencies:

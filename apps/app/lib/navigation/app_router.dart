@@ -19,6 +19,8 @@ import '../spaces/space_switcher.dart';
 import '../spaces/space_title_cubit.dart';
 import '../spaces/spaces_cubit.dart';
 import '../spaces/spaces_screen.dart';
+import '../sync/away/away_server_cubit.dart';
+import '../sync/away/away_server_screen.dart';
 import '../sync/conflicts_cubit.dart';
 import '../sync/conflicts_screen.dart';
 import '../sync/invitation_cubit.dart';
@@ -37,6 +39,7 @@ abstract final class AppRoutes {
   static const String sync = '/settings/sync';
   static const String syncInvitation = '/settings/sync/invitation';
   static const String syncJoin = '/settings/sync/join';
+  static const String syncServer = '/settings/sync/server';
   static const String syncConflicts = '/settings/sync/conflicts';
   static const String spaces = '/settings/spaces';
 }
@@ -57,7 +60,10 @@ GoRouter buildAppRouter({
   ServiceLocator? locator,
   SpaceSwitcher? spaces,
 }) {
-  final PluginRouteGuard guard = PluginRouteGuard(registry: registry, controller: controller);
+  final PluginRouteGuard guard = PluginRouteGuard(
+    registry: registry,
+    controller: controller,
+  );
   return GoRouter(
     initialLocation: initialLocation,
     refreshListenable: controller,
@@ -81,20 +87,26 @@ GoRouter buildAppRouter({
     routes: withLanguageRebuild(<RouteBase>[
       GoRoute(
         path: AppRoutes.home,
-        builder: (BuildContext context, GoRouterState state) => MultiBlocProvider(
-          providers: <BlocProvider<Object?>>[
-            BlocProvider<HomeBloc>(create: (_) => HomeBloc(controller)..add(const HomeStarted())),
-            BlocProvider<SpaceTitleCubit>(create: (_) => SpaceTitleCubit(spaces)),
-          ],
-          child: const HomeDashboardScreen(),
-        ),
+        builder: (BuildContext context, GoRouterState state) =>
+            MultiBlocProvider(
+              providers: <BlocProvider<Object?>>[
+                BlocProvider<HomeBloc>(
+                  create: (_) => HomeBloc(controller)..add(const HomeStarted()),
+                ),
+                BlocProvider<SpaceTitleCubit>(
+                  create: (_) => SpaceTitleCubit(spaces),
+                ),
+              ],
+              child: const HomeDashboardScreen(),
+            ),
       ),
       GoRoute(
         path: AppRoutes.catalog,
-        builder: (BuildContext context, GoRouterState state) => BlocProvider<CatalogCubit>(
-          create: (_) => CatalogCubit(controller),
-          child: const CatalogScreen(),
-        ),
+        builder: (BuildContext context, GoRouterState state) =>
+            BlocProvider<CatalogCubit>(
+              create: (_) => CatalogCubit(controller),
+              child: const CatalogScreen(),
+            ),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -104,38 +116,49 @@ GoRouter buildAppRouter({
       if (spaces != null)
         GoRoute(
           path: AppRoutes.spaces,
-          builder: (BuildContext context, GoRouterState state) => BlocProvider<SpacesCubit>(
-            create: (_) => SpacesCubit(spaces),
-            child: const SpacesScreen(),
-          ),
+          builder: (BuildContext context, GoRouterState state) =>
+              BlocProvider<SpacesCubit>(
+                create: (_) => SpacesCubit(spaces),
+                child: const SpacesScreen(),
+              ),
         ),
-      if (sync != null) ..._syncRoutes(sync, locator ?? ServiceLocator.instance, spaces),
+      if (sync != null)
+        ..._syncRoutes(sync, locator ?? ServiceLocator.instance, spaces),
       for (final HomePlugin plugin in registry.allPlugins) ...plugin.routes,
     ]),
   );
 }
 
-List<RouteBase> _syncRoutes(SyncServices sync, ServiceLocator locator, SpaceSwitcher? spaces) => <RouteBase>[
-      GoRoute(
-        path: AppRoutes.sync,
-        builder: (BuildContext context, GoRouterState state) => BlocProvider<SyncCubit>(
+List<RouteBase> _syncRoutes(
+  SyncServices sync,
+  ServiceLocator locator,
+  SpaceSwitcher? spaces,
+) => <RouteBase>[
+  GoRoute(
+    path: AppRoutes.sync,
+    builder: (BuildContext context, GoRouterState state) =>
+        BlocProvider<SyncCubit>(
           create: (_) => SyncCubit(sync, spaces: spaces),
           child: const SyncScreen(),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.syncInvitation,
-        builder: (BuildContext context, GoRouterState state) => BlocProvider<InvitationCubit>(
+  ),
+  GoRoute(
+    path: AppRoutes.syncInvitation,
+    builder: (BuildContext context, GoRouterState state) =>
+        BlocProvider<InvitationCubit>(
           create: (_) => InvitationCubit(
             sync.households,
-            share: locator.isRegistered<ShareService>() ? locator.get<ShareService>() : null,
+            share: locator.isRegistered<ShareService>()
+                ? locator.get<ShareService>()
+                : null,
           ),
           child: const InvitationScreen(),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.syncJoin,
-        builder: (BuildContext context, GoRouterState state) => BlocProvider<JoinHouseholdCubit>(
+  ),
+  GoRoute(
+    path: AppRoutes.syncJoin,
+    builder: (BuildContext context, GoRouterState state) =>
+        BlocProvider<JoinHouseholdCubit>(
           create: (_) => JoinHouseholdCubit(
             households: sync.households,
             spaces: spaces,
@@ -143,22 +166,41 @@ List<RouteBase> _syncRoutes(SyncServices sync, ServiceLocator locator, SpaceSwit
             cameraFactory: locator.isRegistered<CameraIdentifierScanner>()
                 ? () => locator.get<CameraIdentifierScanner>()
                 : null,
-            permissions: locator.isRegistered<HardwarePermissions>() ? locator.get<HardwarePermissions>() : null,
+            permissions: locator.isRegistered<HardwarePermissions>()
+                ? locator.get<HardwarePermissions>()
+                : null,
           )..start(),
           child: const JoinHouseholdScreen(),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.syncConflicts,
-        builder: (BuildContext context, GoRouterState state) => BlocProvider<ConflictsCubit>(
+  ),
+  GoRoute(
+    path: AppRoutes.syncServer,
+    builder: (BuildContext context, GoRouterState state) =>
+        BlocProvider<AwayServerCubit>(
+          create: (_) => AwayServerCubit(
+            mailbox: sync.mailbox,
+            mailboxSync: sync.mailboxSync,
+            share: locator.isRegistered<ShareService>()
+                ? locator.get<ShareService>()
+                : null,
+          )..load(),
+          child: const AwayServerScreen(),
+        ),
+  ),
+  GoRoute(
+    path: AppRoutes.syncConflicts,
+    builder: (BuildContext context, GoRouterState state) =>
+        BlocProvider<ConflictsCubit>(
           create: (_) => ConflictsCubit(
             inbox: sync.inbox,
-            items: locator.isRegistered<HouseholdItemRepository>() ? locator.get<HouseholdItemRepository>() : null,
+            items: locator.isRegistered<HouseholdItemRepository>()
+                ? locator.get<HouseholdItemRepository>()
+                : null,
           ),
           child: const ConflictsScreen(),
         ),
-      ),
-    ];
+  ),
+];
 
 /// Envuelve el contenido de cada `GoRoute` con [LanguageRebuilder] para que
 /// las páginas abiertas cambien de idioma (ver su documentación). Las rutas

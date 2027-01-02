@@ -162,7 +162,7 @@ void main() {
         find.text('Todavía no se ha sincronizado con ningún otro dispositivo.'),
         findsOneWidget,
       );
-      expect(find.text('Ninguno por revisar'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Ninguno por revisar'), 200);
     },
   );
 
@@ -199,6 +199,8 @@ void main() {
       expect(find.text('Teléfono B'), findsOneWidget);
       expect(find.textContaining('Última sincronización:'), findsOneWidget);
 
+      await tester.ensureVisible(find.byTooltip('Expulsar a Teléfono B'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Expulsar a Teléfono B'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Expulsar'));
@@ -493,7 +495,7 @@ void main() {
       await a.harness.pump(tester);
       await openSync(tester);
 
-      await tester.ensureVisible(find.text('1 por revisar'));
+      await tester.scrollUntilVisible(find.text('1 por revisar'), 200);
       await tester.pumpAndSettle();
       await tester.tap(find.text('1 por revisar'));
       await tester.pumpAndSettle();

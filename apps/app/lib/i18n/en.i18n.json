@@ -50,7 +50,7 @@
     "sync": {
       "section": "Sync",
       "tile": "Sync with other devices",
-      "tile_description": "Share the data with the other phones at home over WiFi.",
+      "tile_description": "Share the data with the household's other phones, at home or away.",
       "title": "Sync",
       "status": {
         "no_household": "No household",
@@ -64,9 +64,9 @@
           "other": "{n} changes waiting to be sent"
         },
         "visible_devices(plural)": {
-          "zero": "No devices in sight",
-          "one": "1 device in sight",
-          "other": "{n} devices in sight"
+          "zero": "No devices in sight on this WiFi",
+          "one": "1 device in sight on this WiFi",
+          "other": "{n} devices in sight on this WiFi"
         },
         "sync_now": "Sync now",
         "error_transport": "Couldn't connect to the other device. Check that both are on the same WiFi with the app open.",
@@ -102,11 +102,84 @@
         "error_not_creator": "Only the device that created the household can remove others.",
         "error_generic": "Couldn't complete the action. Try again."
       },
+      "away": {
+        "section": "Away from home",
+        "set_up": "Sync away from home",
+        "set_up_description": "So the phones catch up even when they're not on the same WiFi.",
+        "only_home": "Only at home for now",
+        "only_home_description": "Whoever created the household can turn on syncing away from home, from their device.",
+        "server": "Household server",
+        "working_at": "Working · {time}",
+        "syncing": "Syncing…",
+        "last_time": "Last time: {time}",
+        "problem": {
+          "unreachable": "Can't reach the server. It will try again on its own.",
+          "paused": "Supabase paused the server because of low use. Turn it back on at supabase.com.",
+          "paused_other": "Supabase paused the server because of low use. Whoever created it can turn it back on at supabase.com.",
+          "full": "The server is out of space. At home everything keeps working.",
+          "rejected": "The server doesn't accept the saved details.",
+          "rejected_other": "The server doesn't accept the saved details. Ask whoever created the household to check them.",
+          "old_key": "The household key changed. Scan the code again.",
+          "unreadable": "Some changes couldn't be received. Update the app on all the phones.",
+          "solved": "The server is working again."
+        },
+        "check_details": "Check the details",
+        "scan_code": "Scan the code",
+        "form": {
+          "title": "Sync away from home",
+          "intro": "A server is a place on the internet where the phones leave their changes. The others pick them up when they open the app. At home, WiFi keeps working the same.",
+          "url": "Project URL",
+          "url_help": "In your Supabase project, tap “Connect” and copy “Project URL”.",
+          "key": "Public key",
+          "key_help": "It's in the same place, as “Publishable key”. Don't use the secret key.",
+          "paste": "Paste",
+          "paste_label": "Paste into {field}",
+          "pasted": "{field}: pasted",
+          "paste_empty": "There is no copied text.",
+          "privacy": "The data is encrypted and Supabase can't read it. It does see when there are changes, how many and from which device.",
+          "submit": "Check and save",
+          "checking": "Checking…"
+        },
+        "guide": {
+          "title": "First, on a computer",
+          "step1": "Create the server: a free project at supabase.com.",
+          "step2": "Paste the file from the guide into it.",
+          "step3": "Copy the URL and the public key, and send them to this phone.",
+          "send": "Send me the guide"
+        },
+        "error": {
+          "url_empty": "Paste the project URL.",
+          "url_invalid": "This isn't a project URL. It should look like https://abcd.supabase.co.",
+          "key_empty": "Paste the project's public key.",
+          "key_secret": "This is the secret key: it gives access to the whole project and would reach every phone. Use the one that starts with sb_publishable_.",
+          "key_rejected": "The server doesn't accept this key. Copy it from Supabase again.",
+          "key_invalid": "This isn't the public key. Copy it from Supabase again."
+        },
+        "check": {
+          "not_ready": "The URL and the key are correct, but the server isn't ready yet: paste the file from the guide into it (step 2) and check again.",
+          "unreachable": "Couldn't check. Make sure you're online and the URL is right. If you save without checking and something is wrong, syncing away from home won't work until you fix it.",
+          "paused": "Supabase paused this server because of low use. Turn it back on at supabase.com and check again.",
+          "full": "This server is out of space. Free up space at supabase.com or use another project.",
+          "retry": "Try again",
+          "save_anyway": "Save without checking"
+        },
+        "saved": "Server saved",
+        "saved_unchecked": "Server saved without checking",
+        "saved_share": "The other phones will get it when they sync at home or scan the household code.",
+        "stop": {
+          "action": "Stop syncing away from home",
+          "title": "Stop syncing away from home?",
+          "message": "All the phones in the household will stop using it. At home they keep syncing over WiFi. What is already on the server stays there, encrypted.",
+          "confirm": "Stop using it",
+          "done": "No longer syncing away from home"
+        }
+      },
       "invitation": {
         "title": "Household code",
         "qr_label": "QR code to join the household",
         "message": "Scan it from the other device in “Settings → Sync → Join a household”.",
         "warning": "Whoever scans this code can see and change the household's data. Only show it to your people.",
+        "warning_away": "With this code anyone can see and change the household's data, also away from home. Only give it to your people.",
         "loading": "Preparing the code…",
         "code_label": "Or share it and paste it on the other device:",
         "copy": "Copy the code",

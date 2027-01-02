@@ -55,6 +55,7 @@ class MockWorld {
   final MockHardware hardware = MockHardware();
   final FakeShareService share = FakeShareService();
   final InMemorySyncNetwork network = InMemorySyncNetwork();
+  final InMemoryMailboxServer server = InMemoryMailboxServer();
 
   final InMemorySecretStore _secrets = InMemorySecretStore();
   final SyncCipher _cipher = FakeSyncCipher(
@@ -132,7 +133,8 @@ class MockWorld {
   );
 }
 
-/// Compartir, el almacén de claves, el cifrado y la red, en memoria.
+/// Compartir, el almacén de claves, el cifrado, la red y el servidor del hogar
+/// (en [MockDefaults.serverAddress]), en memoria.
 class _MockPlatform implements DependencyModule {
   const _MockPlatform(this._world);
 
@@ -143,7 +145,12 @@ class _MockPlatform implements DependencyModule {
     services
       ..registerSingleton<ShareService>(_world.share)
       ..registerSingleton<SecretStore>(_world._secrets)
-      ..registerSingleton<SyncCipher>(_world._cipher);
+      ..registerSingleton<SyncCipher>(_world._cipher)
+      ..registerSingleton<SyncMailboxConnector>(
+        InMemoryMailboxConnector(<String, InMemoryMailboxServer>{
+          MockDefaults.serverAddress: _world.server,
+        }),
+      );
     SyncTransports.of(services).add(_world.network.transport());
   }
 }
