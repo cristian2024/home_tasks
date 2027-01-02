@@ -29,6 +29,8 @@ Motor de la sincronización entre dispositivos (§10.4 de la spec). Es Dart puro
   2. Sube todo lo que le falta, también lo de otros dispositivos: así se llena uno nuevo, el de otra época o el de un servidor vaciado.
   3. Recoge y aplica lo que falta aquí. Un registro ilegible o con la hora adelantada no impide recibir los demás; se vuelve a pedir pasados 15 minutos.
 
+  `check(address)` comprueba un servidor sin elegirlo, para avisar antes de guardarlo. Crea el buzón vacío si no existe, pero no sube nada.
+
   `closePending()` cierra los buzones de épocas anteriores. El id y el token del buzón salen de `HouseholdKeys.mailboxAccess()`.
 - **`RecordApplier`**: aplica lo recibido.
   - Avanza el `HlcClock` y rechaza las marcas demasiado adelantadas, que vuelven a llegar en otra sesión.

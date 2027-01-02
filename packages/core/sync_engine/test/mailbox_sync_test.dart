@@ -495,6 +495,67 @@ void main() {
     );
     expect(mailbox.count, 1);
   });
+
+  group('comprobar un servidor', () {
+    const String other = 'https://otro.example';
+
+    Future<SimulatedDevice> creator(InMemoryMailboxServer checked) async =>
+        (await household(
+          1,
+          advertise: false,
+          servers: <String, InMemoryMailboxServer>{other: checked},
+        )).single;
+
+    test('no lo elige ni le sube nada, y se puede repetir', () async {
+      final SimulatedDevice device = await creator(server);
+      await device.store.put('pan', _named('Pan'));
+
+      await device.mailboxSync.check(other);
+      await device.mailboxSync.check(other);
+
+      expect(await device.mailbox.address(), isNull);
+      expect(
+        await server.mailbox.vector(await _accessOf(device)),
+        VersionVector.empty,
+      );
+    });
+
+    for (final MailboxFailure failure in MailboxFailure.values) {
+      test('avisa de ${failure.name}', () async {
+        server.failure = failure;
+        final SimulatedDevice device = await creator(server);
+
+        await expectLater(device.mailboxSync.check(other), _failsWith(failure));
+      });
+    }
+
+    test('sin respuesta, termina como sin conexión', () async {
+      final SimulatedDevice device = await creator(server);
+
+      await expectLater(
+        _syncOf(
+          device,
+          mailbox: _HungMailbox(),
+          timeout: const Duration(milliseconds: 10),
+        ).check(other),
+        _failsWith(MailboxFailure.unreachable),
+      );
+    });
+
+    test('exige una dirección que valga y un hogar', () async {
+      final SimulatedDevice device = await creator(server);
+      await expectLater(
+        device.mailboxSync.check(''),
+        throwsA(isA<InvalidMailboxAddressException>()),
+      );
+
+      await device.households.leave();
+      await expectLater(
+        device.mailboxSync.check(other),
+        throwsA(isA<NotInHouseholdException>()),
+      );
+    });
+  });
 }
 
 /// Buzón de [_server] que pierde la respuesta de la petición número [_lost].

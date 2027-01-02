@@ -172,6 +172,25 @@ class MailboxSync {
     );
   });
 
+  /// Comprueba que el hogar podría sincronizar con el servidor de [address],
+  /// sin elegirlo: responde, acepta la clave y está preparado. Termina sin más
+  /// si todo está bien.
+  ///
+  /// Para saberlo crea el buzón del hogar, vacío, si no existe: es la única
+  /// forma de distinguir un servidor nuevo de uno sin preparar. No sube nada.
+  ///
+  /// Lanza [NotInHouseholdException] sin hogar,
+  /// [InvalidMailboxAddressException] si la dirección no sirve y
+  /// [SyncMailboxException] si el servidor falla. Con
+  /// [MailboxFailure.notFound], al servidor le falta la preparación.
+  Future<void> check(String address) => _run((Completer<void> run) async {
+    final HouseholdKeys? keys = await _households.keys();
+    if (keys == null) {
+      throw const NotInHouseholdException();
+    }
+    await _vector(_connect(address), await keys.mailboxAccess(), run);
+  });
+
   /// Cierra los buzones de épocas anteriores. Los que no responden quedan
   /// pendientes para la próxima vez.
   Future<void> closePending() => _run((Completer<void> run) async {
