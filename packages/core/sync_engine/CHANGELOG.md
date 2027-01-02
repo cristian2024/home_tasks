@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 - 2027-01-02
+
+### Añadido
+
+- `MailboxSync.check(address)`: comprueba un servidor antes de elegirlo. Distingue sin conexión, clave rechazada, pausado, sin espacio y sin preparar.
+
 ## 0.1.5 - 2027-01-01
 
 ### Añadido
