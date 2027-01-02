@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qr_display/qr_display.dart';
+import 'package:sync_engine/sync_engine.dart';
 
 import '../i18n/strings.g.dart';
 import 'invitation_cubit.dart';
@@ -20,22 +21,29 @@ class InvitationScreen extends StatelessWidget {
         appStrings.app.sync.invitation;
     return Scaffold(
       appBar: AppTopBar(title: Text(invitationStrings.title)),
-      body: BlocBuilder<InvitationCubit, String?>(
-        builder: (BuildContext context, String? code) => code == null
+      body: BlocBuilder<InvitationCubit, HouseholdInvitation?>(
+        builder: (BuildContext context, HouseholdInvitation? invitation) =>
+            invitation == null
             ? AppStatusView(
                 icon: AppIcons.qrCode,
                 title: invitationStrings.loading,
               )
-            : _InvitationBody(code: code),
+            : _InvitationBody(
+                code: invitation.encode(),
+                worksAway: invitation.relayUrl != null,
+              ),
       ),
     );
   }
 }
 
 class _InvitationBody extends StatelessWidget {
-  const _InvitationBody({required this.code});
+  const _InvitationBody({required this.code, required this.worksAway});
 
   final String code;
+
+  /// Si el código lleva el servidor del hogar.
+  final bool worksAway;
 
   Future<void> _copy(BuildContext context) async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -125,48 +133,14 @@ class _InvitationBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        _WarningNote(invitationStrings.warning),
-      ],
-    );
-  }
-}
-
-/// Aviso con fondo de advertencia. Un texto largo no cabe en un `AppBadge`.
-class _WarningNote extends StatelessWidget {
-  const _WarningNote(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppThemeColors colors = AppThemeColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.bgWarningSubtle,
-        borderRadius: BorderRadius.circular(AppRadii.small),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s300),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            ExcludeSemantics(
-              child: Icon(
-                AppIcons.triangleAlert,
-                size: AppSizes.iconCompact,
-                color: colors.textWarning,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s300),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-          ],
+        AppNote(
+          icon: AppIcons.triangleAlert,
+          tone: AppNoteTone.warning,
+          text: worksAway
+              ? invitationStrings.warningAway
+              : invitationStrings.warning,
         ),
-      ),
+      ],
     );
   }
 }

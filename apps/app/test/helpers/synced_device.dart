@@ -24,30 +24,54 @@ import 'app_harness.dart';
 class SyncedDevice {
   SyncedDevice._(this.name, this.harness);
 
-  /// Lo compone. [harness] es la app de este dispositivo, sin pintar.
-  static Future<SyncedDevice> create(String name, {required InMemorySyncNetwork network}) async {
+  /// Lo compone. [harness] es la app de este dispositivo, sin pintar. [servers]
+  /// son los servidores a los que llega fuera de casa, por su dirección.
+  static Future<SyncedDevice> create(
+    String name, {
+    required InMemorySyncNetwork network,
+    Map<String, InMemoryMailboxServer> servers =
+        const <String, InMemoryMailboxServer>{},
+  }) async {
     final ServiceLocator locator = ServiceLocator();
     final InMemorySyncStateRepository state = InMemorySyncStateRepository();
-    final DeviceIdentity device = DeviceIdentity(deviceId: const UuidV4Generator().newId(), name: name);
+    final DeviceIdentity device = DeviceIdentity(
+      deviceId: const UuidV4Generator().newId(),
+      name: name,
+    );
     await state.saveDevice(device);
-    final HlcClock hlcClock = HlcClock(deviceId: device.deviceId, clock: const SystemClock());
+    final HlcClock hlcClock = HlcClock(
+      deviceId: device.deviceId,
+      clock: const SystemClock(),
+    );
     final InMemoryChangeLog log = InMemoryChangeLog();
-    final InMemoryHouseholdItemRepository items = InMemoryHouseholdItemRepository(hlcClock: hlcClock, changeLog: log);
-    final InMemoryShoppingListRepository shopping = InMemoryShoppingListRepository(hlcClock: hlcClock, changeLog: log);
-    final InMemoryTaskListRepository tasks = InMemoryTaskListRepository(hlcClock: hlcClock, changeLog: log);
+    final InMemoryHouseholdItemRepository items =
+        InMemoryHouseholdItemRepository(hlcClock: hlcClock, changeLog: log);
+    final InMemoryShoppingListRepository shopping =
+        InMemoryShoppingListRepository(hlcClock: hlcClock, changeLog: log);
+    final InMemoryTaskListRepository tasks = InMemoryTaskListRepository(
+      hlcClock: hlcClock,
+      changeLog: log,
+    );
     locator
       ..registerSingleton<HlcClock>(hlcClock)
       ..registerSingleton<ChangeLog>(log)
       ..registerSingleton<SyncStateRepository>(state)
       ..registerSingleton<ConflictRepository>(InMemoryConflictRepository())
       ..registerSingleton<SecretStore>(InMemorySecretStore())
-      ..registerSingleton<SyncCipher>(FakeSyncCipher(random: Random(name.hashCode)));
+      ..registerSingleton<SyncMailboxConnector>(
+        InMemoryMailboxConnector(servers),
+      )
+      ..registerSingleton<SyncCipher>(
+        FakeSyncCipher(random: Random(name.hashCode)),
+      );
     SyncTransports.of(locator).add(network.transport());
     SyncParticipants.of(locator)
       ..add(ItemTrackerSyncParticipant(store: items, repository: items))
       ..add(ShoppingListSyncParticipant(store: shopping, repository: shopping))
       ..add(TaskListSyncParticipant(store: tasks));
-    await const SyncModule(debounce: Duration(milliseconds: 10)).register(locator);
+    await const SyncModule(
+      debounce: Duration(milliseconds: 10),
+    ).register(locator);
     return SyncedDevice._(
       name,
       AppHarness(

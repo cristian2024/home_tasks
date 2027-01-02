@@ -20,6 +20,8 @@ class SyncViewState extends Equatable {
     this.openConflicts = 0,
     this.busy = false,
     this.spaceName,
+    this.syncRequested = false,
+    this.serverJustSaved = false,
   }) : status = status ?? SyncStatus();
 
   final SyncStatus status;
@@ -36,11 +38,19 @@ class SyncViewState extends Equatable {
   /// Nombre del espacio de datos abierto, o `null` sin espacios.
   final String? spaceName;
 
+  /// Si el usuario pidió sincronizar y aún no ha terminado.
+  final bool syncRequested;
+
+  /// Si se guardó el servidor desde que se abrió la pantalla.
+  final bool serverJustSaved;
+
   /// Si este dispositivo creó el hogar (solo él puede expulsar).
   bool get isCreator {
     final Household? household = this.household;
     final DeviceIdentity? device = this.device;
-    return household != null && device != null && household.isCreator(device.deviceId);
+    return household != null &&
+        device != null &&
+        household.isCreator(device.deviceId);
   }
 
   SyncViewState copyWith({
@@ -51,32 +61,50 @@ class SyncViewState extends Equatable {
     int? openConflicts,
     bool? busy,
     String? spaceName,
-  }) =>
-      SyncViewState(
-        status: status ?? this.status,
-        household: household == null ? this.household : household(),
-        device: device ?? this.device,
-        peers: peers ?? this.peers,
-        openConflicts: openConflicts ?? this.openConflicts,
-        busy: busy ?? this.busy,
-        spaceName: spaceName ?? this.spaceName,
-      );
+    bool? syncRequested,
+    bool? serverJustSaved,
+  }) => SyncViewState(
+    status: status ?? this.status,
+    household: household == null ? this.household : household(),
+    device: device ?? this.device,
+    peers: peers ?? this.peers,
+    openConflicts: openConflicts ?? this.openConflicts,
+    busy: busy ?? this.busy,
+    spaceName: spaceName ?? this.spaceName,
+    syncRequested: syncRequested ?? this.syncRequested,
+    serverJustSaved: serverJustSaved ?? this.serverJustSaved,
+  );
 
   @override
-  List<Object?> get props => <Object?>[status, household, device, peers, openConflicts, busy, spaceName];
+  List<Object?> get props => <Object?>[
+    status,
+    household,
+    device,
+    peers,
+    openConflicts,
+    busy,
+    spaceName,
+    syncRequested,
+    serverJustSaved,
+  ];
 }
 
 /// Estado de la sincronización y acciones del hogar para la pantalla de
 /// sincronización. Con [spaces], un hogar nuevo puede crearse en un espacio
 /// de datos nuevo y vacío.
 class SyncCubit extends Cubit<SyncViewState> {
-  SyncCubit(this._services, {SpaceSwitcher? spaces}) : _spaces = spaces, super(SyncViewState()) {
+  SyncCubit(this._services, {SpaceSwitcher? spaces})
+    : _spaces = spaces,
+      super(SyncViewState()) {
     _subscriptions
       ..add(_services.controller.watchStatus().listen(_onStatus))
       ..add(_services.households.watch().listen(_onHousehold))
-      ..add(_services.inbox.watchOpen().listen(
-            (List<SyncConflict> conflicts) => emit(state.copyWith(openConflicts: conflicts.length)),
-          ));
+      ..add(
+        _services.inbox.watchOpen().listen(
+          (List<SyncConflict> conflicts) =>
+              emit(state.copyWith(openConflicts: conflicts.length)),
+        ),
+      );
     unawaited(_reloadDevices());
     unawaited(_loadSpaceName());
   }
@@ -86,9 +114,30 @@ class SyncCubit extends Cubit<SyncViewState> {
 
   /// Si se puede elegir dónde van los datos de un hogar nuevo.
   bool get hasSpaces => _spaces != null;
-  final List<StreamSubscription<Object?>> _subscriptions = <StreamSubscription<Object?>>[];
+  final List<StreamSubscription<Object?>> _subscriptions =
+      <StreamSubscription<Object?>>[];
 
-  Future<void> syncNow() => _services.controller.syncNow();
+  /// Si la app puede sincronizar fuera de casa.
+  bool get supportsServer => _services.mailbox.isSupported;
+
+  /// Sincroniza con los dispositivos a la vista y con el servidor.
+  Future<void> syncNow() async {
+    if (state.syncRequested) {
+      return;
+    }
+    emit(state.copyWith(syncRequested: true));
+    try {
+      await _services.controller.syncNow();
+    } finally {
+      if (!isClosed) {
+        emit(state.copyWith(syncRequested: false));
+      }
+    }
+  }
+
+  /// Anota si el hogar acaba de guardar un servidor o de dejar de usarlo.
+  void serverChanged({required bool saved}) =>
+      emit(state.copyWith(serverJustSaved: saved));
 
   /// Crea un hogar. Con [bringData] (o sin espacios), en este espacio, que
   /// comparte sus datos; si no, en un espacio nuevo y vacío, que la app abre.
@@ -109,9 +158,11 @@ class SyncCubit extends Cubit<SyncViewState> {
 
   /// Expulsa a [deviceId] y abre una época nueva: los demás deben volver a
   /// escanear el código.
-  Future<SyncActionError?> expel(String deviceId) => _run(() => _services.households.expel(deviceId));
+  Future<SyncActionError?> expel(String deviceId) =>
+      _run(() => _services.households.expel(deviceId));
 
-  Future<SyncActionError?> rename(String name) => _run(() => _services.households.renameDevice(name));
+  Future<SyncActionError?> rename(String name) =>
+      _run(() => _services.households.renameDevice(name));
 
   void _onStatus(SyncStatus status) {
     final DateTime? previous = state.status.lastSyncAt;

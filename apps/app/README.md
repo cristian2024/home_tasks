@@ -9,9 +9,10 @@ App de utilidades del hogar. Es el punto de composición del monorepo: elige los
 - **Accesos rápidos del icono:** al mantener pulsado el icono de la app aparecen los plugins del inicio con pantalla principal (como mucho 4, en su orden) y cada uno la abre directamente. Se actualizan al activar o desactivar plugins y al cambiar de idioma. Si el plugin ya no está activo, la app abre el inicio con un aviso.
 - **Espacios de datos** (Configuración → Espacios): cada espacio es un conjunto de datos con su propia base, local o de un hogar de sincronización, con sus propios plugins activos. Se puede cambiar de espacio, crear uno (eligiendo antes su nombre), renombrarlo y borrar los que no están en uso. El inicio lleva como título el nombre del espacio abierto, salvo en el inicial, que conserva el de la app. Al cambiar, la app vuelve a empezar con los datos de ese espacio; solo se sincroniza el abierto.
 - **Configuración:** tema (claro, oscuro o del sistema), idioma (español o inglés) y vista del inicio.
-- **Sincronización** (Configuración → Sincronización), entre los teléfonos de casa por la WiFi:
+- **Sincronización** (Configuración → Sincronización), entre los teléfonos del hogar, en casa por la WiFi y fuera con un servidor:
   - estado (última sincronización, cambios pendientes, dispositivos a la vista y el último error) y «Sincronizar ahora»;
   - hogar: crearlo y mostrar su código, como QR y como texto para copiarlo o compartirlo; unirse escaneándolo o pegándolo (sin permiso para la cámara, «Dar permiso» lo vuelve a pedir); renombrar este dispositivo, ver los demás y salir. Solo el dispositivo que lo creó puede expulsar a otro: el hogar cambia de clave y el resto vuelve a escanear el código;
+  - fuera de casa (opcional): quien creó el hogar guarda la dirección y la clave pública de un proyecto de Supabase, que la app comprueba antes. Los demás las reciben al sincronizar en casa o con el código del hogar. La sección dice si el servidor funciona y, si no, qué hacer. Los datos van cifrados;
   - conflictos: cada uno con la resolución que ya rige y sus opciones. La elegida se sincroniza.
 
   Sincroniza al arrancar, al volver a primer plano, al ver otro dispositivo y poco después de cada cambio. En segundo plano se detiene.
@@ -29,7 +30,7 @@ App de utilidades del hogar. Es el punto de composición del monorepo: elige los
 - `lib/navigation/`: router y `PluginRouteGuard`.
 - `lib/home/`, `lib/catalog/` y `lib/settings/`.
 - `lib/shortcuts/`: `AppShortcutsPublisher`, que publica los accesos rápidos con el `AppShortcutService` que registró un adaptador, y `AppShortcutDefaults` (límite e iconos por plugin).
-- `lib/sync/`: pantallas de la sincronización. `SyncServices` toma del locator lo que registró `SyncModule`; sin él, Configuración no muestra la sección y el resto funciona igual.
+- `lib/sync/`: pantallas de la sincronización. En `away/`, la sección «Fuera de casa», el formulario del servidor y la dirección de su guía (`AwayGuide`). `SyncServices` toma del locator lo que registró `SyncModule`; sin él, Configuración no muestra la sección y el resto funciona igual.
 - `assets/i18n/<paquete>/<idioma>.json`: todos los textos de los paquetes. Para cambiar un texto se edita aquí, no en el paquete.
 
 Las preferencias de la app (tema, idioma) se guardan con `shared_preferences`, no en la base de datos de los plugins. Las de la lista de compras (última categoría al crear, consejo del gesto) también, con `shopping_list_shared_preferences`: son del dispositivo, iguales en todos los espacios.
@@ -96,6 +97,7 @@ flutter test integration_test -d <id>         # en dispositivo o simulador
 
 - `AppHarness` (`test/helpers/app_harness.dart`) monta los plugins reales con hardware falso y repositorios en memoria.
 - `ac02_persistence_test.dart` comprueba la persistencia con `IsarStorage` real, también con la sincronización compuesta (AC-10).
+- `away_sync_test.dart` prueba lo mismo fuera de casa, con un servidor en memoria: configurarlo, sus fallos, dejar de usarlo y lo que se ve en cada estado.
 - `sync_test.dart` usa `SyncedDevice` (`test/helpers/synced_device.dart`): varios dispositivos con la sincronización sobre dobles en memoria y una red en memoria. Prueban crear el hogar, unirse, que los datos lleguen, expulsar, salir y la bandeja de conflictos.
 - `spaces_test.dart` usa `SpacePhone` (`test/helpers/space_phone.dart`): teléfonos con Isar real, la lista de espacios en memoria y el arranque real. Prueba la migración, cambiar de espacio sin mezclar datos ni plugins, la vuelta atrás si un espacio no abre, crear un hogar o unirse en otro espacio (y «¿llevar los datos?») y borrar espacios.
 - `mock_environment_test.dart`: dos arranques del ambiente mock dan lo mismo, y cada mando hace lo suyo.

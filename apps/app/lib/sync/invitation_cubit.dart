@@ -4,14 +4,14 @@ import 'package:sync_engine/sync_engine.dart';
 
 /// Invitación del hogar actual para mostrarla como QR y como texto: `null`
 /// mientras se prepara.
-class InvitationCubit extends Cubit<String?> {
+class InvitationCubit extends Cubit<HouseholdInvitation?> {
   InvitationCubit(HouseholdService households, {ShareService? share})
-      : _share = share,
-        super(null) {
+    : _share = share,
+      super(null) {
     households.invitation().then(
       (HouseholdInvitation invitation) {
         if (!isClosed) {
-          emit(invitation.encode());
+          emit(invitation);
         }
       },
       // Sin hogar (p. ej. se salió desde otra pantalla) no hay código.
@@ -26,9 +26,9 @@ class InvitationCubit extends Cubit<String?> {
 
   /// Abre la hoja de compartir del sistema con el código, si ya está listo.
   Future<void> share({String? subject}) async {
-    final String? code = state;
-    if (code != null) {
-      await _share?.shareText(code, subject: subject);
+    final HouseholdInvitation? invitation = state;
+    if (invitation != null) {
+      await _share?.shareText(invitation.encode(), subject: subject);
     }
   }
 }

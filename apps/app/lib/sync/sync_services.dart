@@ -6,7 +6,14 @@ import 'package:sync_engine/sync_engine.dart';
 /// sin él (p. ej. una composición sin sincronización), la app funciona igual
 /// y Configuración no muestra la sección.
 class SyncServices {
-  const SyncServices({required this.households, required this.controller, required this.inbox, required this.state});
+  const SyncServices({
+    required this.households,
+    required this.controller,
+    required this.inbox,
+    required this.state,
+    required this.mailbox,
+    required this.mailboxSync,
+  });
 
   /// Los servicios registrados en [locator], o `null` si no se compuso la
   /// sincronización.
@@ -19,6 +26,8 @@ class SyncServices {
       controller: locator.get<SyncController>(),
       inbox: locator.get<ConflictInbox>(),
       state: locator.get<SyncStateRepository>(),
+      mailbox: locator.get<HouseholdMailbox>(),
+      mailboxSync: locator.get<MailboxSync>(),
     );
   }
 
@@ -26,4 +35,8 @@ class SyncServices {
   final SyncController controller;
   final ConflictInbox inbox;
   final SyncStateRepository state;
+
+  /// Servidor con el que el hogar sincroniza fuera de casa.
+  final HouseholdMailbox mailbox;
+  final MailboxSync mailboxSync;
 }

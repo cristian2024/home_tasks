@@ -8,6 +8,8 @@ import 'package:sync_engine/sync_engine.dart';
 import '../i18n/strings.g.dart';
 import '../navigation/app_router.dart';
 import '../spaces/bring_data_dialog.dart';
+import 'away/away_section.dart';
+import 'away/away_server_cubit.dart';
 import 'sync_cubit.dart';
 import 'sync_time_format.dart';
 
@@ -23,10 +25,18 @@ class SyncScreen extends StatelessWidget {
       appBar: AppTopBar(title: Text(appStrings.app.sync.title)),
       body: BlocBuilder<SyncCubit, SyncViewState>(
         builder: (BuildContext context, SyncViewState state) => ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
           children: <Widget>[
             if (state.spaceName case final String spaceName) ...<Widget>[
-              Text(appStrings.app.spaces.current(name: spaceName), style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                appStrings.app.spaces.current(name: spaceName),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: AppSpacing.sm),
             ],
             _StatusCard(state: state),
@@ -34,6 +44,15 @@ class SyncScreen extends StatelessWidget {
               _NoHouseholdSection(busy: state.busy, spaceName: state.spaceName)
             else ...<Widget>[
               _HouseholdSection(state: state),
+              if (context.read<SyncCubit>().supportsServer)
+                AwaySection(
+                  server: state.status.mailbox,
+                  isCreator: state.isCreator,
+                  syncRequested: state.syncRequested,
+                  justSaved: state.serverJustSaved,
+                  onConfigure: () => _configureServer(context),
+                  onScanCode: () => context.push(AppRoutes.syncJoin),
+                ),
               _DevicesSection(state: state),
               _ConflictsSection(openConflicts: state.openConflicts),
             ],
@@ -44,14 +63,37 @@ class SyncScreen extends StatelessWidget {
   }
 }
 
+/// Abre los datos del servidor y, al volver, cuenta qué pasó.
+Future<void> _configureServer(BuildContext context) async {
+  final SyncCubit cubit = context.read<SyncCubit>();
+  final AwayServerResult? result = await context.push<AwayServerResult>(
+    AppRoutes.syncServer,
+  );
+  if (result == null || !context.mounted) {
+    return;
+  }
+  cubit.serverChanged(saved: result != AwayServerResult.removed);
+  final AppTranslations$app$sync$away$es awayStrings = appStrings.app.sync.away;
+  final String message = switch (result) {
+    AwayServerResult.saved => awayStrings.saved,
+    AwayServerResult.savedUnchecked => awayStrings.savedUnchecked,
+    AwayServerResult.removed => awayStrings.stop.done,
+  };
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 /// Muestra el error de una acción del hogar, si lo hubo.
 void showSyncActionError(BuildContext context, SyncActionError? error) {
   if (error == null || !context.mounted) {
     return;
   }
-  final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+  final AppTranslations$app$sync$household$es householdStrings =
+      appStrings.app.sync.household;
   final String message = switch (error) {
-    SyncActionError.alreadyInHousehold => householdStrings.errorAlreadyInHousehold,
+    SyncActionError.alreadyInHousehold =>
+      householdStrings.errorAlreadyInHousehold,
     SyncActionError.notCreator => householdStrings.errorNotCreator,
     SyncActionError.generic => householdStrings.errorGeneric,
   };
@@ -67,15 +109,22 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$status$es statusStrings = appStrings.app.sync.status;
+    final AppTranslations$app$sync$status$es statusStrings =
+        appStrings.app.sync.status;
     final SyncStatus status = state.status;
     final DateTime? lastSyncAt = status.lastSyncAt;
     final int? pending = status.pendingChanges;
     if (state.household == null) {
-      return AppSyncStatusCard(tone: AppSyncTone.off, title: statusStrings.noHousehold, message: statusStrings.noHouseholdMessage);
+      return AppSyncStatusCard(
+        tone: AppSyncTone.off,
+        title: statusStrings.noHousehold,
+        message: statusStrings.noHouseholdMessage,
+      );
     }
     final SyncErrorKind? error = status.lastError;
     final AppSyncTone tone = switch (status.phase) {
+      // Fuera de casa no hay sesiones: solo se sabe que el usuario lo pidió.
+      _ when state.syncRequested => AppSyncTone.syncing,
       SyncPhase.syncing => AppSyncTone.syncing,
       _ when error != null => AppSyncTone.error,
       SyncPhase.disabled => AppSyncTone.off,
@@ -86,10 +135,16 @@ class _StatusCard extends StatelessWidget {
       title: switch (tone) {
         AppSyncTone.syncing => statusStrings.syncing,
         AppSyncTone.error => statusStrings.failed,
-        _ => lastSyncAt == null ? statusStrings.neverSynced : statusStrings.syncedAt(time: formatSyncTime(context, lastSyncAt)),
+        _ =>
+          lastSyncAt == null
+              ? statusStrings.neverSynced
+              : statusStrings.syncedAt(
+                  time: formatSyncTime(context, lastSyncAt),
+                ),
       },
       details: <String>[
-        if (pending != null && pending > 0) statusStrings.pendingChanges(n: pending),
+        if (pending != null && pending > 0)
+          statusStrings.pendingChanges(n: pending),
         statusStrings.visibleDevices(n: status.visibleDevices.length),
       ],
       message: switch (error) {
@@ -121,13 +176,18 @@ class _NoHouseholdSection extends StatelessWidget {
     final String? spaceName = this.spaceName;
     bool bringData = true;
     if (cubit.hasSpaces && spaceName != null) {
-      final bool? choice = await showBringDataDialog(context, spaceName: spaceName);
+      final bool? choice = await showBringDataDialog(
+        context,
+        spaceName: spaceName,
+      );
       if (choice == null) {
         return;
       }
       bringData = choice;
     }
-    final SyncActionError? error = await cubit.createHousehold(bringData: bringData);
+    final SyncActionError? error = await cubit.createHousehold(
+      bringData: bringData,
+    );
     if (!context.mounted || !bringData) {
       return;
     }
@@ -140,12 +200,19 @@ class _NoHouseholdSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AppSectionHeader(householdStrings.section),
-        AppButton(label: householdStrings.create, icon: AppIcons.house, isLoading: busy, expand: true, onPressed: () => _create(context)),
+        AppButton(
+          label: householdStrings.create,
+          icon: AppIcons.house,
+          isLoading: busy,
+          expand: true,
+          onPressed: () => _create(context),
+        ),
         const SizedBox(height: AppSpacing.s300),
         AppButton(
           label: householdStrings.join,
@@ -168,7 +235,8 @@ class _HouseholdSection extends StatelessWidget {
     final SyncCubit cubit = context.read<SyncCubit>();
     final String? name = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => _RenameDialog(initialName: state.device?.name ?? ''),
+      builder: (BuildContext context) =>
+          _RenameDialog(initialName: state.device?.name ?? ''),
     );
     if (name == null || name.trim().isEmpty) {
       return;
@@ -180,7 +248,8 @@ class _HouseholdSection extends StatelessWidget {
   }
 
   Future<void> _leave(BuildContext context) async {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     final SyncCubit cubit = context.read<SyncCubit>();
     final bool confirmed = await showAppConfirmDialog(
       context,
@@ -200,7 +269,8 @@ class _HouseholdSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     return AppSettingsSection(
       title: householdStrings.section,
       children: <Widget>[
@@ -213,7 +283,10 @@ class _HouseholdSection extends StatelessWidget {
         AppSettingsTile(
           icon: AppIcons.smartphone,
           title: householdStrings.thisDevice,
-          subtitle: <String>[state.device?.name ?? '', if (state.isCreator) householdStrings.creator].join(' · '),
+          subtitle: <String>[
+            state.device?.name ?? '',
+            if (state.isCreator) householdStrings.creator,
+          ].join(' · '),
           trailing: AppIconButton(
             icon: AppIcons.pencil,
             tooltip: householdStrings.rename,
@@ -243,7 +316,9 @@ class _RenameDialog extends StatefulWidget {
 }
 
 class _RenameDialogState extends State<_RenameDialog> {
-  late final TextEditingController _controller = TextEditingController(text: widget.initialName);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
 
   @override
   void dispose() {
@@ -253,7 +328,8 @@ class _RenameDialogState extends State<_RenameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     return AlertDialog(
       title: Text(householdStrings.renameTitle),
       content: SizedBox(
@@ -284,7 +360,8 @@ class _DevicesSection extends StatelessWidget {
   final SyncViewState state;
 
   Future<void> _expel(BuildContext context, SyncPeer peer) async {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     final SyncCubit cubit = context.read<SyncCubit>();
     final bool confirmed = await showAppConfirmDialog(
       context,
@@ -312,7 +389,8 @@ class _DevicesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$household$es householdStrings = appStrings.app.sync.household;
+    final AppTranslations$app$sync$household$es householdStrings =
+        appStrings.app.sync.household;
     final List<SyncPeer> peers = state.peers;
     return AppSettingsSection(
       title: householdStrings.devicesSection,
@@ -324,13 +402,17 @@ class _DevicesSection extends StatelessWidget {
             AppSettingsTile(
               icon: AppIcons.smartphone,
               title: peer.name,
-              subtitle: householdStrings.lastSynced(time: formatSyncTime(context, peer.lastSyncedAt)),
+              subtitle: householdStrings.lastSynced(
+                time: formatSyncTime(context, peer.lastSyncedAt),
+              ),
               trailing: state.isCreator
                   ? AppIconButton(
                       icon: AppIcons.userMinus,
                       variant: AppIconButtonVariant.subtle,
                       tooltip: householdStrings.expel(name: peer.name),
-                      onPressed: state.busy ? null : () => _expel(context, peer),
+                      onPressed: state.busy
+                          ? null
+                          : () => _expel(context, peer),
                     )
                   : null,
             ),
@@ -346,14 +428,19 @@ class _ConflictsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppTranslations$app$sync$conflicts$es conflictStrings = appStrings.app.sync.conflicts;
+    final AppTranslations$app$sync$conflicts$es conflictStrings =
+        appStrings.app.sync.conflicts;
     return AppSettingsSection(
       title: conflictStrings.title,
       children: <Widget>[
         AppSettingsTile(
-          icon: openConflicts == 0 ? AppIcons.circleCheck : AppIcons.triangleAlert,
+          icon: openConflicts == 0
+              ? AppIcons.circleCheck
+              : AppIcons.triangleAlert,
           title: conflictStrings.tile,
-          subtitle: openConflicts == 0 ? conflictStrings.tileNone : conflictStrings.tileCount(n: openConflicts),
+          subtitle: openConflicts == 0
+              ? conflictStrings.tileNone
+              : conflictStrings.tileCount(n: openConflicts),
           onTap: () => context.push(AppRoutes.syncConflicts),
         ),
       ],

@@ -50,7 +50,7 @@
     "sync": {
       "section": "Sincronización",
       "tile": "Sincronizar con otros dispositivos",
-      "tile_description": "Comparte los datos con los demás teléfonos de casa por la WiFi.",
+      "tile_description": "Comparte los datos con los demás teléfonos del hogar, en casa o fuera.",
       "title": "Sincronización",
       "status": {
         "no_household": "Sin hogar",
@@ -64,9 +64,9 @@
           "other": "{n} cambios pendientes de enviar"
         },
         "visible_devices(plural)": {
-          "zero": "Ningún dispositivo a la vista",
-          "one": "1 dispositivo a la vista",
-          "other": "{n} dispositivos a la vista"
+          "zero": "Ningún dispositivo a la vista en esta WiFi",
+          "one": "1 dispositivo a la vista en esta WiFi",
+          "other": "{n} dispositivos a la vista en esta WiFi"
         },
         "sync_now": "Sincronizar ahora",
         "error_transport": "No se pudo conectar con el otro dispositivo. Comprueba que los dos estén en la misma WiFi y con la app abierta.",
@@ -102,11 +102,84 @@
         "error_not_creator": "Solo el dispositivo que creó el hogar puede expulsar a otros.",
         "error_generic": "No se pudo completar la acción. Inténtalo de nuevo."
       },
+      "away": {
+        "section": "Fuera de casa",
+        "set_up": "Sincronizar fuera de casa",
+        "set_up_description": "Para que los teléfonos se pongan al día aunque no estén en la misma WiFi.",
+        "only_home": "De momento, solo en casa",
+        "only_home_description": "Fuera de casa lo activa quien creó el hogar, desde su dispositivo.",
+        "server": "Servidor del hogar",
+        "working_at": "Funcionando · {time}",
+        "syncing": "Sincronizando…",
+        "last_time": "Última vez: {time}",
+        "problem": {
+          "unreachable": "Sin conexión con el servidor. Se volverá a intentar solo.",
+          "paused": "Supabase pausó el servidor por poco uso. Reactívalo en supabase.com.",
+          "paused_other": "Supabase pausó el servidor por poco uso. Quien lo creó puede reactivarlo en supabase.com.",
+          "full": "El servidor no tiene espacio. En casa todo sigue funcionando.",
+          "rejected": "El servidor no acepta los datos guardados.",
+          "rejected_other": "El servidor no acepta los datos guardados. Pídele a quien creó el hogar que los revise.",
+          "old_key": "El hogar cambió de clave. Vuelve a escanear el código.",
+          "unreadable": "Algunos cambios no se pudieron recibir. Actualiza la app en todos los teléfonos.",
+          "solved": "El servidor vuelve a funcionar."
+        },
+        "check_details": "Revisar los datos",
+        "scan_code": "Escanear el código",
+        "form": {
+          "title": "Sincronizar fuera de casa",
+          "intro": "Un servidor es un sitio en internet donde los teléfonos dejan sus cambios. Los demás los recogen al abrir la app. En casa, la WiFi sigue funcionando igual.",
+          "url": "Dirección del proyecto",
+          "url_help": "En tu proyecto de Supabase, pulsa «Connect» y copia «Project URL».",
+          "key": "Clave pública",
+          "key_help": "Está en el mismo sitio, como «Publishable key». No uses la clave secreta.",
+          "paste": "Pegar",
+          "paste_label": "Pegar en {field}",
+          "pasted": "{field}: pegado",
+          "paste_empty": "No hay ningún texto copiado.",
+          "privacy": "Los datos van cifrados y Supabase no puede leerlos. Sí ve cuándo hay cambios, cuántos y de qué dispositivo.",
+          "submit": "Comprobar y guardar",
+          "checking": "Comprobando…"
+        },
+        "guide": {
+          "title": "Primero, en un ordenador",
+          "step1": "Crea el servidor: un proyecto gratuito en supabase.com.",
+          "step2": "Pega en él el archivo que trae la guía.",
+          "step3": "Copia la dirección y la clave pública, y envíatelas a este teléfono.",
+          "send": "Enviarme la guía"
+        },
+        "error": {
+          "url_empty": "Pega la dirección del proyecto.",
+          "url_invalid": "Esta no es la dirección de un proyecto. Debe parecerse a https://abcd.supabase.co.",
+          "key_empty": "Pega la clave pública del proyecto.",
+          "key_secret": "Esta es la clave secreta: da acceso a todo el proyecto y llegaría a todos los teléfonos. Usa la que empieza por sb_publishable_.",
+          "key_rejected": "El servidor no acepta esta clave. Cópiala otra vez de Supabase.",
+          "key_invalid": "Esta no es la clave pública. Cópiala otra vez de Supabase."
+        },
+        "check": {
+          "not_ready": "La dirección y la clave son correctas, pero falta preparar el servidor: pega en él el archivo de la guía (paso 2) y vuelve a comprobar.",
+          "unreachable": "No se pudo comprobar. Revisa tu conexión y que la dirección esté bien. Si guardas sin comprobar y hay un error, fuera de casa no se sincronizará hasta que lo corrijas.",
+          "paused": "Supabase pausó este servidor por poco uso. Reactívalo en supabase.com y vuelve a comprobar.",
+          "full": "Este servidor no tiene espacio. Libera espacio en supabase.com o usa otro proyecto.",
+          "retry": "Reintentar",
+          "save_anyway": "Guardar sin comprobar"
+        },
+        "saved": "Servidor guardado",
+        "saved_unchecked": "Servidor guardado sin comprobar",
+        "saved_share": "Los demás teléfonos lo recibirán al sincronizar en casa o al escanear el código del hogar.",
+        "stop": {
+          "action": "Dejar de sincronizar fuera de casa",
+          "title": "¿Dejar de sincronizar fuera de casa?",
+          "message": "Se dejará de usar en todos los teléfonos del hogar. En casa seguirán sincronizando por la WiFi. Lo que ya está en el servidor se queda allí, cifrado.",
+          "confirm": "Dejar de usarlo",
+          "done": "Ya no se sincroniza fuera de casa"
+        }
+      },
       "invitation": {
         "title": "Código del hogar",
         "qr_label": "Código QR para unirse al hogar",
         "message": "Escanéalo desde el otro dispositivo en «Configuración → Sincronización → Unirse a un hogar».",
         "warning": "Quien escanee este código podrá ver y cambiar los datos del hogar. Enséñalo solo a los tuyos.",
+        "warning_away": "Con este código se ven y se cambian los datos del hogar, también fuera de casa. Dáselo solo a los tuyos.",
         "loading": "Preparando el código…",
         "code_label": "O compártelo y pégalo en el otro dispositivo:",
         "copy": "Copiar el código",

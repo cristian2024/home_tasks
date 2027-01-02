@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.12.0+25 - 2027-01-02
+
+### Añadido
+
+- Sincronizar fuera de casa: en Sincronización, quien creó el hogar puede guardar un servidor propio de Supabase. La app lo comprueba antes, y los demás teléfonos lo reciben al sincronizar en casa o al escanear el código.
+- La sección «Fuera de casa» dice si el servidor funciona y, si no, qué hacer según quién la mire. Los lectores de pantalla anuncian los problemas y su solución.
+
+### Cambiado
+
+- El código del hogar avisa de que sirve también fuera de casa cuando hay un servidor.
+- «A la vista» pasa a «a la vista en esta WiFi», para distinguirlo del servidor.
+- «Sincronizar ahora» muestra que está en curso también cuando no hay otros dispositivos a la vista.
+
+### Interno
+
+- Usa `sync_supabase` y requiere design_system 0.3.8 y sync_engine 0.1.6.
+- El ambiente mock tiene un servidor en memoria (`MockDefaults.serverAddress`).
+
 ## 1.11.4+24 - 2027-01-01
 
 ### Interno
