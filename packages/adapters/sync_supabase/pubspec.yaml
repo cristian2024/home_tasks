@@ -1,6 +1,6 @@
 name: sync_supabase
 description: Adaptador de SyncMailbox (core_sync) sobre un proyecto de Supabase - buzón cifrado para sincronizar fuera de casa, por HTTPS y sin su SDK.
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 
 environment:
