@@ -4,7 +4,7 @@ Adaptador de `SyncMailboxConnector` (`core_sync`) sobre un proyecto de [Supabase
 
 ## Preparar el servidor
 
-Lo hace una sola vez quien creó el hogar. Basta el plan gratuito.
+Lo hace una sola vez quien creó el hogar. Basta el plan gratuito. Para quien usa la app hay una guía paso a paso, en [español](guide/es.md) y en [inglés](guide/en.md): la app la enlaza, así que sus archivos no cambian de sitio.
 
 1. Crear un proyecto en Supabase, en la región más cercana.
 2. Abrir **SQL Editor**, pegar entero [`server/home_tasks_mailbox.sql`](server/home_tasks_mailbox.sql) y pulsar **Run**. Se puede repetir: no borra lo guardado.
