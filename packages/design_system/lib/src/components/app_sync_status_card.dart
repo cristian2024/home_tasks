@@ -26,10 +26,12 @@ enum AppSyncTone {
 /// vista), un [message] opcional que explica el error y una acción (p. ej.
 /// «Sincronizar ahora»).
 ///
-/// El título se anuncia a los lectores de pantalla cada vez que cambia.
+/// El título se anuncia a los lectores de pantalla cuando cambia [tone], no
+/// cuando solo cambia el texto: una hora que se actualiza sola interrumpiría
+/// al usuario cada minuto.
 /// Mientras [tone] es [AppSyncTone.syncing], la acción muestra un indicador y
 /// no responde.
-class AppSyncStatusCard extends StatelessWidget {
+class AppSyncStatusCard extends StatefulWidget {
   const AppSyncStatusCard({
     super.key,
     required this.tone,
@@ -50,12 +52,31 @@ class AppSyncStatusCard extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
+  State<AppSyncStatusCard> createState() => _AppSyncStatusCardState();
+}
+
+class _AppSyncStatusCardState extends State<AppSyncStatusCard> {
+  bool _announce = false;
+
+  @override
+  void didUpdateWidget(AppSyncStatusCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tone != widget.tone) {
+      _announce = true;
+    } else if (oldWidget.title != widget.title) {
+      _announce = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final AppSyncTone tone = widget.tone;
+    final List<String> details = widget.details;
     final ThemeData theme = Theme.of(context);
     final AppThemeColors colors = AppThemeColors.of(context);
     final TextStyle? bodyStyle = theme.textTheme.bodyMedium;
-    final String? message = this.message;
-    final String? actionLabel = this.actionLabel;
+    final String? message = widget.message;
+    final String? actionLabel = widget.actionLabel;
     final (IconData icon, Color color) = switch (tone) {
       AppSyncTone.off => (AppIcons.house, colors.textSecondary),
       AppSyncTone.idle => (AppIcons.refreshCw, colors.textBrand),
@@ -72,17 +93,26 @@ class AppSyncStatusCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.s300),
               Expanded(
                 child: Semantics(
-                  liveRegion: true,
-                  child: Text(title, style: theme.textTheme.titleMedium),
+                  liveRegion: _announce,
+                  child: Text(widget.title, style: theme.textTheme.titleMedium),
                 ),
               ),
             ],
           ),
           if (details.isNotEmpty) const SizedBox(height: AppSpacing.s300),
-          for (final String detail in details) Text(detail, style: bodyStyle?.copyWith(color: colors.textSecondary)),
+          for (final String detail in details)
+            Text(
+              detail,
+              style: bodyStyle?.copyWith(color: colors.textSecondary),
+            ),
           if (message != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s300),
-            Text(message, style: bodyStyle?.copyWith(color: tone == AppSyncTone.error ? colors.textDanger : null)),
+            Text(
+              message,
+              style: bodyStyle?.copyWith(
+                color: tone == AppSyncTone.error ? colors.textDanger : null,
+              ),
+            ),
           ],
           if (actionLabel != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s300),
@@ -92,7 +122,7 @@ class AppSyncStatusCard extends StatelessWidget {
               size: AppButtonSize.medium,
               expand: true,
               isLoading: tone == AppSyncTone.syncing,
-              onPressed: onAction,
+              onPressed: widget.onAction,
             ),
           ],
         ],

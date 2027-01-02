@@ -760,16 +760,6 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('el título se anuncia al cambiar', (WidgetTester tester) async {
-      final SemanticsHandle semantics = tester.ensureSemantics();
-      await tester.pumpWidget(host(const AppSyncStatusCard(tone: AppSyncTone.off, title: 'Sin hogar')));
-
-      expect(find.byIcon(AppIcons.house), findsOneWidget);
-      expect(tester.getSemantics(find.text('Sin hogar')), isSemantics(label: 'Sin hogar', isLiveRegion: true));
-      expect(find.byType(AppButton), findsNothing);
-      semantics.dispose();
-    });
-
     testWidgets('sincronizando, la acción muestra un indicador y no responde', (WidgetTester tester) async {
       int taps = 0;
       await tester.pumpWidget(

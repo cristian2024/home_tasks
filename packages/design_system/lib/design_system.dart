@@ -35,6 +35,7 @@ export 'src/components/app_settings_tile.dart';
 export 'src/components/app_shortcut_grid.dart';
 export 'src/components/app_shortcut_tile.dart';
 export 'src/components/app_status_view.dart';
+export 'src/components/app_steps_card.dart';
 export 'src/components/app_swipe_to_delete.dart';
 export 'src/components/app_switch_tile.dart';
 export 'src/components/app_sync_status_card.dart';

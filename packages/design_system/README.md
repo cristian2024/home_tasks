@@ -25,18 +25,19 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 
 | Componente | Para qué |
 | :--- | :--- |
-| `AppButton` | Botón `primary`, `secondary` (relleno suave), `outline`, `text`, `danger`, `dangerOutline` o `dangerText` (`AppButtonVariant`), de 36, 40 o 48 de alto (`AppButtonSize`), con icono opcional. |
+| `AppButton` | Botón `primary`, `secondary` (relleno suave), `outline`, `text`, `danger`, `dangerOutline` o `dangerText` (`AppButtonVariant`), de 36, 40 o 48 de alto (`AppButtonSize`), con icono opcional. Con `isLoading` no responde, pero conserva su texto y, si va relleno, su color. |
 | `AppTouchTarget` | Da 48 de área táctil y semántica a un control más pequeño, sin ocupar más sitio. |
 | `AppFocusRing` | Anillo de foco para el teclado o Switch Access, por fuera de los rellenos y por dentro de las filas. Los componentes ya lo llevan; sirve para los controles propios. `AppFocusRing.when` lo muestra según un valor (p. ej. el `onFocusChange` de un `InkWell`). |
 | `AppTopBar` | Barra superior de las pantallas. Usarla en lugar de `AppBar`. |
 | `AppFooterActions` | Acciones fijas al pie de una pantalla. |
-| `AppNote` | Nota destacada con icono. |
+| `AppNote` | Nota destacada con icono: un dato o, con `AppNoteTone.warning`, un aviso. Con `actionLabel` lleva un botón para resolverlo. |
+| `AppStepsCard` | Pasos numerados de algo que se hace fuera de la app, con una acción principal y otra opcional. |
 | `AppCameraFrame` | Panel oscuro con guía para la vista previa de una cámara. |
 | `showAppBottomSheet` | Hoja inferior que mide lo que su contenido. |
 | `showAppActionSheet<T>` | Hoja inferior con acciones agrupadas (`AppSheetAction<T>`, con `destructive`, ayuda en `subtitle` y flecha con `opensScreen`), p. ej. el menú ⋮. Con `showLabel` lleva título. Devuelve la elegida. |
 | `showAppDateSheet` | Hoja para elegir un día: accesos rápidos (`AppDateOption`), campo en el formato del idioma y calendario del sistema. Devuelve `AppDateChoice`, sin fecha si se quita. El error de fecha sale al guardar o al salir del campo y desde ahí se actualiza al escribir. |
 | `AppIconButton` | Botón de icono con `tooltip` obligatorio. |
-| `AppTextField` | Campo de texto con la etiqueta encima, error, icono y unidad (`suffixText`) opcionales. `semanticLabel` cambia lo que se lee de la etiqueta y `AppTextFieldState.focus()` lleva el foco al campo. El contador aparece cerca del límite, con el texto de `counterText`. Con `minLines: 1`, un campo de varias líneas empieza en una y crece. Es un `FormField`: con `validator` dentro de un `Form`, no muestra error hasta que se sale del campo o se valida el formulario, y desde entonces lo revalida con cada cambio. |
+| `AppTextField` | Campo de texto con la etiqueta encima, error, icono y unidad (`suffixText`) opcionales. `semanticLabel` cambia lo que se lee de la etiqueta y `AppTextFieldState.focus()` lleva el foco al campo. Para datos que se copian: `labelAction` pone «Pegar» junto a la etiqueta, `literal` quita los espacios y las correcciones, y `locked` lo deja de solo lectura sin moverlo. El contador aparece cerca del límite, con el texto de `counterText`. Con `minLines: 1`, un campo de varias líneas empieza en una y crece. Es un `FormField`: con `validator` dentro de un `Form`, no muestra error hasta que se sale del campo o se valida el formulario, y desde entonces lo revalida con cada cambio. |
 | `AppPickerField` | Campo que no se escribe: muestra un valor y abre un selector al tocarlo (p. ej. la fecha). Se anuncia como botón. |
 | `AppCard` | Tarjeta, pulsable si recibe `onTap` (con `semanticLabel`). |
 | `AppIconBox` | Icono en un recuadro de 56, de marca o de error. |
@@ -55,7 +56,7 @@ Algunos nombres no coinciden con Figma y están documentados en cada clase: `rad
 | `AppCodeView` | Recuadro de 280 para un código escaneable y su número, oscuro sobre blanco en los dos temas. El dibujo se pasa como `child` y ocupa `contentWidth`. |
 | `AppSwipeToDelete` | Fila que se borra deslizándola a la izquierda, sin confirmación: quien la usa ofrece «Deshacer» y deja la acción de borrar también en la fila. |
 | `AppComposeBar<T>` | Barra para crear elementos seguidos sobre el teclado: Intro o Enviar crean y el foco se queda en el campo. El chip de destino despliega sus opciones sin cerrar el teclado. Con `validator`, no envía con error y lo revalida con cada cambio hasta corregirlo. |
-| `AppSyncStatusCard` | Estado de una sincronización (`AppSyncTone`: `off`, `idle`, `syncing`, `error`), con detalles, mensaje de error y acción. El título se anuncia al cambiar. |
+| `AppSyncStatusCard` | Estado de una sincronización (`AppSyncTone`: `off`, `idle`, `syncing`, `error`), con detalles, mensaje de error y acción. Se anuncia al cambiar de estado, no cuando solo cambia el título. |
 | `AppConflictCard<T>` | Conflicto entre dispositivos con sus opciones (`AppConflictOption<T>`): marca la que ya rige (`applied`) con una fila de marca y su etiqueta, avisa de la elegida (`onSelected`) y confirma la actual (`keepLabel`, `onKeep`). |
 
 **Diálogos**

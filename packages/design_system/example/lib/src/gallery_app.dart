@@ -13,7 +13,8 @@ class GalleryApp extends StatefulWidget {
 }
 
 class _GalleryAppState extends State<GalleryApp> {
-  final LocalizationCoordinator _localization = LocalizationCoordinator.instance;
+  final LocalizationCoordinator _localization =
+      LocalizationCoordinator.instance;
   ThemeMode _themeMode = ThemeMode.light;
   double _textScale = 1;
 
@@ -30,16 +31,21 @@ class _GalleryAppState extends State<GalleryApp> {
         supportedLocales: LocalizationCoordinator.supportedLocales,
         localizationsDelegates: LocalizationCoordinator.localizationsDelegates,
         builder: (BuildContext context, Widget? child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(_textScale)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(_textScale)),
           child: child!,
         ),
         home: _GalleryPage(
           isDark: _themeMode == ThemeMode.dark,
           languageCode: languageCode,
           textScale: _textScale,
-          onDarkChanged: (bool dark) => setState(() => _themeMode = dark ? ThemeMode.dark : ThemeMode.light),
+          onDarkChanged: (bool dark) => setState(
+            () => _themeMode = dark ? ThemeMode.dark : ThemeMode.light,
+          ),
           onLanguageChanged: _localization.setLanguage,
-          onTextScaleChanged: (double scale) => setState(() => _textScale = scale),
+          onTextScaleChanged: (double scale) =>
+              setState(() => _textScale = scale),
         ),
       ),
     );
@@ -71,7 +77,11 @@ class _GalleryPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         children: <Widget>[
           const AppSectionHeader('Ajustes de la galería'),
-          SwitchListTile(title: const Text('Tema oscuro'), value: isDark, onChanged: onDarkChanged),
+          SwitchListTile(
+            title: const Text('Tema oscuro'),
+            value: isDark,
+            onChanged: onDarkChanged,
+          ),
           ListTile(
             title: const Text('Idioma'),
             trailing: SegmentedButton<String>(
@@ -80,10 +90,13 @@ class _GalleryPage extends StatelessWidget {
                 ButtonSegment<String>(value: 'en', label: Text('EN')),
               ],
               selected: <String>{languageCode},
-              onSelectionChanged: (Set<String> selection) => onLanguageChanged(selection.single),
+              onSelectionChanged: (Set<String> selection) =>
+                  onLanguageChanged(selection.single),
             ),
           ),
-          ListTile(title: Text('Escala de texto: ${(textScale * 100).round()} %')),
+          ListTile(
+            title: Text('Escala de texto: ${(textScale * 100).round()} %'),
+          ),
           Slider(
             value: textScale,
             min: 1,
@@ -119,7 +132,11 @@ class _GalleryPage extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   SizedBox(width: 48, child: Text(name)),
-                  Container(width: value * 4, height: AppSpacing.sm, color: AppColors.violet700),
+                  Container(
+                    width: value * 4,
+                    height: AppSpacing.sm,
+                    color: AppColors.violet700,
+                  ),
                 ],
               ),
             ),
@@ -141,8 +158,16 @@ class _GalleryPage extends StatelessWidget {
                 variant: AppButtonVariant.outline,
                 onPressed: () {},
               ),
-              AppButton(label: commonStrings.common.cancel, variant: AppButtonVariant.text, onPressed: () {}),
-              AppButton(label: commonStrings.common.save, isLoading: true, onPressed: () {}),
+              AppButton(
+                label: commonStrings.common.cancel,
+                variant: AppButtonVariant.text,
+                onPressed: () {},
+              ),
+              AppButton(
+                label: commonStrings.common.save,
+                isLoading: true,
+                onPressed: () {},
+              ),
               AppButton(label: commonStrings.common.save, onPressed: null),
             ],
           ),
@@ -150,7 +175,11 @@ class _GalleryPage extends StatelessWidget {
           Wrap(
             spacing: AppSpacing.sm,
             children: <Widget>[
-              AppIconButton(icon: AppIcons.pencil, tooltip: 'Editar', onPressed: () {}),
+              AppIconButton(
+                icon: AppIcons.pencil,
+                tooltip: 'Editar',
+                onPressed: () {},
+              ),
               AppIconButton(
                 icon: AppIcons.plus,
                 tooltip: 'Añadir',
@@ -168,7 +197,36 @@ class _GalleryPage extends StatelessWidget {
           const AppSectionHeader('Campos de texto'),
           const AppTextField(label: 'Nombre', hint: 'Caja de almacenamiento'),
           const SizedBox(height: AppSpacing.md),
-          AppTextField(label: 'Código', errorText: commonStrings.common.requiredField),
+          AppTextField(
+            label: 'Código',
+            errorText: commonStrings.common.requiredField,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const _CopiedFieldDemo(),
+          const AppSectionHeader('Notas y pasos'),
+          const AppNote(icon: AppIcons.lock, text: 'Los datos van cifrados.'),
+          const SizedBox(height: AppSpacing.s300),
+          AppNote(
+            icon: AppIcons.triangleAlert,
+            tone: AppNoteTone.warning,
+            text: 'El servidor no acepta los datos guardados.',
+            actionLabel: 'Revisar los datos',
+            onAction: () {},
+          ),
+          const SizedBox(height: AppSpacing.s300),
+          AppStepsCard(
+            icon: AppIcons.monitor,
+            title: 'Primero, en un ordenador',
+            steps: const <String>[
+              'Crea el servidor: un proyecto gratuito en supabase.com.',
+              'Pega en él el archivo que trae la guía.',
+              'Copia la dirección y la clave pública.',
+            ],
+            actionLabel: 'Enviarme la guía',
+            onAction: () {},
+            secondaryLabel: 'Abrirla aquí',
+            onSecondary: () {},
+          ),
           const AppSectionHeader('Tarjetas'),
           AppCard(
             semanticLabel: 'Caja de Almacenamiento Ropa Invierno',
@@ -186,7 +244,11 @@ class _GalleryPage extends StatelessWidget {
             title: 'Lista de compras',
             summary: '5 cosas por comprar',
             badges: const <Widget>[
-              AppBadge(label: '2 urgentes', tone: AppBadgeTone.critical, icon: AppIcons.exclamation),
+              AppBadge(
+                label: '2 urgentes',
+                tone: AppBadgeTone.critical,
+                icon: AppIcons.exclamation,
+              ),
             ],
             onTap: () {},
           ),
@@ -196,7 +258,11 @@ class _GalleryPage extends StatelessWidget {
             title: 'Seguimiento de Objetos',
             summary: '12 objetos registrados',
             actions: <Widget>[
-              AppButton(label: 'Escanear', icon: AppIcons.scanLine, onPressed: () {}),
+              AppButton(
+                label: 'Escanear',
+                icon: AppIcons.scanLine,
+                onPressed: () {},
+              ),
               AppButton(
                 label: 'Ver objetos',
                 icon: AppIcons.box,
@@ -218,8 +284,17 @@ class _GalleryPage extends StatelessWidget {
                 selected: isDark,
                 onChanged: onDarkChanged,
               ),
-              AppSettingsTile(icon: AppIcons.layoutGrid, title: 'Módulos', onTap: () {}),
-              AppSettingsTile(icon: AppIcons.logOut, title: 'Salir del hogar', destructive: true, onTap: () {}),
+              AppSettingsTile(
+                icon: AppIcons.layoutGrid,
+                title: 'Módulos',
+                onTap: () {},
+              ),
+              AppSettingsTile(
+                icon: AppIcons.logOut,
+                title: 'Salir del hogar',
+                destructive: true,
+                onTap: () {},
+              ),
               const AppSettingsTile(
                 icon: AppIcons.arrowUpDown,
                 title: 'Exportar / importar datos',
@@ -246,7 +321,9 @@ class _GalleryPage extends StatelessWidget {
                 );
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(confirmed ? 'Confirmado' : 'Cancelado')),
+                    SnackBar(
+                      content: Text(confirmed ? 'Confirmado' : 'Cancelado'),
+                    ),
                   );
                 }
               },
@@ -263,12 +340,21 @@ class _GalleryPage extends StatelessWidget {
                   title: '¿Borrar la caja?',
                   message: 'Contiene 3 objetos.',
                   options: const <AppDialogOption<String>>[
-                    AppDialogOption<String>(value: 'Sacar el contenido', label: 'Sacar el contenido'),
-                    AppDialogOption<String>(value: 'Borrar todo', label: 'Borrar todo', destructive: true),
+                    AppDialogOption<String>(
+                      value: 'Sacar el contenido',
+                      label: 'Sacar el contenido',
+                    ),
+                    AppDialogOption<String>(
+                      value: 'Borrar todo',
+                      label: 'Borrar todo',
+                      destructive: true,
+                    ),
                   ],
                 );
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(choice ?? 'Cancelado')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(choice ?? 'Cancelado')),
+                  );
                 }
               },
             ),
@@ -283,8 +369,16 @@ class _GalleryPage extends StatelessWidget {
                   context,
                   label: 'Más opciones',
                   actions: const <AppSheetAction<String>>[
-                    AppSheetAction<String>(value: 'Categorías', label: 'Categorías', icon: AppIcons.tag),
-                    AppSheetAction<String>(value: 'Exportar', label: 'Exportar', icon: AppIcons.share),
+                    AppSheetAction<String>(
+                      value: 'Categorías',
+                      label: 'Categorías',
+                      icon: AppIcons.tag,
+                    ),
+                    AppSheetAction<String>(
+                      value: 'Exportar',
+                      label: 'Exportar',
+                      icon: AppIcons.share,
+                    ),
                     AppSheetAction<String>(
                       value: 'Borrar hechas',
                       label: 'Borrar hechas',
@@ -294,13 +388,20 @@ class _GalleryPage extends StatelessWidget {
                   ],
                 );
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(action ?? 'Cancelado')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(action ?? 'Cancelado')),
+                  );
                 }
               },
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          AppButton(label: 'Borrar tarea', icon: AppIcons.trash, variant: AppButtonVariant.dangerText, onPressed: () {}),
+          AppButton(
+            label: 'Borrar tarea',
+            icon: AppIcons.trash,
+            variant: AppButtonVariant.dangerText,
+            onPressed: () {},
+          ),
           const AppSectionHeader('Fechas'),
           const _DateDemo(),
           const AppSectionHeader('Sincronización'),
@@ -313,7 +414,10 @@ class _GalleryPage extends StatelessWidget {
                 icon: AppIcons.search,
                 title: 'Identificador no registrado',
                 message: 'Este código no está asociado a ningún objeto.',
-                action: AppButton(label: commonStrings.common.retry, onPressed: () {}),
+                action: AppButton(
+                  label: commonStrings.common.retry,
+                  onPressed: () {},
+                ),
               ),
             ),
           ),
@@ -406,9 +510,16 @@ class _ListsDemoState extends State<_ListsDemo> {
                 AppButton(
                   label: 'Restablecer',
                   variant: AppButtonVariant.text,
-                  onPressed: _categories.isEmpty ? null : () => setState(() => _categories = <String>{}),
+                  onPressed: _categories.isEmpty
+                      ? null
+                      : () => setState(() => _categories = <String>{}),
                 ),
-                AppButton(label: 'Listo · 3', variant: AppButtonVariant.secondary, size: AppButtonSize.small, onPressed: () {}),
+                AppButton(
+                  label: 'Listo · 3',
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.small,
+                  onPressed: () {},
+                ),
               ],
             ),
             child: AppFilterChips<String>(
@@ -417,7 +528,8 @@ class _ListsDemoState extends State<_ListsDemo> {
               selected: _categories,
               maxVisible: 4,
               moreLabel: (int hidden) => '$hidden más',
-              onChanged: (Set<String> categories) => setState(() => _categories = categories),
+              onChanged: (Set<String> categories) =>
+                  setState(() => _categories = categories),
             ),
           ),
           AppCheckTile(
@@ -427,7 +539,11 @@ class _ListsDemoState extends State<_ListsDemo> {
             checkboxLabel: 'Marcar como comprado',
             onChanged: (bool bought) => setState(() => _eggsBought = bought),
             badges: const <Widget>[
-              AppBadge(label: 'Inmediata', tone: AppBadgeTone.critical, icon: AppIcons.exclamation),
+              AppBadge(
+                label: 'Inmediata',
+                tone: AppBadgeTone.critical,
+                icon: AppIcons.exclamation,
+              ),
               AppBadge(label: 'Toca pronto', tone: AppBadgeTone.warning),
               AppBadge(label: 'Comida'),
               AppBadge(label: 'Activo', tone: AppBadgeTone.success),
@@ -445,10 +561,15 @@ class _ListsDemoState extends State<_ListsDemo> {
                 checkboxLabel: 'Marcar «Leche» como comprado',
                 onChanged: (bool _) {},
                 onTap: () {},
-                action: AppTileAction(icon: AppIcons.pencil, tooltip: 'Editar «Leche»', onPressed: () {}),
+                action: AppTileAction(
+                  icon: AppIcons.pencil,
+                  tooltip: 'Editar «Leche»',
+                  onPressed: () {},
+                ),
                 semanticLabel: 'Leche, 2 litros. Editar',
                 semanticActions: <CustomSemanticsAction, VoidCallback>{
-                  const CustomSemanticsAction(label: 'Borrar «Leche»'): () => setState(() => _milkDeleted = true),
+                  const CustomSemanticsAction(label: 'Borrar «Leche»'): () =>
+                      setState(() => _milkDeleted = true),
                 },
               ),
             )
@@ -478,9 +599,11 @@ class _ListsDemoState extends State<_ListsDemo> {
               destinationLabel: 'Se añadirá a',
               destinations: _categoryOptions,
               selectedDestination: _destination,
-              destinationSemanticLabel: 'Categoría del ítem nuevo: '
+              destinationSemanticLabel:
+                  'Categoría del ítem nuevo: '
                   '${_categoryOptions.firstWhere((AppChoice<String> option) => option.value == _destination).label}. Cambiar',
-              onDestinationChanged: (String value) => setState(() => _destination = value),
+              onDestinationChanged: (String value) =>
+                  setState(() => _destination = value),
             )
           else
             AppButton(
@@ -564,17 +687,33 @@ class _SyncDemoState extends State<_SyncDemo> {
             AppSyncTone.syncing => 'Sincronizando…',
             AppSyncTone.error => 'No se pudo sincronizar',
           },
-          details: const <String>['2 cambios pendientes', '1 dispositivo a la vista'],
-          message: _tone == AppSyncTone.error ? 'El otro dispositivo no respondió.' : null,
+          details: const <String>[
+            '2 cambios pendientes',
+            '1 dispositivo a la vista',
+          ],
+          message: _tone == AppSyncTone.error
+              ? 'El otro dispositivo no respondió.'
+              : null,
           actionLabel: 'Cambiar estado',
-          onAction: () => setState(() => _tone = AppSyncTone.values[(_tone.index + 1) % AppSyncTone.values.length]),
+          onAction: () => setState(
+            () => _tone = AppSyncTone
+                .values[(_tone.index + 1) % AppSyncTone.values.length],
+          ),
         ),
         AppConflictCard<String>(
           title: 'Etiqueta en dos objetos',
           message: 'La misma etiqueta NFC se asoció a la vez a dos objetos.',
           options: const <AppConflictOption<String>>[
-            AppConflictOption<String>(value: 'a', label: 'Caja A', description: 'La etiqueta queda en «Caja A».'),
-            AppConflictOption<String>(value: 'b', label: 'Caja B', description: 'La etiqueta queda en «Caja B».'),
+            AppConflictOption<String>(
+              value: 'a',
+              label: 'Caja A',
+              description: 'La etiqueta queda en «Caja A».',
+            ),
+            AppConflictOption<String>(
+              value: 'b',
+              label: 'Caja B',
+              description: 'La etiqueta queda en «Caja B».',
+            ),
           ],
           applied: _applied,
           appliedLabel: 'Aplicada ahora',
@@ -612,8 +751,14 @@ class _DateDemoState extends State<_DateDemo> {
       ),
       options: <AppDateOption>[
         AppDateOption(label: 'Hoy', date: today),
-        AppDateOption(label: 'Mañana', date: today.add(const Duration(days: 1))),
-        AppDateOption(label: 'En una semana', date: today.add(const Duration(days: 7))),
+        AppDateOption(
+          label: 'Mañana',
+          date: today.add(const Duration(days: 1)),
+        ),
+        AppDateOption(
+          label: 'En una semana',
+          date: today.add(const Duration(days: 7)),
+        ),
       ],
       firstDate: DateTime(today.year - 1),
       lastDate: DateTime(today.year + 5),
@@ -630,10 +775,69 @@ class _DateDemoState extends State<_DateDemo> {
     return AppPickerField(
       label: 'Fecha',
       placeholder: 'Sin fecha',
-      value: date == null ? null : MaterialLocalizations.of(context).formatMediumDate(date),
+      value: date == null
+          ? null
+          : MaterialLocalizations.of(context).formatMediumDate(date),
       icon: AppIcons.calendar,
       semanticHint: 'Cambiar',
       onTap: _pick,
     );
   }
+}
+
+/// Campo para un dato que se copia, con «Pegar», y su estado bloqueado.
+class _CopiedFieldDemo extends StatefulWidget {
+  const _CopiedFieldDemo();
+
+  @override
+  State<_CopiedFieldDemo> createState() => _CopiedFieldDemoState();
+}
+
+class _CopiedFieldDemoState extends State<_CopiedFieldDemo> {
+  static const String _example =
+      'https://un-proyecto-de-ejemplo-con-un-nombre-largo.example';
+
+  final TextEditingController _controller = TextEditingController();
+  bool _checking = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.s300,
+    children: <Widget>[
+      AppTextField(
+        label: 'Dirección del proyecto',
+        hint: 'https://abcd.example',
+        controller: _controller,
+        literal: true,
+        locked: _checking,
+        minLines: 1,
+        maxLines: null,
+        keyboardType: TextInputType.url,
+        labelAction: AppFieldAction(
+          label: 'Pegar',
+          semanticLabel: 'Pegar en Dirección del proyecto',
+          icon: AppIcons.clipboardPaste,
+          onPressed: () => _controller.text = _example,
+        ),
+      ),
+      AppSwitchTile(
+        title: 'Comprobando',
+        value: _checking,
+        onChanged: (bool checking) => setState(() => _checking = checking),
+      ),
+      AppButton(
+        label: _checking ? 'Comprobando…' : 'Comprobar y guardar',
+        isLoading: _checking,
+        expand: true,
+        onPressed: () {},
+      ),
+    ],
+  );
 }
