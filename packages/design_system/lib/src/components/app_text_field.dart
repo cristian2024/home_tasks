@@ -1,12 +1,34 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../tokens/app_icons.dart';
 import '../tokens/app_sizes.dart';
+import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
 import '../tokens/app_text_scale.dart';
 import '../tokens/app_theme_colors.dart';
+import 'app_button.dart';
 import 'field_error.dart';
+
+/// Acción junto a la etiqueta de un [AppTextField], p. ej. «Pegar».
+class AppFieldAction {
+  const AppFieldAction({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.semanticLabel,
+  });
+
+  final String label;
+  final IconData? icon;
+
+  /// Lo que leen los lectores de pantalla, con el campo al que afecta («Pegar
+  /// en Dirección»). Sin él, [label].
+  final String? semanticLabel;
+  final VoidCallback? onPressed;
+}
 
 /// Campo de texto con etiqueta obligatoria, visible encima del campo y leída
 /// por los lectores de pantalla.
@@ -29,6 +51,11 @@ import 'field_error.dart';
 /// [AppTextFieldState.revalidate] (con una `GlobalKey<AppTextFieldState>`)
 /// cuando ese otro cambia. [errorText] muestra un error que no sale de
 /// [validator] (p. ej. el que devuelve el guardado) y tiene prioridad.
+///
+/// **Datos que se copian.** Para una dirección o una clave, [literal] quita
+/// los espacios y las correcciones del teclado, [labelAction] ofrece «Pegar»,
+/// y con `maxLines: null` y `minLines: 1` el campo crece hasta mostrar el
+/// valor entero. Con [locked] se puede repasar, pero no cambiar.
 class AppTextField extends FormField<String> {
   const AppTextField({
     super.key,
@@ -53,6 +80,9 @@ class AppTextField extends FormField<String> {
     this.autofocus = false,
     super.validator,
     this.validateOnExit = true,
+    this.labelAction,
+    this.literal = false,
+    this.locked = false,
   }) : super(autovalidateMode: AutovalidateMode.disabled, builder: _build);
 
   /// Parte de [maxLength] a partir de la cual se muestra el contador.
@@ -61,6 +91,10 @@ class AppTextField extends FormField<String> {
 
   /// Líneas que puede ocupar [hint] con el texto grande.
   static const int largeHintLines = 3;
+
+  /// Líneas que puede ocupar [helperText].
+  static const int helperLines = 3;
+  static const int largeHelperLines = 6;
 
   final String label;
   final TextEditingController? controller;
@@ -100,6 +134,18 @@ class AppTextField extends FormField<String> {
   /// Si salir del campo lo valida. Con `false`, solo lo marca como tocado
   /// validar el formulario (p. ej. un campo que se cierra al salir de él).
   final bool validateOnExit;
+
+  /// Acción a la derecha de la etiqueta. Con el texto grande, debajo de ella.
+  final AppFieldAction? labelAction;
+
+  /// Lo escrito es un dato exacto (una dirección, una clave): sin espacios ni
+  /// saltos de línea, mayúsculas automáticas, correcciones ni sugerencias.
+  final bool literal;
+
+  /// Muestra el valor sin dejar cambiarlo, p. ej. mientras se comprueba. Los
+  /// lectores de pantalla lo anuncian como de solo lectura. Un candado
+  /// sustituye a [labelAction] y ocupa lo mismo: el campo no se mueve.
+  final bool locked;
 
   static Widget _build(FormFieldState<String> field) =>
       (field as AppTextFieldState)._buildField();
@@ -232,6 +278,15 @@ class AppTextFieldState extends FormFieldState<String> {
     final IconData? prefixIcon = field.prefixIcon;
     final String? suffixText = field.suffixText;
     final String? shownError = field.errorText ?? errorText;
+    final bool literal = field.literal;
+    final bool locked = field.locked;
+    final OutlineInputBorder? lockedBorder = locked
+        ? OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadii.small),
+            borderSide: BorderSide(color: colors.borderDefault),
+            gapPadding: AppSpacing.s0,
+          )
+        : null;
     final bool multiline = field.maxLines != 1;
     final int? minLines = multiline
         ? field.minLines ?? AppTextField.multilineMinLines
@@ -240,13 +295,10 @@ class AppTextFieldState extends FormFieldState<String> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        ExcludeSemantics(
-          child: Text(
-            field.label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.textPrimary,
-            ),
-          ),
+        _FieldLabel(
+          label: field.label,
+          action: field.labelAction,
+          locked: locked,
         ),
         const SizedBox(height: AppSpacing.s150),
         Semantics(
@@ -256,6 +308,19 @@ class AppTextFieldState extends FormFieldState<String> {
             focusNode: _focusNode,
             onChanged: field.onChanged,
             onSubmitted: field.onSubmitted,
+            readOnly: locked,
+            style: locked
+                ? theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.textSecondary,
+                  )
+                : null,
+            autocorrect: !literal,
+            enableSuggestions: !literal,
+            inputFormatters: literal
+                ? <TextInputFormatter>[
+                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                  ]
+                : null,
             keyboardType: field.keyboardType,
             textInputAction: field.textInputAction,
             minLines: minLines,
@@ -272,7 +337,11 @@ class AppTextFieldState extends FormFieldState<String> {
                   : null,
               error: shownError == null ? null : FieldError(shownError),
               helperText: field.helperText,
-              helperMaxLines: 3,
+              helperMaxLines: AppTextScale.isLarge(context)
+                  ? AppTextField.largeHelperLines
+                  : AppTextField.helperLines,
+              fillColor: locked ? colors.bgSurfaceSunken : null,
+              enabledBorder: lockedBorder,
               errorMaxLines: 3,
               prefixIcon: prefixIcon == null
                   ? null
@@ -303,6 +372,87 @@ class AppTextFieldState extends FormFieldState<String> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Etiqueta de un [AppTextField] con su acción o, bloqueado, un candado.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel({
+    required this.label,
+    required this.action,
+    required this.locked,
+  });
+
+  final String label;
+  final AppFieldAction? action;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppThemeColors colors = AppThemeColors.of(context);
+    final AppFieldAction? action = this.action;
+    // La lee el propio campo.
+    final Widget text = ExcludeSemantics(
+      child: Text(
+        label,
+        style: Theme.of(
+          context,
+        ).textTheme.labelLarge?.copyWith(color: colors.textPrimary),
+      ),
+    );
+    if (action == null && !locked) {
+      return text;
+    }
+    final Widget? button = action == null
+        ? null
+        : AppButton(
+            label: action.label,
+            semanticLabel: action.semanticLabel,
+            icon: action.icon,
+            variant: AppButtonVariant.text,
+            onPressed: action.onPressed,
+          );
+    final bool largeText = AppTextScale.isLarge(context);
+    final Widget trailing = !locked
+        ? button!
+        : Stack(
+            alignment: largeText
+                ? AlignmentDirectional.centerStart
+                : AlignmentDirectional.centerEnd,
+            children: <Widget>[
+              // Reserva el sitio de la acción para que el campo no se mueva.
+              if (button != null)
+                Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: button,
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: ExcludeSemantics(
+                  child: Icon(
+                    AppIcons.lock,
+                    size: AppSizes.iconCompact,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          );
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[text, trailing],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        Expanded(child: text),
+        trailing,
       ],
     );
   }

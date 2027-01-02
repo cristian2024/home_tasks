@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.8 - 2027-01-02
+
+### Añadido
+
+- `AppNote` acepta un tono (`AppNoteTone.warning`) y una acción (`actionLabel`, `onAction`).
+- `AppStepsCard`: los pasos numerados de algo que se hace fuera de la app, con una o dos acciones.
+- `AppTextField.labelAction` (`AppFieldAction`): acción junto a la etiqueta, p. ej. «Pegar».
+- `AppTextField.literal`, para direcciones y claves: quita los espacios y las correcciones del teclado.
+- `AppTextField.locked`: muestra el valor sin dejar cambiarlo, con un candado y sin mover el campo.
+- `AppButton.semanticLabel`: lo que se lee de un botón cuyo texto suelto no se entiende.
+- Iconos `clipboardPaste`, `cloud`, `cloudOff`, `lock` y `monitor`.
+
+### Cambiado
+
+- `AppButton` con `isLoading` conserva su color si es `primary` o `danger`: el texto se puede leer mientras dura la espera.
+- El icono de `AppNote` se alinea con la primera línea del texto.
+
+### Corregido
+
+- `AppSyncStatusCard` solo se anuncia cuando cambia de estado, no cada vez que se actualiza la hora.
+- La ayuda de `AppTextField` se ve entera con el texto grande.
+
+### Interno
+
+- `dart format` en los archivos de esta versión.
+
 ## 0.3.7 - 2026-12-31
 
 ### Añadido
