@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - 2027-01-02
+
+### Añadido
+
+- Guía para preparar el servidor sin conocimientos técnicos, en español y en inglés (`guide/`).
+
 ## 0.1.1 - 2027-01-02
 
 ### Añadido
